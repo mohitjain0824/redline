@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 MILESTONE_HEADINGS = (
     "## Goal",
@@ -91,6 +92,14 @@ def check_compose() -> list[str]:
     return errors
 
 
+def check_generated() -> list[str]:
+    from data.playbook.rules import rules_json_is_current
+
+    if not rules_json_is_current():
+        return ["data/playbook/rules.json is stale: run make contracts"]
+    return []
+
+
 def check_env_not_tracked() -> list[str]:
     tracked = subprocess.run(
         ["git", "ls-files", ".env"], cwd=ROOT, capture_output=True, text=True, check=True
@@ -105,6 +114,7 @@ def main() -> int:
         + check_milestones()
         + check_adrs()
         + check_compose()
+        + check_generated()
         + check_env_not_tracked()
     )
     for error in errors:

@@ -10,9 +10,9 @@ help:
 # --- Live ---------------------------------------------------------------------
 
 check:
-	uvx ruff check services scripts .claude/hooks
-	uvx ruff format --check services scripts .claude/hooks
-	uv run --project services/api pytest services/api/tests
+	uvx ruff check services scripts data .claude/hooks
+	uvx ruff format --check services scripts data .claude/hooks
+	uv run --project services/api pytest services/api/tests data/generator/tests
 	uv run scripts/check_repo.py
 
 smoke:
