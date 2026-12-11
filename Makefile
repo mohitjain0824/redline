@@ -13,6 +13,8 @@ check:
 	uvx ruff check services scripts data .claude/hooks
 	uvx ruff format --check services scripts data .claude/hooks
 	uv run --project services/api pytest services/api/tests data/generator/tests
+	npm --prefix apps/web run lint
+	npm --prefix apps/web test -- --watch=false
 	uv run scripts/check_repo.py
 
 smoke:
