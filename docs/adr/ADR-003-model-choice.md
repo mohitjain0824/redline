@@ -1,6 +1,14 @@
 # ADR-003: Model per step (M04)
 
-Status: accepted, 2026-12-11. Evidence: `docs/evals/tuning-log.md` (dev set only).
+## Status
+
+Accepted, 2026-12-11. Evidence: `docs/evals/tuning-log.md` (dev set only).
+
+## Context
+
+M04 asks which model runs each step, with real cost and latency. Compliance (the step with the most calls) ran on
+the main model (`mistral-large-3`, 20 requests a minute) after M03. The cheap model (`gpt-oss-120b`, low reasoning
+effort, 500 requests a minute) is the candidate. Redline and verifier are new in M04.
 
 ## Decision
 
