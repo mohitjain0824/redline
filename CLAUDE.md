@@ -57,9 +57,11 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make eval-test` | Same on the held-out test set, **gates only** | M04 |
 | `make demo` | One end-to-end review through the API and worker | M05 |
 | `make e2e` | Playwright flows | M07 |
+| `make contracts` | Build playbook outputs and the 50 labelled contracts (seeded, reproducible) | M01 |
+| `make paraphrases` | One-off: generate clause paraphrases through the wrapper (saved, never regenerated) | M01 |
 | `make eval-attacks` | 15 attack contracts | M08 |
 
-Milestones add: `contracts` (M01), `ingest` (M02), `index` (M03), `load` (M05, k6 in M10), `eval-qa` (M06), `mcp-smoke` (M08), `secrets-scan` and `deploy` (M09). Add new targets to this table.
+Milestones add: `ingest` (M02), `index` (M03), `load` (M05, k6 in M10), `eval-qa` (M06), `mcp-smoke` (M08), `secrets-scan` and `deploy` (M09). Add new targets to this table.
 
 Makefile recipes run under both cmd.exe and sh: one command per line, no shell `if`/`for`, no `$(shell ...)`, relative paths only. Put logic in Python and run it with `uv run`.
 
