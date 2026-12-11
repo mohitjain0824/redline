@@ -1,0 +1,189 @@
+import json
+import logging
+from collections.abc import Callable
+from typing import Literal
+
+import httpx
+import pytest
+from app.llm import EmbeddingDimensionError, InvalidOutputError, LLMClient
+from app.settings import Settings
+from pydantic import BaseModel, ConfigDict
+
+Handler = Callable[[httpx.Request], httpx.Response]
+
+
+class Probe(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    clause_type: str
+    risk_level: Literal["low", "medium", "high", "critical"]
+
+
+MESSAGES = [{"role": "user", "content": "classify"}]
+
+
+def chat_reply(content: str, prompt_tokens: int = 100, completion_tokens: int = 20) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={
+            "id": "x",
+            "object": "chat.completion",
+            "created": 0,
+            "model": "served-model",
+            "choices": [
+                {"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}
+            ],
+            "usage": {
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "total_tokens": prompt_tokens + completion_tokens,
+            },
+        },
+    )
+
+
+class Recorder:
+    def __init__(self, *responses: httpx.Response) -> None:
+        self.responses = list(responses)
+        self.requests: list[httpx.Request] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        return self.responses.pop(0)
+
+    def body(self, i: int = 0) -> dict:
+        return json.loads(self.requests[i].content)
+
+
+def make_client(settings: Settings, handler: Handler, **overrides) -> LLMClient:
+    s = settings.model_copy(update=overrides)
+    return LLMClient(
+        s, http_client=httpx.Client(transport=httpx.MockTransport(handler)), sleep=lambda _: None
+    )
+
+
+VALID = '{"clause_type": "limitation_of_liability", "risk_level": "critical"}'
+
+
+def test_structured_reply_parses_and_records_stats(settings: Settings) -> None:
+    rec = Recorder(chat_reply(VALID))
+    client = make_client(settings, rec, model_main_price_in_per_mtok=0.5, model_main_price_out_per_mtok=1.5)
+
+    probe, stats = client.chat_structured("main", MESSAGES, Probe, prompt_version="probe_v1")
+
+    assert probe.risk_level == "critical"
+    body = rec.body()
+    assert rec.requests[0].url.path.endswith("/openai/v1/chat/completions")
+    assert body["model"] == "main-deployment"
+    assert body["temperature"] == 0
+    assert body["response_format"]["type"] == "json_schema"
+    assert body["response_format"]["json_schema"]["strict"] is True
+    assert stats.model == "served-model"
+    assert stats.prompt_version == "probe_v1"
+    assert (stats.prompt_tokens, stats.completion_tokens, stats.invalid_retries) == (100, 20, 0)
+    assert stats.cost_usd == pytest.approx(100 * 0.5 / 1e6 + 20 * 1.5 / 1e6)
+    assert client.ledger.summary()["calls"] == 1
+
+
+def test_reasoning_effort_sent_only_when_set(settings: Settings) -> None:
+    rec = Recorder(chat_reply(VALID), chat_reply(VALID))
+    client = make_client(settings, rec, model_cheap_reasoning_effort="low")
+
+    client.chat_structured("main", MESSAGES, Probe, prompt_version="v1")
+    client.chat_structured("cheap", MESSAGES, Probe, prompt_version="v1")
+
+    assert "reasoning_effort" not in rec.body(0)
+    assert rec.body(1)["reasoning_effort"] == "low"
+    assert rec.body(1)["model"] == "cheap-deployment"
+
+
+def test_invalid_output_is_retried_and_logged(settings: Settings, caplog: pytest.LogCaptureFixture) -> None:
+    rec = Recorder(chat_reply('{"clause_type": "x", "risk_level": "extreme"}'), chat_reply(VALID))
+    client = make_client(settings, rec)
+
+    with caplog.at_level(logging.WARNING, logger="app.llm"):
+        probe, stats = client.chat_structured("main", MESSAGES, Probe, prompt_version="v1")
+
+    assert probe.risk_level == "critical"
+    assert stats.invalid_retries == 1
+    assert (stats.prompt_tokens, stats.completion_tokens) == (200, 40)
+    assert any("invalid structured output" in r.message for r in caplog.records)
+    retry_messages = rec.body(1)["messages"]
+    assert retry_messages[-2]["role"] == "assistant"
+    assert "did not match the JSON schema" in retry_messages[-1]["content"]
+
+
+def test_gives_up_after_max_invalid_retries(settings: Settings) -> None:
+    rec = Recorder(*(chat_reply("not json") for _ in range(3)))
+    client = make_client(settings, rec, llm_max_invalid_retries=2)
+
+    with pytest.raises(InvalidOutputError):
+        client.chat_structured("main", MESSAGES, Probe, prompt_version="v1")
+    assert len(rec.requests) == 3
+    assert client.ledger.calls[0].invalid_retries == 3
+
+
+def test_cost_is_none_without_prices(settings: Settings) -> None:
+    client = make_client(settings, Recorder(chat_reply(VALID)))
+    _, stats = client.chat_structured("main", MESSAGES, Probe, prompt_version="v1")
+    assert stats.cost_usd is None
+    assert client.ledger.cost_usd is None
+
+
+def cohere_reply(vectors: list[list[float]], tokens: int = 12) -> httpx.Response:
+    return httpx.Response(
+        200, json={"embeddings": {"float": vectors}, "meta": {"billed_units": {"input_tokens": tokens}}}
+    )
+
+
+def test_cohere_embed_uses_provider_route(settings: Settings) -> None:
+    rec = Recorder(cohere_reply([[0.1, 0.2, 0.3]]))
+    client = make_client(
+        settings, rec, embed_api="cohere", embed_dimensions=3, model_embed_price_in_per_mtok=0.12
+    )
+
+    vectors, stats = client.embed(["clause"], input_type="search_query")
+
+    req = rec.requests[0]
+    assert req.url.path == "/providers/cohere/v2/embed"
+    assert req.headers["api-key"] == "test-key"
+    assert rec.body()["input_type"] == "search_query"
+    assert rec.body()["model"] == "embed-deployment"
+    assert vectors == [[0.1, 0.2, 0.3]]
+    assert stats.prompt_tokens == 12
+    assert stats.cost_usd == pytest.approx(12 * 0.12 / 1e6)
+
+
+def test_cohere_embed_retries_on_429(settings: Settings) -> None:
+    rec = Recorder(httpx.Response(429), cohere_reply([[1.0]]))
+    client = make_client(settings, rec, embed_api="cohere")
+    vectors, _ = client.embed(["clause"])
+    assert vectors == [[1.0]]
+    assert len(rec.requests) == 2
+
+
+def test_openai_embed_route(settings: Settings) -> None:
+    rec = Recorder(
+        httpx.Response(
+            200,
+            json={
+                "object": "list",
+                "model": "embed-model",
+                "data": [{"object": "embedding", "index": 0, "embedding": [0.5, 0.5]}],
+                "usage": {"prompt_tokens": 4, "total_tokens": 4},
+            },
+        )
+    )
+    client = make_client(settings, rec, embed_api="openai")
+    vectors, stats = client.embed(["clause"])
+    assert rec.requests[0].url.path.endswith("/openai/v1/embeddings")
+    assert vectors == [[0.5, 0.5]]
+    assert stats.prompt_tokens == 4
+
+
+def test_dimension_mismatch_raises(settings: Settings) -> None:
+    client = make_client(
+        settings, Recorder(cohere_reply([[0.1, 0.2]])), embed_api="cohere", embed_dimensions=3
+    )
+    with pytest.raises(EmbeddingDimensionError):
+        client.embed(["clause"])

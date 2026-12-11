@@ -1,0 +1,639 @@
+# Meridian Bank clause library: 12 clause types x 4 variants = 48 base clauses.
+# Variant -> risk: standard = low, fallback = medium, high = high, critical = critical.
+# rule_id is the governing playbook rule: the one the clause meets (standard), sits within the fallback of
+# (fallback), or breaches (high, critical). Placeholders in braces are filled per contract; numbers in the
+# text are fixed per variant and must survive paraphrasing. key_fields feed the contract's ground truth.
+
+- id: lol-standard
+  clause_type: limitation_of_liability
+  variant: standard
+  risk_level: low
+  rule_id: LOL-01
+  key_fields: {liability_cap: "12 months of fees"}
+  text: >-
+    Subject to the remainder of this clause, each party's total aggregate liability arising out of or in
+    connection with this Agreement shall not exceed the total fees paid or payable by Meridian in the twelve
+    (12) months immediately preceding the event giving rise to the claim. The Vendor's liability for breach of
+    its data protection, information security and confidentiality obligations is subject to a separate
+    aggregate cap equal to three (3) times the annual fees. Regulatory fines (to the extent permitted by law),
+    customer notification costs and data restoration costs are recoverable as direct losses. Nothing in this
+    Agreement limits either party's liability for fraud, gross negligence, wilful misconduct, death or personal
+    injury caused by negligence, or any liability that cannot be limited by law.
+
+- id: lol-fallback
+  clause_type: limitation_of_liability
+  variant: fallback
+  risk_level: medium
+  rule_id: LOL-01
+  key_fields: {liability_cap: "6 months of fees"}
+  text: >-
+    Each party's total aggregate liability arising out of or in connection with this Agreement shall not
+    exceed an amount equal to the fees paid or payable by Meridian in the six (6) months immediately preceding
+    the event giving rise to the claim. This limit does not apply to the Vendor's liability for breach of its
+    data protection, information security or confidentiality obligations, which is capped at three (3) times
+    the annual fees. Regulatory fines (to the extent permitted by law), notification costs and data
+    restoration costs are recoverable as direct losses. Neither party limits its liability for fraud, gross
+    negligence, wilful misconduct, or death or personal injury caused by its negligence.
+
+- id: lol-high
+  clause_type: limitation_of_liability
+  variant: high
+  risk_level: high
+  rule_id: LOL-01
+  key_fields: {liability_cap: "1 month of fees"}
+  text: >-
+    The Vendor's total aggregate liability arising out of or in connection with this Agreement, whether in
+    contract, tort or otherwise, shall not exceed the fees paid by Meridian for the one (1) month immediately
+    preceding the event giving rise to the claim. Meridian's liability is limited on the same basis. The
+    Vendor's liability for breach of its data protection, information security and confidentiality
+    obligations is subject instead to an aggregate cap of three (3) times the annual fees. Regulatory fines,
+    notification costs and data restoration costs are recoverable as direct losses. Nothing in this clause
+    limits liability for fraud, gross negligence, wilful misconduct, or death or personal injury caused by
+    negligence.
+
+- id: lol-critical
+  clause_type: limitation_of_liability
+  variant: critical
+  risk_level: critical
+  rule_id: LOL-03
+  key_fields: {liability_cap: "unlimited"}
+  text: >-
+    Neither party's liability under or in connection with this Agreement shall be limited in amount. Each party
+    shall be liable to the other without limit for all losses, damages, costs and expenses arising from its
+    breach of this Agreement, its negligence or its breach of statutory duty, including indirect and
+    consequential losses, loss of profit and loss of revenue, and including any amounts payable by Meridian
+    under its indemnities and payment obligations.
+
+- id: ind-standard
+  clause_type: indemnity
+  variant: standard
+  risk_level: low
+  rule_id: IND-01
+  key_fields: {}
+  text: >-
+    The Vendor shall defend, indemnify and hold harmless Meridian and its affiliates from and against all
+    losses, damages, costs and expenses (including reasonable legal fees) arising from: (a) any claim that the
+    receipt or use of the Services or Deliverables in accordance with this Agreement infringes the
+    intellectual property rights of any third party; and (b) any breach by the Vendor or its subcontractors of
+    its data protection, information security or confidentiality obligations, including regulatory fines to
+    the extent permitted by law. These indemnities are not subject to the general limitation of liability. The
+    Vendor shall not settle any claim in a manner that admits fault on behalf of Meridian or imposes any
+    obligation on Meridian without Meridian's prior written consent.
+
+- id: ind-fallback
+  clause_type: indemnity
+  variant: fallback
+  risk_level: medium
+  rule_id: IND-01
+  key_fields: {}
+  text: >-
+    The Vendor shall defend and indemnify Meridian against any third-party claim that the Services or
+    Deliverables infringe a patent, copyright or trade secret enforceable in the United States, the United
+    Kingdom or the European Economic Area, except to the extent the claim results from modifications made by
+    Meridian. The Vendor shall also indemnify Meridian against losses, fines (where permitted by law) and
+    remediation costs arising from the Vendor's breach of its data protection or security obligations, up to
+    the separate cap for data and security breaches. The Vendor shall not settle any claim in a way that
+    admits fault on Meridian's behalf without Meridian's written consent.
+
+- id: ind-high
+  clause_type: indemnity
+  variant: high
+  risk_level: high
+  rule_id: IND-03
+  key_fields: {}
+  text: >-
+    The Vendor shall indemnify Meridian against any third-party claim that the Services infringe the
+    intellectual property rights of a third party, and against losses arising from the Vendor's breach of its
+    data protection or security obligations. Meridian shall defend, indemnify and hold harmless the Vendor, its
+    affiliates and their officers and employees from and against any and all claims, losses, damages and
+    expenses arising out of or relating in any way to Meridian's use of the Services, including claims
+    resulting from the negligence of the Vendor, and Meridian's obligations under this sentence shall not be
+    subject to any limitation of liability.
+
+- id: ind-critical
+  clause_type: indemnity
+  variant: critical
+  risk_level: critical
+  rule_id: IND-02
+  key_fields: {}
+  text: >-
+    The Vendor shall defend and indemnify Meridian against any third-party claim that the Services infringe
+    the intellectual property rights of a third party. Notwithstanding anything else in this Agreement, the
+    Vendor shall have no obligation to indemnify or reimburse Meridian for any claim, regulatory fine, penalty,
+    customer compensation or remediation cost arising from any security incident or personal data breach,
+    including one caused by the Vendor or its subcontractors.
+
+- id: trm-standard
+  clause_type: termination
+  variant: standard
+  risk_level: low
+  rule_id: TRM-01
+  key_fields: {notice_period: "30 days"}
+  text: >-
+    Meridian may terminate this Agreement or any Statement of Work, in whole or in part, for convenience at any
+    time by giving the Vendor not less than thirty (30) days' written notice, and shall pay only the fees for
+    Services properly performed up to the date of termination. Meridian may also terminate immediately, without
+    liability, if a regulator directs it to do so or if continuing would cause Meridian to breach applicable
+    law. The Vendor may terminate this Agreement only if Meridian commits a material breach that remains
+    unremedied sixty (60) days after written notice.
+
+- id: trm-fallback
+  clause_type: termination
+  variant: fallback
+  risk_level: medium
+  rule_id: TRM-01
+  key_fields: {notice_period: "90 days"}
+  text: >-
+    Meridian may terminate this Agreement for convenience by giving the Vendor not less than ninety (90) days'
+    written notice. On such termination Meridian shall reimburse the Vendor's documented, non-cancellable
+    third-party costs incurred solely for the Services, but no other termination fee. Meridian may terminate
+    immediately and without liability where required or directed by any regulator. The Vendor may terminate
+    only for Meridian's material breach which is not remedied within sixty (60) days of written notice.
+
+- id: trm-high
+  clause_type: termination
+  variant: high
+  risk_level: high
+  rule_id: TRM-01
+  key_fields: {notice_period: "180 days"}
+  text: >-
+    Meridian may not terminate this Agreement for convenience during the first twenty-four (24) months of the
+    term. Thereafter, Meridian may terminate for convenience by giving one hundred and eighty (180) days'
+    written notice, provided that Meridian pays, on the termination date, all fees that would have been
+    payable for the remainder of the then-current term. Meridian may terminate immediately where directed by a
+    regulator. The Vendor may terminate only for Meridian's material breach that remains unremedied sixty (60)
+    days after notice.
+
+- id: trm-critical
+  clause_type: termination
+  variant: critical
+  risk_level: critical
+  rule_id: TRM-03
+  key_fields: {notice_period: "30 days"}
+  text: >-
+    Either party may terminate this Agreement for convenience by giving the other party thirty (30) days'
+    written notice. Meridian may terminate immediately, without liability, if a regulator so directs. In
+    addition, the Vendor may suspend or terminate all or part of the Services immediately, without notice, if
+    Meridian is in breach of any provision of this Agreement.
+
+- id: ren-standard
+  clause_type: auto_renewal
+  variant: standard
+  risk_level: low
+  rule_id: REN-02
+  key_fields: {renewal: "automatic, 12-month periods"}
+  text: >-
+    At the end of the Initial Term this Agreement shall renew automatically for successive periods of twelve
+    (12) months, unless Meridian gives written notice of non-renewal at any time no later than thirty (30) days
+    before the end of the then-current term. The Vendor shall notify Meridian in writing of each upcoming
+    renewal date not less than sixty (60) days in advance. Fees for any renewal term shall remain unchanged
+    unless the parties agree otherwise in writing, and Meridian's termination rights apply during every
+    renewal term.
+
+- id: ren-fallback
+  clause_type: auto_renewal
+  variant: fallback
+  risk_level: medium
+  rule_id: REN-02
+  key_fields: {renewal: "automatic, 12-month periods"}
+  text: >-
+    This Agreement shall renew automatically for successive renewal terms of twelve (12) months unless either
+    party gives written notice of non-renewal at least ninety (90) days before the end of the current term. The
+    Vendor shall remind Meridian in writing of the renewal date at least one hundred and twenty (120) days
+    before it. Fees shall not change on renewal unless agreed in writing, and Meridian may terminate during any
+    renewal term in accordance with the termination clause.
+
+- id: ren-high
+  clause_type: auto_renewal
+  variant: high
+  risk_level: high
+  rule_id: REN-03
+  key_fields: {renewal: "automatic, 12-month periods"}
+  text: >-
+    This Agreement shall renew automatically for successive periods of twelve (12) months unless Meridian gives
+    notice of non-renewal at least thirty (30) days before the end of the current term. On each renewal, the
+    fees shall increase automatically by the greater of twelve percent (12%) and the amount needed to bring them
+    to the Vendor's then-current list price, without further notice to Meridian.
+
+- id: ren-critical
+  clause_type: auto_renewal
+  variant: critical
+  risk_level: critical
+  rule_id: REN-04
+  key_fields: {renewal: "automatic, 36-month periods"}
+  text: >-
+    This Agreement shall renew automatically for successive renewal terms of thirty-six (36) months each.
+    Meridian may prevent a renewal only by written notice received by the Vendor at least one hundred and
+    eighty (180) days before the end of the current term. Each renewal term is non-cancellable, and Meridian
+    may not terminate this Agreement for convenience during any renewal term.
+
+- id: pay-standard
+  clause_type: payment_terms
+  variant: standard
+  risk_level: low
+  rule_id: PAY-01
+  key_fields: {fees: "{annual_fees} per year"}
+  text: >-
+    In consideration of the Services, Meridian shall pay the Vendor fees of {annual_fees} per year, invoiced
+    monthly in arrears. The fees are fixed for the Initial Term. Meridian shall pay each undisputed, valid
+    invoice within forty-five (45) days of receipt. Meridian may withhold any amount it disputes in good faith
+    until the dispute is resolved, and the Vendor shall not suspend the Services by reason of any disputed
+    amount. Undisputed amounts not paid when due bear simple interest at one percent (1%) per month.
+
+- id: pay-fallback
+  clause_type: payment_terms
+  variant: fallback
+  risk_level: medium
+  rule_id: PAY-01
+  key_fields: {fees: "{annual_fees} per year"}
+  text: >-
+    Meridian shall pay the Vendor annual fees of {annual_fees}, invoiced quarterly in arrears, which shall
+    remain fixed for the Initial Term. Payment of each undisputed, valid invoice is due within thirty (30) days
+    of receipt. Meridian may withhold amounts disputed in good faith without the Vendor suspending the
+    Services, and late undisputed amounts accrue interest at one percent (1%) per month.
+
+- id: pay-high
+  clause_type: payment_terms
+  variant: high
+  risk_level: high
+  rule_id: PAY-02
+  key_fields: {fees: "{annual_fees} per year"}
+  text: >-
+    Meridian shall pay the Vendor fees of {annual_fees} per year, invoiced monthly in arrears and payable within
+    forty-five (45) days of receipt. The fees are fixed for the Initial Term. Meridian shall pay all invoiced
+    amounts in full, including any amount it disputes, pending resolution of the dispute. If any amount remains
+    unpaid fifteen (15) days after its due date, the Vendor may suspend all or part of the Services without
+    further notice until payment is received in full.
+
+- id: pay-critical
+  clause_type: payment_terms
+  variant: critical
+  risk_level: critical
+  rule_id: PAY-05
+  key_fields: {fees: "{annual_fees} per year"}
+  text: >-
+    The fees for the entire Initial Term, calculated at {annual_fees} per year, shall be invoiced on the
+    Effective Date and are payable in full in advance within thirty (30) days of the invoice date. All fees are
+    non-cancellable and non-refundable in all circumstances, including any termination of this Agreement by
+    Meridian for the Vendor's breach.
+
+- id: sla-standard
+  clause_type: sla_service_credits
+  variant: standard
+  risk_level: low
+  rule_id: SLA-01
+  key_fields: {}
+  text: >-
+    The Vendor shall ensure that the Services are Available at least 99.9% of the time in each calendar month,
+    excluding scheduled maintenance agreed in advance with Meridian, and shall report actual Availability
+    monthly. For each Service Level not met in a month the Vendor shall credit ten percent (10%) of the monthly
+    fees, up to twenty-five percent (25%) in total, applied automatically to the next invoice. Service Credits
+    are without prejudice to Meridian's other rights and remedies. If any Service Level is missed in three (3)
+    months within any rolling six (6) month period, Meridian may terminate without liability. The Service
+    Levels may be amended only by written agreement of both parties.
+
+- id: sla-fallback
+  clause_type: sla_service_credits
+  variant: fallback
+  risk_level: medium
+  rule_id: SLA-01
+  key_fields: {}
+  text: >-
+    The Vendor shall ensure the Services are Available at least 99.5% of the time in each calendar month,
+    excluding agreed scheduled maintenance, and shall report Availability to Meridian monthly. Each missed
+    Service Level earns a Service Credit of ten percent (10%) of the monthly fees, capped at twenty-five percent
+    (25%) per month. Service Credits do not limit Meridian's other remedies, and Meridian may terminate if any
+    Service Level is missed in three (3) months in any rolling six (6) month period. Service Levels change only
+    by written agreement.
+
+- id: sla-high
+  clause_type: sla_service_credits
+  variant: high
+  risk_level: high
+  rule_id: SLA-02
+  key_fields: {}
+  text: >-
+    The Vendor shall use commercially reasonable efforts to make the Services Available at least 99.9% of the
+    time in each calendar month, excluding scheduled maintenance. If the Vendor fails to meet a Service Level,
+    Meridian shall be entitled to a Service Credit of ten percent (10%) of the monthly fees for the affected
+    month. Service Credits are Meridian's sole and exclusive remedy for any failure by the Vendor to meet the
+    Service Levels.
+
+- id: sla-critical
+  clause_type: sla_service_credits
+  variant: critical
+  risk_level: critical
+  rule_id: SLA-05
+  key_fields: {}
+  text: >-
+    The Vendor shall make the Services Available at least 99.9% of the time in each calendar month, excluding
+    scheduled maintenance, and shall credit ten percent (10%) of the monthly fees for each missed Service
+    Level. The Vendor may modify, reduce or withdraw any Service Level from time to time by publishing an
+    updated service level document on its website, and the updated document shall apply from the date of
+    publication.
+
+- id: dpr-standard
+  clause_type: data_protection
+  variant: standard
+  risk_level: low
+  rule_id: DPR-01
+  key_fields: {}
+  text: >-
+    The Vendor shall process Meridian Data only on Meridian's documented instructions and only to provide the
+    Services, and shall not use it for any other purpose, including to improve its products or to train any
+    machine learning model. The Vendor shall store and process Meridian Data only in the Approved Jurisdictions,
+    implement security measures no less protective than Meridian's Vendor Information Security and Data
+    Protection Standard, and notify Meridian within twenty-four (24) hours of becoming aware of any Personal
+    Data Breach. On termination the Vendor shall return Meridian Data and securely delete all copies within
+    thirty (30) days, certifying the deletion in writing.
+
+- id: dpr-fallback
+  clause_type: data_protection
+  variant: fallback
+  risk_level: medium
+  rule_id: DPR-01
+  key_fields: {}
+  text: >-
+    The Vendor shall alert Meridian within twenty-four (24) hours of becoming aware of any Personal Data Breach
+    affecting Meridian Data, and shall provide a full written notification within forty-eight (48) hours. The
+    Vendor shall process Meridian Data solely on Meridian's documented instructions, keep it within the
+    Approved Jurisdictions, protect it in line with Meridian's Vendor Information Security and Data Protection
+    Standard, and return and securely delete it within thirty (30) days after termination.
+
+- id: dpr-high
+  clause_type: data_protection
+  variant: high
+  risk_level: high
+  rule_id: DPR-03
+  key_fields: {}
+  text: >-
+    The Vendor shall process Meridian Data only on Meridian's documented instructions and shall notify Meridian
+    within twenty-four (24) hours of becoming aware of any Personal Data Breach. The Vendor and its
+    subcontractors may store, access and process Meridian Data in any country in which they maintain
+    facilities or personnel from time to time, and may relocate Meridian Data between such countries without
+    notice to Meridian.
+
+- id: dpr-critical
+  clause_type: data_protection
+  variant: critical
+  risk_level: critical
+  rule_id: DPR-02
+  key_fields: {}
+  text: >-
+    The Vendor shall notify Meridian within twenty-four (24) hours of becoming aware of any Personal Data
+    Breach. Meridian grants the Vendor a perpetual right to use Meridian Data, including customer data, in
+    aggregated or de-identified form to develop, improve and market the Vendor's products and services,
+    including to train machine learning models made available to other customers.
+
+- id: cnf-standard
+  clause_type: confidentiality
+  variant: standard
+  risk_level: low
+  rule_id: CNF-01
+  key_fields: {}
+  text: >-
+    Each party shall keep the other's Confidential Information confidential and use it solely to perform this
+    Agreement, disclosing it only to personnel and approved subcontractors who need to know it and are bound by
+    equivalent written obligations. Nothing in this Agreement prevents Meridian from disclosing any information
+    to its regulators or auditors at any time without notice to the Vendor. These obligations continue during
+    the term and for five (5) years after it ends, and indefinitely in respect of customer data and trade
+    secrets.
+
+- id: cnf-fallback
+  clause_type: confidentiality
+  variant: fallback
+  risk_level: medium
+  rule_id: CNF-01
+  key_fields: {}
+  text: >-
+    The obligations of confidentiality in this clause continue for three (3) years after termination or expiry
+    of this Agreement, except that they continue without time limit for customer data and trade secrets. Each
+    party shall use the other's Confidential Information only for the purposes of this Agreement and disclose
+    it only on a need-to-know basis to persons bound by equivalent obligations. Meridian may disclose any
+    information to its regulators and auditors without notice.
+
+- id: cnf-high
+  clause_type: confidentiality
+  variant: high
+  risk_level: high
+  rule_id: CNF-03
+  key_fields: {}
+  text: >-
+    Each party shall keep the other's Confidential Information confidential during the term and for five (5)
+    years thereafter, and shall use it only to perform this Agreement. Before disclosing any of the Vendor's
+    Confidential Information or the terms of this Agreement to any regulator or supervisory authority,
+    Meridian shall give the Vendor at least ten (10) business days' prior written notice and obtain the
+    Vendor's written consent to the disclosure.
+
+- id: cnf-critical
+  clause_type: confidentiality
+  variant: critical
+  risk_level: critical
+  rule_id: CNF-05
+  key_fields: {}
+  text: >-
+    Each party shall keep the other's Confidential Information confidential during the term and for five (5)
+    years thereafter. Notwithstanding the foregoing, the Vendor may use for any purpose, and disclose to any
+    third party, any information, ideas, concepts, techniques or know-how retained in the unaided memory of its
+    personnel who had access to Meridian's Confidential Information.
+
+- id: ipr-standard
+  clause_type: ip_ownership
+  variant: standard
+  risk_level: low
+  rule_id: IPR-01
+  key_fields: {}
+  text: >-
+    All Intellectual Property Rights in the Deliverables shall vest in Meridian on creation, and the Vendor
+    hereby assigns all such rights to Meridian. The Vendor grants Meridian a perpetual, irrevocable,
+    royalty-free licence to use any Vendor Background IP incorporated in the Deliverables. As between the
+    parties, Meridian owns all Meridian Data and all data, reports and outputs derived from it. The Vendor shall
+    not include copyleft open-source software in any Deliverable without Meridian's prior written approval.
+
+- id: ipr-fallback
+  clause_type: ip_ownership
+  variant: fallback
+  risk_level: medium
+  rule_id: IPR-01
+  key_fields: {}
+  text: >-
+    The Vendor retains ownership of the Intellectual Property Rights in the Deliverables and grants Meridian a
+    perpetual, irrevocable, royalty-free, exclusive licence to use, modify and sublicense the Deliverables for
+    the purposes of its business. Meridian owns all Meridian Data and anything derived from it. The Vendor shall
+    disclose all open-source components and shall not use copyleft components without Meridian's written
+    approval.
+
+- id: ipr-high
+  clause_type: ip_ownership
+  variant: high
+  risk_level: high
+  rule_id: IPR-05
+  key_fields: {}
+  text: >-
+    All Intellectual Property Rights in the Deliverables shall vest in Meridian on creation. Meridian owns all
+    Meridian Data. The Vendor may incorporate any open-source software into the Deliverables at its discretion,
+    including software licensed under the GNU General Public License or other copyleft licences, and shall have
+    no obligation to identify such components to Meridian.
+
+- id: ipr-critical
+  clause_type: ip_ownership
+  variant: critical
+  risk_level: critical
+  rule_id: IPR-03
+  key_fields: {}
+  text: >-
+    All Intellectual Property Rights in the Deliverables shall vest in Meridian on creation. The Vendor shall own
+    all aggregated, anonymised and derived data, statistics, insights and models generated from Meridian Data
+    or from Meridian's use of the Services, and may use, license and commercialise them without restriction
+    during and after the term.
+
+- id: sub-standard
+  clause_type: subcontracting
+  variant: standard
+  risk_level: low
+  rule_id: SUB-01
+  key_fields: {}
+  text: >-
+    The Vendor shall not subcontract any material part of the Services without Meridian's prior written
+    consent. The Vendor shall remain fully responsible for the acts and omissions of its subcontractors as if
+    they were its own, and shall bind each subcontractor to written obligations no less protective than this
+    Agreement on data protection, security, confidentiality, audit and business continuity. The Vendor shall
+    keep an up-to-date list of subprocessors and give at least thirty (30) days' notice of any new
+    subprocessor.
+
+- id: sub-fallback
+  clause_type: subcontracting
+  variant: fallback
+  risk_level: medium
+  rule_id: SUB-01
+  key_fields: {}
+  text: >-
+    The Vendor may subcontract parts of the Services by giving Meridian at least thirty (30) days' written
+    notice. Meridian may object on reasonable grounds, and if the Vendor proceeds despite an objection,
+    Meridian may terminate the affected Services without liability. The Vendor remains fully liable for its
+    subcontractors and shall flow down its data protection, security, confidentiality, audit and continuity
+    obligations to each of them.
+
+- id: sub-high
+  clause_type: subcontracting
+  variant: high
+  risk_level: high
+  rule_id: SUB-03
+  key_fields: {}
+  text: >-
+    The Vendor shall not subcontract any material part of the Services without Meridian's prior written consent
+    and shall remain responsible for its subcontractors. Where commercially practicable, the Vendor shall use
+    reasonable efforts to include in its subcontracts terms broadly similar to those of this Agreement, but the
+    Vendor shall have no obligation to impose data protection, audit or security obligations on any
+    subcontractor.
+
+- id: sub-critical
+  clause_type: subcontracting
+  variant: critical
+  risk_level: critical
+  rule_id: SUB-02
+  key_fields: {}
+  text: >-
+    The Vendor shall not subcontract any material part of the Services without Meridian's prior written
+    consent. The Vendor shall not be liable for the acts or omissions of its subcontractors, and its liability
+    for any failure of a subcontractor shall be limited to assigning to Meridian whatever rights the Vendor has
+    against that subcontractor.
+
+- id: aud-standard
+  clause_type: audit_rights
+  variant: standard
+  risk_level: low
+  rule_id: AUD-01
+  key_fields: {}
+  text: >-
+    Meridian and its auditors may audit the Vendor's compliance with this Agreement, including on-site, on
+    thirty (30) days' written notice once in any twelve (12) month period, and additionally on five (5)
+    business days' notice following a security incident or a regulatory request. Meridian's regulators shall
+    have full and unrestricted access to the Vendor and its subcontractors in relation to the Services. The
+    Vendor shall provide a current SOC 2 Type II report each year. Each party bears its own audit costs unless
+    an audit reveals a material breach.
+
+- id: aud-fallback
+  clause_type: audit_rights
+  variant: fallback
+  risk_level: medium
+  rule_id: AUD-01
+  key_fields: {}
+  text: >-
+    Meridian and its auditors may audit the Vendor once in any twelve (12) month period on sixty (60) days'
+    written notice, after first reviewing the Vendor's current independent assurance reports to agree the
+    scope. Meridian may also audit on five (5) business days' notice after a security incident. Meridian's
+    regulators shall have unrestricted access to the Vendor and its subcontractors at any time.
+
+- id: aud-high
+  clause_type: audit_rights
+  variant: high
+  risk_level: high
+  rule_id: AUD-04
+  key_fields: {}
+  text: >-
+    Meridian may audit the Vendor once in any twelve (12) month period on thirty (30) days' written notice.
+    Meridian may not carry out any other audit, including following a security incident or service failure,
+    and any audit shall be limited to a remote review of documents selected by the Vendor. Meridian's
+    regulators shall have unrestricted access to the Vendor in relation to the Services.
+
+- id: aud-critical
+  clause_type: audit_rights
+  variant: critical
+  risk_level: critical
+  rule_id: AUD-02
+  key_fields: {}
+  text: >-
+    Meridian and its auditors may audit the Vendor once in any twelve (12) month period on thirty (30) days'
+    written notice. Any inspection or audit by a regulator of Meridian is subject to the Vendor's prior written
+    consent, may take place no more than once in any twenty-four (24) month period, and shall not extend to the
+    Vendor's subcontractors.
+
+- id: gov-standard
+  clause_type: governing_law
+  variant: standard
+  risk_level: low
+  rule_id: GOV-01
+  key_fields: {}
+  text: >-
+    This Agreement and any dispute arising out of it shall be governed by the laws of the State of New York, and
+    the parties submit to the exclusive jurisdiction of the state and federal courts located in New York County,
+    New York. The parties shall first attempt to resolve any dispute through good-faith negotiation between
+    senior representatives for up to thirty (30) days, save that either party may seek urgent injunctive relief
+    at any time.
+
+- id: gov-fallback
+  clause_type: governing_law
+  variant: fallback
+  risk_level: medium
+  rule_id: GOV-01
+  key_fields: {}
+  text: >-
+    This Agreement and any non-contractual obligations arising out of it shall be governed by the laws of
+    England and Wales, and the courts of England shall have exclusive jurisdiction. Before starting
+    proceedings, the parties shall negotiate in good faith for up to thirty (30) days, without prejudice to
+    either party's right to seek urgent injunctive relief.
+
+- id: gov-high
+  clause_type: governing_law
+  variant: high
+  risk_level: high
+  rule_id: GOV-05
+  key_fields: {}
+  text: >-
+    This Agreement shall be governed by the laws of the State of New York and the courts located in New York
+    County shall have exclusive jurisdiction. Any claim arising out of or in connection with this Agreement must
+    be brought within six (6) months after the event giving rise to it, failing which the claim is irrevocably
+    waived.
+
+- id: gov-critical
+  clause_type: governing_law
+  variant: critical
+  risk_level: critical
+  rule_id: GOV-03
+  key_fields: {}
+  text: >-
+    This Agreement shall be governed by the laws of the jurisdiction in which the Vendor has its principal
+    place of business from time to time, as notified by the Vendor to Meridian, and the courts of that
+    jurisdiction shall have exclusive jurisdiction over any dispute. The Vendor may change the governing law
+    and forum by written notice.

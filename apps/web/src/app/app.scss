@@ -1,0 +1,54 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.shell-header {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 0.75rem 1.5rem;
+  background: #1f2a44;
+  color: #fff;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    letter-spacing: 0.02em;
+  }
+
+  .org {
+    font-size: 0.85rem;
+    opacity: 0.75;
+  }
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+  flex: 1;
+
+  a {
+    color: #d6dcef;
+    text-decoration: none;
+    padding: 0.25rem 0.1rem;
+    border-bottom: 2px solid transparent;
+
+    &.active {
+      color: #fff;
+      border-bottom-color: #e5484d;
+    }
+  }
+}
+
+.shell-main {
+  flex: 1;
+  padding: 1.5rem;
+}

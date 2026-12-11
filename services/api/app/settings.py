@@ -1,0 +1,83 @@
+from functools import lru_cache
+from typing import Annotated, Literal
+
+from pydantic import BeforeValidator, Field, SecretStr
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+Role = Literal["main", "cheap", "embed"]
+
+
+def _blank_to_none(value: object) -> object:
+    if isinstance(value, str) and not value.strip():
+        return None
+    return value
+
+
+def _split_csv(value: object) -> object:
+    if isinstance(value, str):
+        return [part.strip() for part in value.split(",") if part.strip()]
+    return value
+
+
+OptionalStr = Annotated[str | None, BeforeValidator(_blank_to_none)]
+OptionalInt = Annotated[int | None, BeforeValidator(_blank_to_none)]
+OptionalFloat = Annotated[float | None, BeforeValidator(_blank_to_none)]
+
+
+class Settings(BaseSettings):
+    """Runtime configuration. Every value comes from the environment or .env; nothing is hardcoded."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    foundry_openai_base_url: str = ""
+    foundry_api_key: SecretStr = SecretStr("")
+
+    model_main: str = ""
+    model_cheap: str = ""
+    model_embed: str = ""
+    model_main_reasoning_effort: OptionalStr = None
+    model_cheap_reasoning_effort: OptionalStr = None
+
+    model_main_price_in_per_mtok: OptionalFloat = None
+    model_main_price_out_per_mtok: OptionalFloat = None
+    model_cheap_price_in_per_mtok: OptionalFloat = None
+    model_cheap_price_out_per_mtok: OptionalFloat = None
+    model_embed_price_in_per_mtok: OptionalFloat = None
+
+    embed_api: Literal["openai", "cohere"] = "openai"
+    embed_dimensions: OptionalInt = None
+
+    llm_timeout_seconds: float = 60.0
+    llm_max_retries: int = 3
+    llm_max_invalid_retries: int = 2
+
+    postgres_user: str = "redline"
+    postgres_password: SecretStr = SecretStr("")
+    postgres_db: str = "redline"
+    postgres_host: str = "localhost"
+    postgres_port: int = 5432
+
+    cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
+        default_factory=lambda: ["http://localhost:4200"]
+    )
+
+    def deployment(self, role: Role) -> str:
+        return {"main": self.model_main, "cheap": self.model_cheap, "embed": self.model_embed}[role]
+
+    def reasoning_effort(self, role: Role) -> str | None:
+        return {"main": self.model_main_reasoning_effort, "cheap": self.model_cheap_reasoning_effort}.get(
+            role
+        )
+
+    def prices(self, role: Role) -> tuple[float | None, float | None]:
+        """USD per million input and output tokens, or None when not configured."""
+        return {
+            "main": (self.model_main_price_in_per_mtok, self.model_main_price_out_per_mtok),
+            "cheap": (self.model_cheap_price_in_per_mtok, self.model_cheap_price_out_per_mtok),
+            "embed": (self.model_embed_price_in_per_mtok, None),
+        }[role]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

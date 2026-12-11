@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = []
+# dependencies = ["pyyaml>=6"]
 # ///
 """Repo structure checks that make check runs on top of lint and tests."""
 
@@ -9,7 +9,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 MILESTONE_HEADINGS = (
     "## Goal",
@@ -37,6 +40,9 @@ REQUIRED_TARGETS = (
     "e2e",
 )
 
+COMPOSE_ALLOWED = {"db", "api", "worker", "web"}
+COMPOSE_REQUIRED = ("db", "api")
+
 
 def check_milestones() -> list[str]:
     errors = []
@@ -62,6 +68,38 @@ def check_makefile() -> list[str]:
     return [f"Makefile: missing target '{t}'" for t in REQUIRED_TARGETS if t not in defined]
 
 
+ADR_HEADINGS = ("## Status", "## Context", "## Decision", "## Consequences")
+
+
+def check_adrs() -> list[str]:
+    adrs = sorted((ROOT / "docs" / "adr").glob("ADR-*.md"))
+    if not any(p.name == "ADR-001-stack.md" for p in adrs):
+        return ["missing docs/adr/ADR-001-stack.md"]
+    errors = []
+    for path in adrs:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        errors += [f"{path.name}: missing heading '{h}'" for h in ADR_HEADINGS if h not in lines]
+    return errors
+
+
+def check_compose() -> list[str]:
+    path = ROOT / "docker-compose.yml"
+    if not path.exists():
+        return ["missing docker-compose.yml"]
+    services = set((yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("services", {}))
+    errors = [f"docker-compose.yml: unexpected service '{s}'" for s in sorted(services - COMPOSE_ALLOWED)]
+    errors += [f"docker-compose.yml: missing service '{s}'" for s in COMPOSE_REQUIRED if s not in services]
+    return errors
+
+
+def check_generated() -> list[str]:
+    from data.playbook.rules import rules_json_is_current
+
+    if not rules_json_is_current():
+        return ["data/playbook/rules.json is stale: run make contracts"]
+    return []
+
+
 def check_env_not_tracked() -> list[str]:
     tracked = subprocess.run(
         ["git", "ls-files", ".env"], cwd=ROOT, capture_output=True, text=True, check=True
@@ -70,7 +108,15 @@ def check_env_not_tracked() -> list[str]:
 
 
 def main() -> int:
-    errors = check_files() + check_makefile() + check_milestones() + check_env_not_tracked()
+    errors = (
+        check_files()
+        + check_makefile()
+        + check_milestones()
+        + check_adrs()
+        + check_compose()
+        + check_generated()
+        + check_env_not_tracked()
+    )
     for error in errors:
         print(f"FAIL {error}")
     if errors:
