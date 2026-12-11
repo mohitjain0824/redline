@@ -33,7 +33,7 @@ not deterministic, so one run is not enough):
 | Deployment rate limit (requests / minute) | 20 | 500 | | |
 
 The cheap model matches or beats the main model on every headline metric except exact critical recall: it
-sometimes calls a critical clause high (5 of 19 and 4 of 19 critical clauses across the two runs). That error
+sometimes calls a critical clause high (2 of 19 and 4 of 19 critical clauses in the two runs, against 1 and 2 for the main model). That error
 keeps the clause flagged and on the Manager's approval path (high and critical both pause for approval); it
 changes the badge, not the routing. Reasoning tokens are billed as completion tokens: the cheap model used 27k
 completion tokens for 99 calls against 6k for the main model, and is still cheaper per token.
@@ -42,8 +42,8 @@ Trade-offs accepted:
 - Critical-vs-high severity is the cheap model's weak point. If M07 makes critical items routed differently from
   high ones, re-run this comparison first.
 - Redline and verifier stay on the main model: drafting legal text is the step where a weaker model costs most,
-  and it was not compared. With compliance on the cheap model the redline and verifier calls are 74% of the
-  per-contract cost (USD 0.0093 total, of which 0.0053 redline + verifier) and still fit. Comparing them is open.
+  and it was not compared. With compliance on the cheap model the redline and verifier calls are 57% of the
+  per-contract cost (USD 0.0093 total, of which 0.0053 redline + verifier). Comparing them is open.
 - `gpt-5.4-mini` (the M04 question in CLAUDE.md) was not tested: no new deployment was created.
 
 ## Cost and latency targets against real token counts
