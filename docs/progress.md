@@ -1,11 +1,11 @@
 # Progress
 
-**Status:** M01 in progress on branch `m01`. Stream A (backend) done; corpus (C) and frontend (B) next.
+**Status:** M01 in progress on branch `m01`. Streams A (backend) and C (corpus) done; frontend (B) next.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
 | Day 0 setup | Fri 11 Dec | Done (push pending) | `make smoke`: 3 of 3 OK from `.env`. Main `mistral-large-3` (strict JSON schema, 21 completion tokens); cheap `gpt-oss-120b` (strict JSON schema, effort low, 78 completion tokens); embed Cohere 2048 dims | None |
-| M01 Foundation and corpus | Sat 12 Dec | In progress (A done) | `make check`: 19 tests green; `make smoke` 3 of 3 OK via the wrapper | |
+| M01 Foundation and corpus | Sat 12 Dec | In progress (A, C done) | `make check`: 48 tests green; smoke 3 of 3 OK via the wrapper; `make contracts`: 10/20/5/15, 486 clauses, 115 risky | Supporting policies shorter than spec (4 and 3 pages vs ~10 and ~8) |
 | M02 Ingestion and extraction | Sun 13 Dec | Not started | | |
 | M03 Retrieval and compliance | Mon 14 Dec | Not started | | |
 | M04 Redlines and quality gate | Tue 15 Dec | Not started | | |
@@ -21,6 +21,10 @@
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
 
+- **Sat 12 Dec (M01, stream C):**
+  - Shipped: playbook Markdown (60 rules, 12 types x 5) rendered to `rules.json` and 3 PDFs; clause library (48 base clauses + 14 boilerplate); 144 paraphrases via `make paraphrases` (prompt `paraphrase_v1`, mistral-large-3, temperature 0.8, validated for placeholders and numbers); seeded generator and `make contracts` (PDF, DOCX, scanned PDFs, bad DOCX, 15 attack contracts with 6 injection types).
+  - Numbers: dev 10, test 20, messy 5, attack 15. Dev+test: 486 clauses (297 typed, 189 boilerplate), 115 risky (54 high, 61 critical), 69 medium. 20 injections. Playbook PDF 23 pages. Paraphrase run: 42 calls, 12.5k prompt + 14.4k completion tokens, about USD 0.03 (earlier aborted runs not counted). Rebuild is byte-identical (104 files). 48 tests green.
+  - Blocked: nothing. Open: the InfoSec Standard and TPRM Policy render to 4 and 3 pages (spec says ~10 and ~8); expand only if M03 retrieval needs them.
 - **Sat 12 Dec (M01, stream A):**
   - Shipped: `services/api` (FastAPI, `/health`, `/docs`, pydantic-settings), Compose `db` + `api`, `make up`/`make down`, pytest in `make check`, CI on `make check`, the LLM wrapper `app/llm/client.py` (strict JSON schema, invalid-output retry with logging, Cohere route, token and cost ledger), `make smoke` on the wrapper, ADR-001.
   - Numbers: 19 pytest tests green. Smoke 3 of 3 OK: main 21 completion tokens, cheap 75 (effort low), embed 2048 dims. Prices (USD/M tokens, Global Standard): main 0.50/1.50, cheap 0.15/0.60, embed 0.12.
