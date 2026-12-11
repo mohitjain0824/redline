@@ -5,12 +5,13 @@ import io
 import logging
 from pathlib import Path
 
+from docx import Document as DocxDocument
+from pypdf import PdfReader
+
 from app.ingest.docintel import DocIntelClient, DocIntelError
 from app.ingest.hidden_text import attach_flags, find_hidden_text
 from app.ingest.model import Format, NormalisedDocument
 from app.ingest.normalise import normalise
-from docx import Document as DocxDocument
-from pypdf import PdfReader
 
 log = logging.getLogger("app.ingest")
 

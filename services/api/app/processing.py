@@ -29,7 +29,22 @@ ProcessorFactory = Callable[[sessionmaker[Session], Settings], ContractProcessor
 
 def default_processor(session_factory: sessionmaker[Session], settings: Settings) -> ContractProcessor:
     docintel = DocIntelClient(settings, cache_dir=Path(settings.storage_dir) / "docintel-cache")
-    return make_processor(session_factory, docintel, extractor=None)
+    return make_processor(session_factory, docintel, extractor=_lazy_extractor(settings))
+
+
+def _lazy_extractor(settings: Settings) -> Extractor:
+    """Build the LLM client on first use, so the API starts without model settings."""
+    built: list[Extractor] = []
+
+    def extract(session: Session, contract: Contract, doc: NormalisedDocument) -> None:
+        if not built:
+            from app.agents.extraction import make_extractor
+            from app.llm import LLMClient
+
+            built.append(make_extractor(LLMClient(settings)))
+        built[0](session, contract, doc)
+
+    return extract
 
 
 def make_processor(

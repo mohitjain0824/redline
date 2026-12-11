@@ -2,10 +2,11 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
 from app.db.models import Base, Contract
 from app.main import create_app
 from app.settings import Settings
-from fastapi.testclient import TestClient
 
 PDF = b"%PDF-1.4\n% tiny test pdf\n"
 DOCX = b"PK\x03\x04" + b"\0" * 20

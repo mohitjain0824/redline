@@ -2,12 +2,13 @@
 
 import json
 
+from fakes import CONTRACTS, FakeDocIntel, result_from_labels
+from fastapi.testclient import TestClient
+
 from app.db.models import Base, Clause, Contract, Document
 from app.main import create_app
 from app.processing import make_processor
 from app.settings import Settings
-from fakes import CONTRACTS, FakeDocIntel, result_from_labels
-from fastapi.testclient import TestClient
 
 
 def dev(name: str) -> tuple[dict, bytes]:

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+
 from app.settings import Settings
 
 log = logging.getLogger("app.ingest")

@@ -13,8 +13,9 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
-from app.db.models import Base
 from sqlalchemy import create_engine, inspect, text
+
+from app.db.models import Base
 
 API_DIR = Path(__file__).resolve().parents[1]
 URL = os.environ.get("TEST_DATABASE_URL", "")

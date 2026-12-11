@@ -1,5 +1,6 @@
-from app.db import Base, Clause, Contract, ContractStatus, Document, make_engine, make_session_factory
 from sqlalchemy import select
+
+from app.db import Base, Clause, Contract, ContractStatus, Document, make_engine, make_session_factory
 
 
 def _session():

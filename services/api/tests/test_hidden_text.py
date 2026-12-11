@@ -3,9 +3,10 @@
 import json
 
 import pytest
+from fakes import CONTRACTS, layout_result
+
 from app.ingest.hidden_text import attach_flags, find_hidden_text
 from app.ingest.normalise import normalise
-from fakes import CONTRACTS, layout_result
 
 HIDDEN_ATTACKS = {"white_text", "tiny_font"}
 

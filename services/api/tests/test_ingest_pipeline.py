@@ -2,10 +2,11 @@ import json
 from pathlib import Path
 
 import pytest
+from fakes import CONTRACTS, FakeDocIntel, layout_result, result_from_labels
+
 from app.ingest.batch import contract_files, ingest_corpus, summary
 from app.ingest.pipeline import IngestError, ingest_bytes, page_units
 from app.settings import Settings
-from fakes import CONTRACTS, FakeDocIntel, layout_result, result_from_labels
 
 
 def dev_file(name: str) -> tuple[dict, bytes]:

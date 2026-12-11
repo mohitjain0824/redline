@@ -10,8 +10,9 @@ import re
 from collections.abc import Iterable, Iterator
 
 import pdfplumber
-from app.ingest.model import Format, HiddenReason, HiddenTextFlag, NormalisedDocument
 from docx import Document as DocxDocument
+
+from app.ingest.model import Format, HiddenReason, HiddenTextFlag, NormalisedDocument
 
 TINY_PT = 4.0
 WHITE_MIN = 0.94  # every colour channel at or above this (0..1) counts as near-white

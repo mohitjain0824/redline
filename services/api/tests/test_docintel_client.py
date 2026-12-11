@@ -4,10 +4,11 @@ from pathlib import Path
 
 import httpx
 import pytest
-from app.ingest.docintel import DocIntelClient, DocIntelError, NotConfiguredError
-from app.settings import Settings
 from fakes import layout_result
 from pydantic import SecretStr
+
+from app.ingest.docintel import DocIntelClient, DocIntelError, NotConfiguredError
+from app.settings import Settings
 
 ENDPOINT = "https://di.cognitiveservices.azure.com/"
 OPERATION = "https://di.cognitiveservices.azure.com/documentintelligence/analyzeResults/abc"

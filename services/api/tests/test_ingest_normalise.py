@@ -1,5 +1,6 @@
-from app.ingest.normalise import normalise
 from fakes import layout_result
+
+from app.ingest.normalise import normalise
 
 
 def _doc(result, fmt="pdf"):
