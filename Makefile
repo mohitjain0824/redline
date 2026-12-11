@@ -2,10 +2,10 @@
 # one command per line, no shell conditionals or loops, relative paths only. Put logic in scripts/*.py.
 # The default shell on Windows make is cmd.exe unless sh.exe is on PATH.
 
-.PHONY: help up down check smoke demo review eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
+.PHONY: help up down check smoke paraphrases demo review eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
 
 help:
-	@echo Targets: up down check smoke demo review FILE=path eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
+	@echo Targets: up down check smoke paraphrases demo review FILE=path eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
 
 # --- Live ---------------------------------------------------------------------
 
@@ -17,6 +17,9 @@ check:
 
 smoke:
 	uv run --project services/api --env-file .env scripts/smoke.py
+
+paraphrases:
+	uv run --project services/api --env-file .env data/generator/paraphrase.py
 
 up:
 	docker compose up -d --build --wait
