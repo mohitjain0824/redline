@@ -46,7 +46,7 @@ def test_redline_passes_the_recheck_in_one_round(settings: Settings) -> None:
     assert side(red.diff, "original") == CAP.text and side(red.diff, "proposed") == FALLBACK
     assert [a["passes"] for a in red.attempts] == [True]
     assert len(script.bodies) == 3 and set(llm.ledger.by_step()) == {
-        "compliance_v1",
+        "compliance_v3",
         "redline_v1",
         "verifier_v1",
     }
