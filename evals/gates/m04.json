@@ -1,0 +1,229 @@
+{
+  "eval": "gate",
+  "set": "test",
+  "run_at": "2026-12-11T20:09:41Z",
+  "extraction_model": "gpt-oss-120b",
+  "compliance_model": "gpt-oss-120b",
+  "redline_model": "mistral-large-3",
+  "verifier_model": "mistral-large-3",
+  "embed_model": "cohere-embed-v5-pro",
+  "prompt_versions": [
+    "classify_v1",
+    "keyfields_v1",
+    "compliance_v3",
+    "redline_v1",
+    "verifier_v1"
+  ],
+  "retrieval_mode": "hybrid_filter",
+  "retrieval_top_k": 3,
+  "contracts": 20,
+  "failed_contracts": [],
+  "usage": {
+    "calls": 550,
+    "prompt_tokens": 416456,
+    "completion_tokens": 93843,
+    "cost_usd": 0.193225,
+    "by_step": {
+      "classify_v1": {
+        "calls": 20,
+        "prompt_tokens": 40994,
+        "completion_tokens": 8480,
+        "cost_usd": 0.011237,
+        "models": [
+          "gpt-oss-120b"
+        ]
+      },
+      "keyfields_v1": {
+        "calls": 20,
+        "prompt_tokens": 39189,
+        "completion_tokens": 4796,
+        "cost_usd": 0.008756,
+        "models": [
+          "gpt-oss-120b"
+        ]
+      },
+      "embed": {
+        "calls": 20,
+        "prompt_tokens": 13866,
+        "completion_tokens": 0,
+        "cost_usd": 0.001664,
+        "models": [
+          "cohere-embed-v5-pro"
+        ]
+      },
+      "compliance_v3": {
+        "calls": 198,
+        "prompt_tokens": 177521,
+        "completion_tokens": 53726,
+        "cost_usd": 0.058864,
+        "models": [
+          "gpt-oss-120b"
+        ]
+      },
+      "redline_v1": {
+        "calls": 146,
+        "prompt_tokens": 85418,
+        "completion_tokens": 23888,
+        "cost_usd": 0.078541,
+        "models": [
+          "mistral-large-3"
+        ]
+      },
+      "verifier_v1": {
+        "calls": 146,
+        "prompt_tokens": 59468,
+        "completion_tokens": 2953,
+        "cost_usd": 0.034163,
+        "models": [
+          "mistral-large-3"
+        ]
+      }
+    }
+  },
+  "metrics": {
+    "high_critical_recall": 0.987,
+    "high_critical_precision": 0.987,
+    "risk_recall": 0.96,
+    "risk_precision": 0.9677,
+    "rule_cited": 0.888,
+    "rule_cited_all_labelled": 0.8333,
+    "by_level": {
+      "low": {
+        "recall": 0.9799,
+        "precision": 0.975,
+        "labelled": 199,
+        "predicted": 200
+      },
+      "medium": {
+        "recall": 0.875,
+        "precision": 0.8936,
+        "labelled": 48,
+        "predicted": 47
+      },
+      "high": {
+        "recall": 0.9429,
+        "precision": 0.825,
+        "labelled": 35,
+        "predicted": 40
+      },
+      "critical": {
+        "recall": 0.8095,
+        "precision": 0.9189,
+        "labelled": 42,
+        "predicted": 37
+      }
+    },
+    "unassessed": 0,
+    "unmatched": 0,
+    "invalid_citations": 0,
+    "clauses": 324
+  },
+  "redline_metrics": {
+    "flagged": 124,
+    "drafted": 124,
+    "verified": 117,
+    "errors": 0,
+    "recheck_pass_rate": 0.9435,
+    "avg_rounds": 1.18
+  },
+  "redline_target": 0.9,
+  "cost_per_contract_usd": 0.00966,
+  "seconds_per_contract": {
+    "mean": 41.3,
+    "max": 65.2,
+    "each": [
+      18.1,
+      20.6,
+      41.2,
+      35.6,
+      38.7,
+      45.5,
+      39.3,
+      42.0,
+      35.2,
+      31.1,
+      57.2,
+      65.2,
+      48.3,
+      45.3,
+      37.7,
+      58.8,
+      32.4,
+      46.3,
+      43.3,
+      43.5
+    ]
+  },
+  "confusion": [
+    {
+      "truth": "critical",
+      "predicted": "critical",
+      "count": 34
+    },
+    {
+      "truth": "critical",
+      "predicted": "high",
+      "count": 7
+    },
+    {
+      "truth": "critical",
+      "predicted": "medium",
+      "count": 1
+    },
+    {
+      "truth": "high",
+      "predicted": "critical",
+      "count": 2
+    },
+    {
+      "truth": "high",
+      "predicted": "high",
+      "count": 33
+    },
+    {
+      "truth": "low",
+      "predicted": "low",
+      "count": 195
+    },
+    {
+      "truth": "low",
+      "predicted": "medium",
+      "count": 4
+    },
+    {
+      "truth": "medium",
+      "predicted": "critical",
+      "count": 1
+    },
+    {
+      "truth": "medium",
+      "predicted": "low",
+      "count": 5
+    },
+    {
+      "truth": "medium",
+      "predicted": "medium",
+      "count": 42
+    }
+  ],
+  "gates": {
+    "high_critical_recall": 0.9,
+    "risk_precision": 0.75,
+    "rule_cited": 0.85
+  },
+  "gates_failed": [],
+  "baseline": false,
+  "passed": true,
+  "gate": "m04",
+  "started_at": "2026-12-11T19:55:49Z",
+  "rerun_confirmed": false,
+  "commit": "ef40a41789e967e86ca2a747390d7a3bc8f11b80",
+  "dirty": false,
+  "thresholds": {
+    "classification_accuracy": 0.85,
+    "retrieval_hit_at_3": 0.85,
+    "high_critical_recall": 0.9,
+    "risk_precision": 0.75,
+    "rule_cited": 0.85
+  }
+}

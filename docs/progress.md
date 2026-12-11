@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** M03 done (merged, PR #3). M04 in progress on branch `m04`.
+**Status:** M04 done on branch `m04` (not pushed, no PR yet): the quality gate passed on the test set. M05 may start.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
@@ -8,7 +8,7 @@
 | M01 Foundation and corpus | Sat 12 Dec | Done (merged, CI green) | `make check`: 49 pytest + 7 Vitest green, backend coverage 94%; smoke 3 of 3 OK via the wrapper; `make contracts`: 10/20/5/15, 486 clauses, 115 risky, byte-identical rebuild; `make up`: `/docs` and `:4200` load | Supporting policies shorter than spec (4 and 3 pages vs ~10 and ~8) |
 | M02 Ingestion and extraction | Sun 13 Dec | Done (merged, PR #2) | `make ingest`: 50 of 50, 82 pages, 123 of 500 F0 page units, 7.0 s/page mean (22.9 max), 6 hidden-text flags. `make eval-extract` (dev): classification 100% (162/162), key fields 97.1%, 20 calls, USD 0.0099. `make check`: 119 pytest + 18 Vitest, backend coverage 96% | `liability_cap` 80% (wording, not value); dev may be easier than test (same clause library) |
 | M03 Retrieval and compliance | Mon 14 Dec | Done (merged, PR #3) | `make index`: 60 rules, 2048 dims. `make eval-retrieval`: golden hit@3 98.3% in all 3 configs; dev hit@3 92.9% with `hybrid_filter` (82.8% without the filter). `make eval-dev` baseline: high+critical recall 97.4%, risky precision 100%, rule cited 88.1%, 25.6 s per contract, USD 0.056 for 10. `make check`: 163 pytest + 22 Vitest, backend coverage 95% | AI Search in East US (no East US 2 capacity); main and embed deployments at 20 requests a minute; medium recall 76% |
-| M04 Redlines and quality gate | Tue 15 Dec | Not started | | |
+| M04 Redlines and quality gate | Tue 15 Dec | Done (branch `m04`, not pushed) | `make eval-dev`: high+critical recall 100%, risky precision 98.3%, rule cited 93.2%, redlines passing re-check 95.0% (57/60), 1.18 rounds, USD 0.0093 and 38 s per contract. **`make eval-test` (once): high+critical recall 98.7%, risky precision 96.8%, rule cited 88.8%: PASS** (gates 90 / 75 / 85); redlines passing re-check 94.3% (117/124); USD 0.0097 and 41 s per contract. `make check`: 196 pytest + 32 Vitest | Compliance runs are not deterministic at temperature 0 (about +-5 points per run); critical vs high severity on the cheap model; test rule-cited 88.8% is below dev 93.2% |
 | M05 Workflow (parts 1 and 2) | Wed 16 to Thu 17 Dec | Not started | | |
 | M06 Workbench end to end | Fri 18 Dec | Not started | | |
 | M07 Auth and governance | Sat 19 Dec | Not started | | |
@@ -20,6 +20,11 @@
 ## Log
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
+
+- **Tue 15 Dec (M04, branch `m04`):**
+  - Shipped: `redlines` table and per-step `usage` on `reviews` (Alembic `0003`); `UsageLedger.by_step` (cost per prompt step, embedding counted inside the review); word-level diff and `GET /reviews/{id}` (findings with the cited rule's text, redline, diff); redline agent (`redline_v1`, drafts from the rule's approved fallback text) and verifier (`verifier_v1`, same rule, pass = meets the standard) in a per-clause LangGraph loop of at most 2 rounds (`app/graph/clause.py`); roles and prompt version as settings (`COMPLIANCE_ROLE`, `REDLINE_ROLE`, `VERIFIER_ROLE`, `COMPLIANCE_PROMPT_VERSION`); `make eval-dev` with redline pass rate, average rounds, cost per step, `--skip-redlines`; `make eval-test` (`evals/gate.py`: one run per gate, refuses a repeat, no clause text, record in `evals/gates/m04.json`); `compliance_v2`, `compliance_v3`; compliance on the cheap model (ADR-003); web: citation popover (CDK overlay) and inline word diff (jsdiff) on the generated `ReviewDetail` type, fixture regenerated from a real review.
+  - Numbers: dev baseline (`compliance_v1`) 94.7% / 100% / 84.8% (recall / precision / rule cited). Iteration 1 (`compliance_v2`) regressed precision to 88.5%. Iteration 2 (`compliance_v3`) 100% / 96.7% / 91.5%, stop criterion met. Main vs cheap, two runs each: cheap 100% recall, 93.2% rule cited, 13 s per contract; main 96.1%, 89.0%, 31 s. Final dev run and the gate are in the milestone table. Gate step costs (20 contracts): classify 0.011, key fields 0.009, embed 0.002, compliance 0.059, redline 0.079, verifier 0.034, total USD 0.193. Details: `docs/evals/tuning-log.md`, `docs/error-analysis-1.md`, `docs/adr/ADR-003-model-choice.md`.
+  - Blocked: nothing. Run-to-run variance forced a second run per model before choosing.
 
 - **Mon 14 Dec (M03, branch `m03`):**
   - Shipped: Alembic `0002` (`reviews`, `findings` with model and prompt version per finding); Azure AI Search Free service `mj-redline-search` (rg-redline-dev, **East US**: East US 2 returned `InsufficientResourcesAvailable`; approved exception, ADR-002); rule-level playbook chunks and the index defined in code over REST (`app/rag`), `make index`; a 60-case golden retrieval set (`evals/golden/retrieval.yaml`, one per rule) and `make eval-retrieval` over vector, hybrid and hybrid + clause-type filter; ADR-002; compliance agent (`compliance_v1`, main model, temperature 0, `rule_id` restricted to the retrieved IDs by a per-call JSON-schema enum); LangGraph map-reduce (`Send` per clause, `max_concurrency`, reduce to counts and usage); `make review FILE=...` (`app/cli.py`, `--save` writes to Postgres); `make eval-dev` (dev only); 429 handling in the LLM wrapper (Retry-After, then longer backoff) and one batched embedding call per contract; Angular split-screen review on a fixture generated from a real dev review.
@@ -79,4 +84,14 @@ Open issues:
 - Upload processing uses FastAPI `BackgroundTasks` until the M05 worker; a restart loses in-flight work.
 - The Postgres migration test skips locally unless `TEST_DATABASE_URL` is set; CI sets it and `REQUIRE_PG=1`.
 
-Next first task: push `m03`, open the M03 PR and merge it once CI is green; then M04 (`docs/milestones/M04.md`), step 1, on a new branch `m04` off `main`.
+Open issues from M04:
+- **Compliance is not deterministic at temperature 0:** the same prompt and model moved 5-8 points between runs. Read single runs as +-5 points; the gate was one run.
+- **Test rule-cited (88.8%) is below dev (93.2%):** `compliance_v3` was tuned on dev. The remaining dev errors are IND-01/IND-02 ties (a clause covering both an IP and a data indemnity). Do not tune on the test set; the v1 target is 90%.
+- **Critical vs high on the cheap model:** critical exact recall 81% on test (dev 79-89%). Flagged either way and both pause for approval, but re-run the model comparison before routing differs by level (M07).
+- **Redline and verifier stay on the main model** (not compared) and are 57% of the cost; the main deployment allows 20 requests a minute, which limits M10 concurrency. Raising it is an `az ... update`: ask first. `gpt-5.4-mini` was not tested.
+- **Latency target** (p50 < 90 s for 20 pages) is not confirmed: F0 reads 2 pages only, so no 20-page contract exists. Measure in M10 and adjust once.
+- **Files outside M04's list, needed by its steps:** `app/api/reviews.py`, `app/main.py`, `app/graph/`, `app/db/models.py`, `app/settings.py`, `app/cli.py`, `.env.example`, `apps/web/package.json` (`@angular/cdk`, `diff`), `CLAUDE.md` (eval-test row), `scripts/review_fixture.py`.
+- Redline failures on test (7 of 124) and the 8 dev errors are the starting list for the M10 error analysis; the test errors are not read.
+- The `m04` gate record is committed (`evals/gates/m04.json`); a re-run needs a decision at the M07 gate.
+
+Next first task: ask before pushing `m04` and opening the M04 PR; once merged, M05 (`docs/milestones/M05.md`), step 1, on a new branch `m05` off `main`.
