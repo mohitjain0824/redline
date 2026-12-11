@@ -11,6 +11,23 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: redline
+          POSTGRES_PASSWORD: redline-ci-only
+          POSTGRES_DB: redline
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U redline -d redline"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://redline:redline-ci-only@localhost:5432/redline
+      REQUIRE_PG: "1"
     steps:
       - uses: actions/checkout@v4
 

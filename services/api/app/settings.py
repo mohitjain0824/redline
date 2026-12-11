@@ -1,5 +1,6 @@
 from functools import lru_cache
 from typing import Annotated, Literal
+from urllib.parse import quote_plus
 
 from pydantic import BeforeValidator, Field, SecretStr
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -56,10 +57,22 @@ class Settings(BaseSettings):
     postgres_db: str = "redline"
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+    # Full SQLAlchemy URL; when blank it is built from the POSTGRES_* values above.
+    database_url_override: OptionalStr = Field(default=None, validation_alias="DATABASE_URL")
 
     cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
         default_factory=lambda: ["http://localhost:4200"]
     )
+
+    @property
+    def database_url(self) -> str:
+        if self.database_url_override:
+            return self.database_url_override
+        password = quote_plus(self.postgres_password.get_secret_value())
+        return (
+            f"postgresql+psycopg://{quote_plus(self.postgres_user)}:{password}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+        )
 
     def deployment(self, role: Role) -> str:
         return {"main": self.model_main, "cheap": self.model_cheap, "embed": self.model_embed}[role]
