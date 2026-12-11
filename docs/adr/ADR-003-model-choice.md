@@ -1,0 +1,69 @@
+# ADR-003: Model per step (M04)
+
+Status: accepted, 2026-12-11. Evidence: `docs/evals/tuning-log.md` (dev set only).
+
+## Decision
+
+| Step | Model | Prompt | Why |
+| --- | --- | --- | --- |
+| Classification, key fields | `gpt-oss-120b`, effort low (cheap) | `classify_v1`, `keyfields_v1` | M02: 100% / 97.1% on dev |
+| Query embedding, playbook index | `cohere-embed-v5-pro` | n/a | M03 |
+| **Compliance** | **`gpt-oss-120b`, effort low (cheap)** | `compliance_v3` | This ADR: as accurate as the main model, 2.3x faster, 1.8x cheaper, 25x the rate limit |
+| Redline | `mistral-large-3` (main) | `redline_v1` | Drafts contract language; not compared (see below) |
+| Verifier | `mistral-large-3` (main) | `verifier_v1` | Same |
+
+Each step's model is a setting (`COMPLIANCE_ROLE`, `REDLINE_ROLE`, `VERIFIER_ROLE`), so changing it is a `.env`
+edit. `COMPLIANCE_PROMPT_VERSION` selects the compliance prompt.
+
+## Main vs cheap for compliance
+
+Same prompt (`compliance_v3`), same retrieval, 10 dev contracts, compliance only, two runs each (temperature 0 is
+not deterministic, so one run is not enough):
+
+| | mistral-large-3 run 1 / run 2 | gpt-oss-120b run 1 / run 2 | mean main | mean cheap |
+| --- | --- | --- | --- | --- |
+| High+critical recall | 100% / 92.1% | 100% / 100% | 96.1% | 100% |
+| Risky-finding precision | 96.7% / 94.9% | 98.3% / 95.0% | 95.8% | 96.7% |
+| Rule cited | 91.5% / 86.4% | 96.6% / 89.8% | 89.0% | 93.2% |
+| Medium recall | 95.2% / 95.2% | 100% / 90.5% | 95.2% | 95.2% |
+| Critical recall (exact level) | 94.7% / 89.5% | 89.5% / 78.9% | 92.1% | 84.2% |
+| Seconds per contract | 30.6 / 30.8 | 13.3 / 13.0 | 30.7 | 13.2 |
+| USD per contract (extraction + embedding + compliance) | 0.0063 / 0.0063 | 0.0040 / 0.0041 | 0.0063 | 0.0041 |
+| Compliance step only, USD per 10 contracts | 0.052 / 0.053 | 0.029 / 0.030 | 0.053 | 0.030 |
+| Deployment rate limit (requests / minute) | 20 | 500 | | |
+
+The cheap model matches or beats the main model on every headline metric except exact critical recall: it
+sometimes calls a critical clause high (5 of 19 and 4 of 19 critical clauses across the two runs). That error
+keeps the clause flagged and on the Manager's approval path (high and critical both pause for approval); it
+changes the badge, not the routing. Reasoning tokens are billed as completion tokens: the cheap model used 27k
+completion tokens for 99 calls against 6k for the main model, and is still cheaper per token.
+
+Trade-offs accepted:
+- Critical-vs-high severity is the cheap model's weak point. If M07 makes critical items routed differently from
+  high ones, re-run this comparison first.
+- Redline and verifier stay on the main model: drafting legal text is the step where a weaker model costs most,
+  and it was not compared. With compliance on the cheap model the redline and verifier calls are 74% of the
+  per-contract cost (USD 0.0093 total, of which 0.0053 redline + verifier) and still fit. Comparing them is open.
+- `gpt-5.4-mini` (the M04 question in CLAUDE.md) was not tested: no new deployment was created.
+
+## Cost and latency targets against real token counts
+
+From the final dev run (162 clauses over 10 contracts, 2 pages each, 271 calls, 205k in / 45k out tokens):
+
+- **Cost per review: USD 0.0093 per 16-clause contract** (extraction 0.0010, compliance 0.0029, redline 0.0036,
+  verifier 0.0016, embedding 0.0001). Scaled linearly to a 20-page contract (about 160 clauses) it is about
+  USD 0.09, under the spec's USD 0.25. **Target kept** (< USD 0.25).
+- **Latency: 37.9 s mean per dev contract** with redlines (max 53.5 s), including waits on the main model's
+  20-requests-a-minute limit. The spec's p50 < 90 s is for a 20-page contract; Document Intelligence F0 only reads 2
+  pages, so no 20-page contract can be measured yet. A 160-clause review makes about 10x the compliance calls; at
+  the review's concurrency of 4 on the cheap model (13 s per 16 clauses) that is about 130 s for compliance alone.
+  **Target not confirmed:** raising `REVIEW_MAX_CONCURRENCY` for the cheap model is the lever, and redline calls on
+  the main model need more than 20 requests a minute (quota change, needs approval). Measure in M10 with a
+  multi-page file; adjust the target once, there, with real numbers.
+- The 10-concurrent-reviews target (M10) is not reachable on the main deployment at 20 requests a minute.
+
+## Consequences
+
+- `COMPLIANCE_ROLE` defaults to `cheap` and `COMPLIANCE_PROMPT_VERSION` to `compliance_v3`.
+- The compliance, redline and verifier prompt versions are recorded on every finding and redline.
+- Adding the gate run: the same configuration runs once on the test set (`make eval-test`).
