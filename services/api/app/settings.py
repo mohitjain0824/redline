@@ -69,6 +69,17 @@ class Settings(BaseSettings):
     docintel_max_pages: int = 2
     docintel_timeout_seconds: float = 120.0
 
+    # Azure AI Search (Free tier, mj-redline-search): playbook rules for retrieval (from M03).
+    search_endpoint: str = ""
+    search_api_key: SecretStr = SecretStr("")
+    search_index: str = "playbook-rules"
+    search_api_version: str = "2024-07-01"
+    # vector | hybrid | hybrid_filter (hybrid plus a clause-type filter); ADR-002 records the choice.
+    retrieval_mode: Literal["vector", "hybrid", "hybrid_filter"] = "hybrid_filter"
+    retrieval_top_k: int = 3
+    # Clauses assessed in parallel by the review graph's fan-out.
+    review_max_concurrency: int = 4
+
     # Uploaded contract files (a Compose volume locally; Blob Storage from M09).
     storage_dir: str = "storage"
     # 4 MB is the Document Intelligence F0 per-file limit.
