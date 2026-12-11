@@ -2,7 +2,7 @@
 
 import hashlib
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import Clause, Contract, ContractStatus
+from app.processing import ContractProcessor
 
 router = APIRouter(prefix="/contracts", tags=["contracts"])
 
@@ -21,9 +22,6 @@ ALLOWED = {
     ".docx": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", b"PK\x03\x04"),
 }
 CHUNK = 64 * 1024
-
-# Runs after an upload is stored: ingest, then extract. Set by create_app; None means "store only".
-ContractProcessor = Callable[[uuid.UUID], None]
 
 
 class ContractSummary(BaseModel):
@@ -113,6 +111,7 @@ def upload_contract(
     session.add(contract)
     session.commit()
 
+    # Ingest, then extract, after the response is sent. None (tests) means "store only".
     processor: ContractProcessor | None = request.app.state.contract_processor
     if processor is not None:
         background.add_task(processor, contract.id)

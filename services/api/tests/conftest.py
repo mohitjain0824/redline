@@ -23,6 +23,6 @@ def settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def client(settings: Settings) -> TestClient:
-    app = create_app(settings)
+    app = create_app(settings, processor_factory=None)
     Base.metadata.create_all(app.state.engine)
     return TestClient(app)

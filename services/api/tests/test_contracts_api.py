@@ -61,7 +61,7 @@ def test_rejects_wrong_magic_bytes(client: TestClient) -> None:
 
 
 def test_rejects_files_over_limit(settings: Settings) -> None:
-    app = create_app(settings.model_copy(update={"max_upload_bytes": 100}))
+    app = create_app(settings.model_copy(update={"max_upload_bytes": 100}), processor_factory=None)
     Base.metadata.create_all(app.state.engine)
     resp = upload(TestClient(app), "big.pdf", PDF + b"x" * 200)
     assert resp.status_code == 413
@@ -69,7 +69,7 @@ def test_rejects_files_over_limit(settings: Settings) -> None:
 
 def test_processor_runs_after_upload(settings: Settings) -> None:
     seen: list[uuid.UUID] = []
-    app = create_app(settings, contract_processor=seen.append)
+    app = create_app(settings, processor_factory=lambda _sf, _s: seen.append)
     Base.metadata.create_all(app.state.engine)
     body = upload(TestClient(app), "a.pdf", PDF).json()
     assert seen == [uuid.UUID(body["id"])]
