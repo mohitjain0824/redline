@@ -50,6 +50,7 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make up` / `make down` | Start / stop `db`, `api` (:8000/docs), `web` (:4200), later `worker` | M01 |
 | `make check` | Lint, format check, unit tests, repo checks. Must be green to finish a step | Day 0, grows each milestone |
 | `make smoke` | Call each Foundry deployment; JSON-schema output on main and cheap; prints OK per model | Day 0 |
+| `make ingest` | Parse all 50 contracts with Document Intelligence F0 (cached by file hash) and print pages, seconds per page and hidden-text flags | M02 |
 | `make eval-extract` | Classification and key-field scorecard on dev | M02 |
 | `make review FILE=...` | Review one contract from the CLI and print findings | M03 |
 | `make eval-retrieval` | Hit@3 on 60 clause-to-rule cases | M03 |

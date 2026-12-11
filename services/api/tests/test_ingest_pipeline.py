@@ -63,6 +63,13 @@ def test_unsupported_type(settings: Settings) -> None:
         ingest_bytes(b"hello", "notes.txt", FakeDocIntel(settings))
 
 
+def test_broken_pdf_is_a_plain_error(settings: Settings) -> None:
+    client = FakeDocIntel(settings)
+    with pytest.raises(IngestError, match="broken.pdf: not a readable PDF"):
+        ingest_bytes(b"%PDF-1.4\n% truncated\n", "broken.pdf", client)
+    assert client.calls == 0
+
+
 def test_batch_writes_json_and_counts(settings: Settings, tmp_path: Path) -> None:
     client = FakeDocIntel(settings)
     files = contract_files(CONTRACTS, ("dev",))

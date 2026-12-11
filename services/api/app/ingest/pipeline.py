@@ -57,7 +57,10 @@ def ingest_bytes(data: bytes, name: str, client: DocIntelClient) -> NormalisedDo
     max_pages = client.settings.docintel_max_pages
     expected_pages = None
     if fmt == "pdf":
-        expected_pages = pdf_page_count(data)
+        try:
+            expected_pages = pdf_page_count(data)
+        except Exception as err:  # pypdf raises several types for broken files
+            raise IngestError(f"{name}: not a readable PDF") from err
         if expected_pages > max_pages:
             raise IngestError(
                 f"{name}: {expected_pages} pages; this Document Intelligence tier reads at most {max_pages}"
