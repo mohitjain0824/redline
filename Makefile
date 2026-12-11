@@ -44,7 +44,7 @@ eval-extract:
 	uv run --project services/api --env-file .env evals/extract.py --set dev
 
 review:
-	@uv run scripts/not_built.py review M03
+	uv run --project services/api --env-file .env python -m app.cli review --file $(FILE)
 
 eval-retrieval:
 	uv run --project services/api --env-file .env evals/retrieval.py

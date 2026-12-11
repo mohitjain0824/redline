@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from tests.fakes import FakeRetriever, ScriptedChat, chat_response, scripted_llm
+from fakes import FakeRetriever, ScriptedChat, chat_response, scripted_llm
 
 from app.agents.compliance import UNASSESSED, ClauseInput, ComplianceAgent, assessment_schema
 from app.llm import InvalidOutputError
