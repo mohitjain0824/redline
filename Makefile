@@ -47,7 +47,7 @@ review:
 	@uv run scripts/not_built.py review M03
 
 eval-retrieval:
-	@uv run scripts/not_built.py eval-retrieval M03
+	uv run --project services/api --env-file .env evals/retrieval.py
 
 eval-dev:
 	@uv run scripts/not_built.py eval-dev M03
