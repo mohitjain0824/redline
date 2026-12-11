@@ -1,0 +1,10 @@
+# Eval thresholds. Every eval target exits non-zero when a score is below its threshold.
+# m04_gate: the quality gate (classification baseline from M02; M04 adds recall, precision, rule cited).
+# v1: the v1.0 targets from docs/spec.md, checked on the test set at the M07 and M10 gates.
+
+m04_gate:
+  classification_accuracy: 0.85
+
+v1:
+  classification_accuracy: 0.92
+  key_field_exact_match: 0.90

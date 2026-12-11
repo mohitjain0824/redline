@@ -10,9 +10,9 @@ help:
 # --- Live ---------------------------------------------------------------------
 
 check:
-	uvx ruff check services scripts data .claude/hooks
-	uvx ruff format --check services scripts data .claude/hooks
-	uv run --project services/api pytest services/api/tests data/generator/tests
+	uvx ruff check services scripts data evals .claude/hooks
+	uvx ruff format --check services scripts data evals .claude/hooks
+	uv run --project services/api pytest services/api/tests data/generator/tests evals/tests
 	npm --prefix apps/web run lint
 	npm --prefix apps/web test -- --watch=false
 	uv run scripts/check_repo.py
@@ -38,7 +38,7 @@ down:
 # --- Stubs: each exits 1 until its milestone replaces it -------------------------
 
 eval-extract:
-	@uv run scripts/not_built.py eval-extract M02
+	uv run --project services/api --env-file .env evals/extract.py --set dev
 
 review:
 	@uv run scripts/not_built.py review M03
