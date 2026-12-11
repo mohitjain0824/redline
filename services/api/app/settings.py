@@ -60,6 +60,11 @@ class Settings(BaseSettings):
     # Full SQLAlchemy URL; when blank it is built from the POSTGRES_* values above.
     database_url_override: OptionalStr = Field(default=None, validation_alias="DATABASE_URL")
 
+    # Uploaded contract files (a Compose volume locally; Blob Storage from M09).
+    storage_dir: str = "storage"
+    # 4 MB is the Document Intelligence F0 per-file limit.
+    max_upload_bytes: int = 4 * 1024 * 1024
+
     cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
         default_factory=lambda: ["http://localhost:4200"]
     )

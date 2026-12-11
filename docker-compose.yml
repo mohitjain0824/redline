@@ -26,6 +26,9 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       CORS_ORIGINS: http://localhost:4200
+      STORAGE_DIR: /srv/storage
+    volumes:
+      - uploads:/srv/storage
     ports:
       - "8000:8000"
     depends_on:
@@ -52,3 +55,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:
