@@ -17,6 +17,7 @@ def settings(tmp_path: Path) -> Settings:
         model_main="main-deployment",
         model_cheap="cheap-deployment",
         model_embed="embed-deployment",
+        compliance_role="main",  # the product default is cheap (ADR-003); most tests script the main model
         DATABASE_URL="sqlite://",
         storage_dir=str(tmp_path / "storage"),
     )
