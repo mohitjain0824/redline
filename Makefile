@@ -1,0 +1,50 @@
+# Recipes must run the same under cmd.exe (make from PowerShell) and sh (make from Git Bash):
+# one command per line, no shell conditionals or loops, relative paths only. Put logic in scripts/*.py.
+# The default shell on Windows make is cmd.exe unless sh.exe is on PATH.
+
+.PHONY: help up down check smoke demo review eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
+
+help:
+	@echo Targets: up down check smoke demo review FILE=path eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
+
+# --- Live ---------------------------------------------------------------------
+
+check:
+	uvx ruff check scripts .claude/hooks
+	uvx ruff format --check scripts .claude/hooks
+	uv run scripts/check_repo.py
+
+smoke:
+	uv run --env-file .env scripts/smoke.py
+
+# --- Stubs: each exits 1 until its milestone replaces it -------------------------
+
+up:
+	@uv run scripts/not_built.py up M01
+
+down:
+	@uv run scripts/not_built.py down M01
+
+eval-extract:
+	@uv run scripts/not_built.py eval-extract M02
+
+review:
+	@uv run scripts/not_built.py review M03
+
+eval-retrieval:
+	@uv run scripts/not_built.py eval-retrieval M03
+
+eval-dev:
+	@uv run scripts/not_built.py eval-dev M03
+
+eval-test:
+	@uv run scripts/not_built.py eval-test M04
+
+demo:
+	@uv run scripts/not_built.py demo M05
+
+e2e:
+	@uv run scripts/not_built.py e2e M07
+
+eval-attacks:
+	@uv run scripts/not_built.py eval-attacks M08

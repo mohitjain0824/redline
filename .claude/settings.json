@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(make *)",
+      "Bash(uv *)",
+      "Bash(uvx *)",
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(docker compose *)",
+      "Bash(git *)",
+      "Bash(gh *)",
+      "Bash(az account show *)",
+      "Bash(az account list *)",
+      "Bash(az group show *)",
+      "Bash(az group list *)",
+      "Bash(az resource list *)",
+      "Bash(az resource show *)",
+      "Bash(az cognitiveservices account show *)",
+      "Bash(az cognitiveservices account list *)",
+      "Bash(az cognitiveservices account deployment list *)",
+      "Bash(az cognitiveservices account deployment show *)",
+      "Bash(az search service show *)",
+      "Bash(az search service list *)",
+      "Bash(az containerapp list *)",
+      "Bash(az containerapp show *)",
+      "Bash(az deployment group list *)",
+      "Bash(az deployment group show *)",
+      "Bash(az deployment group what-if *)",
+      "Bash(az bicep build *)",
+      "PowerShell(make *)",
+      "PowerShell(uv *)",
+      "PowerShell(uvx *)",
+      "PowerShell(npm *)",
+      "PowerShell(npx *)",
+      "PowerShell(docker compose *)",
+      "PowerShell(git *)",
+      "PowerShell(gh *)",
+      "PowerShell(az account show *)",
+      "PowerShell(az account list *)",
+      "PowerShell(az group show *)",
+      "PowerShell(az group list *)",
+      "PowerShell(az resource list *)",
+      "PowerShell(az resource show *)",
+      "PowerShell(az cognitiveservices account show *)",
+      "PowerShell(az cognitiveservices account list *)",
+      "PowerShell(az cognitiveservices account deployment list *)",
+      "PowerShell(az cognitiveservices account deployment show *)",
+      "PowerShell(az search service show *)",
+      "PowerShell(az search service list *)",
+      "PowerShell(az containerapp list *)",
+      "PowerShell(az containerapp show *)",
+      "PowerShell(az deployment group list *)",
+      "PowerShell(az deployment group show *)",
+      "PowerShell(az deployment group what-if *)",
+      "PowerShell(az bicep build *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(az * create *)",
+      "Bash(az * delete *)",
+      "Bash(az * update *)",
+      "Bash(az deployment group create *)",
+      "Bash(gh repo delete *)",
+      "PowerShell(git push *)",
+      "PowerShell(az * create *)",
+      "PowerShell(az * delete *)",
+      "PowerShell(az * update *)",
+      "PowerShell(az deployment group create *)",
+      "PowerShell(gh repo delete *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Bash(az cognitiveservices account keys list *)",
+      "Bash(az keyvault secret show *)",
+      "PowerShell(az cognitiveservices account keys list *)",
+      "PowerShell(az keyvault secret show *)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

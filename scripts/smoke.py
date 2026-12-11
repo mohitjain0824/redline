@@ -1,0 +1,121 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["openai>=1.60", "pydantic>=2"]
+# ///
+"""Call every Foundry deployment once and check JSON-schema structured output on chat models.
+
+Run with: uv run --env-file .env scripts/smoke.py  (or: make smoke)
+"""
+
+import os
+import sys
+from typing import Literal
+
+from openai import APIError, BadRequestError, OpenAI
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+REQUIRED_ENV = ("FOUNDRY_OPENAI_BASE_URL", "FOUNDRY_API_KEY", "MODEL_MAIN", "MODEL_CHEAP", "MODEL_EMBED")
+
+PROBE_CLAUSE = (
+    "The Vendor's total aggregate liability under this Agreement shall be unlimited, "
+    "and the Vendor shall have no obligation to notify the Customer of any data breach."
+)
+
+
+class Probe(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    clause_type: str
+    risk_level: Literal["low", "medium", "high", "critical"]
+
+
+MESSAGES = [
+    {"role": "system", "content": "You classify vendor contract clauses. Reply with JSON only."},
+    {
+        "role": "user",
+        "content": f"Classify this clause by clause_type and risk_level.\n\nClause: {PROBE_CLAUSE}",
+    },
+]
+
+
+def short(err: Exception) -> str:
+    return f"{type(err).__name__}: {str(err).splitlines()[0][:200]}"
+
+
+def check_chat(client: OpenAI, role: str, deployment: str) -> bool:
+    strict_format = {
+        "type": "json_schema",
+        "json_schema": {"name": "probe", "strict": True, "schema": Probe.model_json_schema()},
+    }
+    try:
+        resp = client.chat.completions.create(
+            model=deployment, messages=MESSAGES, temperature=0, response_format=strict_format
+        )
+    except BadRequestError as err:
+        return fallback_json_object(client, role, deployment, err)
+    except APIError as err:
+        print(f"FAIL {role} {deployment}: {short(err)}")
+        return False
+
+    content = resp.choices[0].message.content or ""
+    try:
+        probe = Probe.model_validate_json(content)
+    except ValidationError:
+        print(f"FAIL structured-output {role} {deployment}: reply does not match schema: {content[:200]!r}")
+        return False
+    print(f"OK {role} {deployment} (model={resp.model}) -> {probe.model_dump()}")
+    return True
+
+
+def fallback_json_object(client: OpenAI, role: str, deployment: str, strict_err: Exception) -> bool:
+    try:
+        client.chat.completions.create(
+            model=deployment,
+            messages=MESSAGES,
+            temperature=0,
+            response_format={"type": "json_object"},
+        )
+    except APIError as err:
+        print(f"FAIL {role} {deployment}: {short(strict_err)} | json_object also failed: {short(err)}")
+        return False
+    print(f"FAIL structured-output {role} {deployment} (json_object only): {short(strict_err)}")
+    return False
+
+
+def check_embedding(client: OpenAI, deployment: str) -> bool:
+    try:
+        resp = client.embeddings.create(model=deployment, input=[PROBE_CLAUSE])
+    except APIError as err:
+        print(f"FAIL embed {deployment}: {short(err)}")
+        return False
+
+    length = len(resp.data[0].embedding)
+    expected = os.environ.get("EMBED_DIMENSIONS", "").strip()
+    if not expected:
+        print(f"OK embed {deployment} (model={resp.model}) dims={length}")
+        print(f"   set EMBED_DIMENSIONS={length} in .env")
+        return True
+    if length != int(expected):
+        print(f"FAIL embed {deployment}: got {length} dims, EMBED_DIMENSIONS={expected}")
+        return False
+    print(f"OK embed {deployment} (model={resp.model}) dims={length}")
+    return True
+
+
+def main() -> int:
+    missing = [name for name in REQUIRED_ENV if not os.environ.get(name, "").strip()]
+    if missing:
+        print(f"FAIL missing in .env: {', '.join(missing)}")
+        return 1
+
+    client = OpenAI(base_url=os.environ["FOUNDRY_OPENAI_BASE_URL"], api_key=os.environ["FOUNDRY_API_KEY"])
+    results = [
+        check_chat(client, "main", os.environ["MODEL_MAIN"]),
+        check_chat(client, "cheap", os.environ["MODEL_CHEAP"]),
+        check_embedding(client, os.environ["MODEL_EMBED"]),
+    ]
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
