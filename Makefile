@@ -16,7 +16,7 @@ check:
 	uv run scripts/check_repo.py
 
 smoke:
-	uv run --env-file .env scripts/smoke.py
+	uv run --project services/api --env-file .env scripts/smoke.py
 
 up:
 	docker compose up -d --build --wait

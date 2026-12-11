@@ -67,6 +67,20 @@ def check_makefile() -> list[str]:
     return [f"Makefile: missing target '{t}'" for t in REQUIRED_TARGETS if t not in defined]
 
 
+ADR_HEADINGS = ("## Status", "## Context", "## Decision", "## Consequences")
+
+
+def check_adrs() -> list[str]:
+    adrs = sorted((ROOT / "docs" / "adr").glob("ADR-*.md"))
+    if not any(p.name == "ADR-001-stack.md" for p in adrs):
+        return ["missing docs/adr/ADR-001-stack.md"]
+    errors = []
+    for path in adrs:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        errors += [f"{path.name}: missing heading '{h}'" for h in ADR_HEADINGS if h not in lines]
+    return errors
+
+
 def check_compose() -> list[str]:
     path = ROOT / "docker-compose.yml"
     if not path.exists():
@@ -85,7 +99,14 @@ def check_env_not_tracked() -> list[str]:
 
 
 def main() -> int:
-    errors = check_files() + check_makefile() + check_milestones() + check_compose() + check_env_not_tracked()
+    errors = (
+        check_files()
+        + check_makefile()
+        + check_milestones()
+        + check_adrs()
+        + check_compose()
+        + check_env_not_tracked()
+    )
     for error in errors:
         print(f"FAIL {error}")
     if errors:

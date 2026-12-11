@@ -1,21 +1,16 @@
-# /// script
-# requires-python = ">=3.12"
-# dependencies = ["openai>=1.60", "pydantic>=2", "httpx"]
-# ///
-"""Call every Foundry deployment once and check JSON-schema structured output on chat models.
+"""Call every Foundry deployment once through the LLM wrapper and check JSON-schema output on chat models.
 
-Run with: uv run --env-file .env scripts/smoke.py  (or: make smoke)
+Run with: make smoke  (uv run --project services/api --env-file .env scripts/smoke.py)
 """
 
-import os
 import sys
 from typing import Literal
 
 import httpx
-from openai import APIError, BadRequestError, OpenAI, UnprocessableEntityError
-from pydantic import BaseModel, ConfigDict, ValidationError
-
-REQUIRED_ENV = ("FOUNDRY_OPENAI_BASE_URL", "FOUNDRY_API_KEY", "MODEL_MAIN", "MODEL_CHEAP", "MODEL_EMBED")
+from app.llm import EmbeddingDimensionError, InvalidOutputError, LLMClient
+from app.settings import Settings
+from openai import APIError
+from pydantic import BaseModel, ConfigDict
 
 PROBE_CLAUSE = (
     "The Vendor's total aggregate liability under this Agreement shall be unlimited, "
@@ -38,121 +33,59 @@ MESSAGES = [
     },
 ]
 
+REQUIRED = ("foundry_openai_base_url", "model_main", "model_cheap", "model_embed")
+
 
 def short(err: Exception) -> str:
     return f"{type(err).__name__}: {str(err).splitlines()[0][:200]}"
 
 
-def reasoning_args(role: str) -> dict[str, str]:
-    effort = os.environ.get(f"MODEL_{role.upper()}_REASONING_EFFORT", "").strip()
-    return {"reasoning_effort": effort} if effort else {}
+def cost(value: float | None) -> str:
+    return "unpriced" if value is None else f"${value:.6f}"
 
 
-def check_chat(client: OpenAI, role: str, deployment: str) -> bool:
-    strict_format = {
-        "type": "json_schema",
-        "json_schema": {"name": "probe", "strict": True, "schema": Probe.model_json_schema()},
-    }
-    extra = reasoning_args(role)
+def check_chat(client: LLMClient, role: Literal["main", "cheap"]) -> bool:
+    deployment = client.settings.deployment(role)
     try:
-        resp = client.chat.completions.create(
-            model=deployment, messages=MESSAGES, temperature=0, response_format=strict_format, **extra
-        )
-    except (BadRequestError, UnprocessableEntityError) as err:
-        return fallback_json_object(client, role, deployment, err)
-    except APIError as err:
+        probe, stats = client.chat_structured(role, MESSAGES, Probe, prompt_version="smoke_v1")
+    except (APIError, InvalidOutputError) as err:
         print(f"FAIL {role} {deployment}: {short(err)}")
         return False
-
-    content = resp.choices[0].message.content or ""
-    try:
-        probe = Probe.model_validate_json(content)
-    except ValidationError:
-        print(f"FAIL structured-output {role} {deployment}: reply does not match schema: {content[:200]!r}")
-        return False
-    effort = f", reasoning_effort={extra['reasoning_effort']}" if extra else ""
-    tokens = resp.usage.completion_tokens if resp.usage else "?"
+    effort = client.settings.reasoning_effort(role)
     print(
-        f"OK {role} {deployment} (model={resp.model}{effort}, completion_tokens={tokens})"
-        f" -> {probe.model_dump()}"
+        f"OK {role} {deployment} (model={stats.model}{f', reasoning_effort={effort}' if effort else ''}, "
+        f"completion_tokens={stats.completion_tokens}, retries={stats.invalid_retries}, "
+        f"cost={cost(stats.cost_usd)}) -> {probe.model_dump()}"
     )
     return True
 
 
-def fallback_json_object(client: OpenAI, role: str, deployment: str, strict_err: Exception) -> bool:
+def check_embedding(client: LLMClient) -> bool:
+    s = client.settings
     try:
-        client.chat.completions.create(
-            model=deployment,
-            messages=MESSAGES,
-            temperature=0,
-            response_format={"type": "json_object"},
-            **reasoning_args(role),
-        )
-    except APIError as err:
-        print(f"FAIL {role} {deployment}: {short(strict_err)} | json_object also failed: {short(err)}")
+        vectors, stats = client.embed([PROBE_CLAUSE])
+    except (APIError, httpx.HTTPError, EmbeddingDimensionError) as err:
+        print(f"FAIL embed {s.model_embed} (EMBED_API={s.embed_api}): {short(err)}")
         return False
-    print(f"FAIL structured-output {role} {deployment} (json_object only): {short(strict_err)}")
-    return False
-
-
-def embed_openai(client: OpenAI, deployment: str) -> tuple[list[float], str]:
-    resp = client.embeddings.create(model=deployment, input=[PROBE_CLAUSE])
-    return resp.data[0].embedding, resp.model
-
-
-def embed_cohere(deployment: str) -> tuple[list[float], str]:
-    root = os.environ["FOUNDRY_OPENAI_BASE_URL"].rstrip("/").removesuffix("/openai/v1")
-    resp = httpx.post(
-        f"{root}/providers/cohere/v2/embed",
-        headers={"api-key": os.environ["FOUNDRY_API_KEY"]},
-        json={
-            "model": deployment,
-            "texts": [PROBE_CLAUSE],
-            "input_type": "search_document",
-            "embedding_types": ["float"],
-        },
-        timeout=60,
-    )
-    resp.raise_for_status()
-    return resp.json()["embeddings"]["float"][0], deployment
-
-
-def check_embedding(client: OpenAI, deployment: str) -> bool:
-    api = os.environ.get("EMBED_API", "openai").strip() or "openai"
-    try:
-        if api == "cohere":
-            vector, model = embed_cohere(deployment)
-        else:
-            vector, model = embed_openai(client, deployment)
-    except (APIError, httpx.HTTPError) as err:
-        print(f"FAIL embed {deployment} (EMBED_API={api}): {short(err)}")
-        return False
-
-    length = len(vector)
-    expected = os.environ.get("EMBED_DIMENSIONS", "").strip()
-    if not expected:
-        print(f"OK embed {deployment} (model={model}, EMBED_API={api}) dims={length}")
-        print(f"   set EMBED_DIMENSIONS={length} in .env")
-        return True
-    if length != int(expected):
-        print(f"FAIL embed {deployment}: got {length} dims, EMBED_DIMENSIONS={expected}")
-        return False
-    print(f"OK embed {deployment} (model={model}, EMBED_API={api}) dims={length}")
+    dims = len(vectors[0])
+    print(f"OK embed {s.model_embed} (model={stats.model}, EMBED_API={s.embed_api}) dims={dims}")
+    if s.embed_dimensions is None:
+        print(f"   set EMBED_DIMENSIONS={dims} in .env")
     return True
 
 
 def main() -> int:
-    missing = [name for name in REQUIRED_ENV if not os.environ.get(name, "").strip()]
+    settings = Settings()
+    missing = [name.upper() for name in REQUIRED if not getattr(settings, name).strip()]
+    if not settings.foundry_api_key.get_secret_value():
+        missing.append("FOUNDRY_API_KEY")
     if missing:
         print(f"FAIL missing in .env: {', '.join(missing)}")
         return 1
 
-    client = OpenAI(base_url=os.environ["FOUNDRY_OPENAI_BASE_URL"], api_key=os.environ["FOUNDRY_API_KEY"])
-    results = [
-        check_chat(client, "main", os.environ["MODEL_MAIN"]),
-        check_chat(client, "cheap", os.environ["MODEL_CHEAP"]),
-        check_embedding(client, os.environ["MODEL_EMBED"]),
-    ]
+    client = LLMClient(settings)
+    results = [check_chat(client, "main"), check_chat(client, "cheap"), check_embedding(client)]
+    print(f"   total: {client.ledger.summary()}")
     return 0 if all(results) else 1
 
 
