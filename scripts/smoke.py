@@ -43,14 +43,20 @@ def short(err: Exception) -> str:
     return f"{type(err).__name__}: {str(err).splitlines()[0][:200]}"
 
 
+def reasoning_args(role: str) -> dict[str, str]:
+    effort = os.environ.get(f"MODEL_{role.upper()}_REASONING_EFFORT", "").strip()
+    return {"reasoning_effort": effort} if effort else {}
+
+
 def check_chat(client: OpenAI, role: str, deployment: str) -> bool:
     strict_format = {
         "type": "json_schema",
         "json_schema": {"name": "probe", "strict": True, "schema": Probe.model_json_schema()},
     }
+    extra = reasoning_args(role)
     try:
         resp = client.chat.completions.create(
-            model=deployment, messages=MESSAGES, temperature=0, response_format=strict_format
+            model=deployment, messages=MESSAGES, temperature=0, response_format=strict_format, **extra
         )
     except (BadRequestError, UnprocessableEntityError) as err:
         return fallback_json_object(client, role, deployment, err)
@@ -64,7 +70,12 @@ def check_chat(client: OpenAI, role: str, deployment: str) -> bool:
     except ValidationError:
         print(f"FAIL structured-output {role} {deployment}: reply does not match schema: {content[:200]!r}")
         return False
-    print(f"OK {role} {deployment} (model={resp.model}) -> {probe.model_dump()}")
+    effort = f", reasoning_effort={extra['reasoning_effort']}" if extra else ""
+    tokens = resp.usage.completion_tokens if resp.usage else "?"
+    print(
+        f"OK {role} {deployment} (model={resp.model}{effort}, completion_tokens={tokens})"
+        f" -> {probe.model_dump()}"
+    )
     return True
 
 
@@ -75,6 +86,7 @@ def fallback_json_object(client: OpenAI, role: str, deployment: str, strict_err:
             messages=MESSAGES,
             temperature=0,
             response_format={"type": "json_object"},
+            **reasoning_args(role),
         )
     except APIError as err:
         print(f"FAIL {role} {deployment}: {short(strict_err)} | json_object also failed: {short(err)}")

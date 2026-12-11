@@ -5,7 +5,11 @@ Agentic workbench that reviews vendor contracts for a fictional bank, **Meridian
 ## Fixed decisions (do not revisit)
 
 - **Azure:** region East US 2, resource group `rg-redline-dev` only, Foundry project `mj-redline`. AI Search on the **Free** tier.
-- **Models:** today `mistral-large-3` (main: compliance, redlines, memo), `mistral-small-2503` (cheap: classification, routing, Q&A), `cohere-embed-v5-pro` (embeddings). Later `gpt-5.4`, `gpt-5.4-mini`, `text-embedding-3-large`. Switching is a `.env` edit, plus `make index` when the embedding model changes.
+- **Models:**
+  - Today: `mistral-large-3` (main: compliance, redlines, memo), `gpt-oss-120b` with `reasoning_effort=low` (cheap: classification, routing, Q&A), `cohere-embed-v5-pro` (embeddings).
+  - `gpt-oss-120b` replaced `mistral-small-2503`, which rejects `json_schema` output. Its reasoning tokens are billed inside `completion_tokens`, so count them in cost.
+  - Later `gpt-5.4` and `text-embedding-3-large`. M04 decides whether `gpt-5.4-mini` replaces the cheap model.
+  - Switching is a `.env` edit (`MODEL_*`, `MODEL_*_REASONING_EFFORT`, `EMBED_API`, `EMBED_DIMENSIONS`), plus `make index` when the embedding model changes.
 - **One LLM client wrapper:** `services/api/app/llm/client.py`. It uses the `openai` SDK, `OpenAI(base_url=FOUNDRY_OPENAI_BASE_URL, api_key=FOUNDRY_API_KEY)`, on the Foundry resource's OpenAI-compatible `/openai/v1/` endpoint, with `chat.completions` and `embeddings` only. Don't use `azure-ai-inference` (being retired) or the Responses API (non-OpenAI deployments reject it). Exception: Cohere embedding deployments reject the OpenAI embeddings route, so when `EMBED_API=cohere` the wrapper calls `/providers/cohere/v2/embed` instead. Retries, timeouts, token and cost accounting live in the wrapper.
 - **Stack:** Python 3.12, uv, FastAPI, Pydantic v2, LangGraph; Angular latest (standalone components, signals, zoneless); Postgres 16 in Docker locally. Full table: `docs/architecture.md`.
 - **Docker Compose services:** `db`, `api`, `worker` (from M05), `web`. Don't rename them; checks depend on them.

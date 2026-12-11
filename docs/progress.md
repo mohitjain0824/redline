@@ -4,7 +4,7 @@
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
-| Day 0 setup | Fri 11 Dec | In progress | `make smoke`: main OK (strict JSON schema), embed OK (Cohere API, 2048 dims), cheap FAIL (`mistral-small-2503` rejects `json_schema`; `json_object` only) | Pick a cheap model that supports JSON schema; set `EMBED_DIMENSIONS=2048` in `.env` |
+| Day 0 setup | Fri 11 Dec | Done (push pending) | `make smoke`: 3 of 3 OK. Main `mistral-large-3` (strict JSON schema, 21 completion tokens); cheap `gpt-oss-120b` (strict JSON schema, effort low, 74 completion tokens); embed Cohere 2048 dims | In `.env`, set `MODEL_CHEAP=gpt-oss-120b` and `EMBED_DIMENSIONS=2048` (smoke was verified with these passed as environment variables) |
 | M01 Foundation and corpus | Sat 12 Dec | Not started | | |
 | M02 Ingestion and extraction | Sun 13 Dec | Not started | | |
 | M03 Retrieval and compliance | Mon 14 Dec | Not started | | |
@@ -21,6 +21,10 @@
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
 
+- **Fri 11 Dec (Day 0, part 3):**
+  - Shipped: deployed `gpt-oss-120b` v4 (Global Standard, capacity 500) as the cheap model. Smoke sends `reasoning_effort` from `MODEL_<ROLE>_REASONING_EFFORT`.
+  - Numbers: smoke 3 of 3 OK. On the probe, low effort used 41 completion tokens vs 187 for medium; reasoning tokens are billed as completion tokens.
+  - Blocked: nothing. `mistral-small-2503` is still deployed but unused; delete it once you're sure.
 - **Fri 11 Dec (Day 0, part 2):**
   - Shipped: `.mcp.json` (Azure MCP read-only, Microsoft Learn MCP, Playwright MCP). Smoke now supports Cohere embeddings via `EMBED_API=cohere`. The lint hook now ignores files outside the repo.
   - Numbers: smoke 2 of 3 OK. The Cohere deployment rejects every OpenAI-style embeddings route; only `/providers/cohere/v2/embed` works.
@@ -34,7 +38,7 @@ Newest first. Three lines per day: what shipped, the numbers, and what blocked.
 ## Next
 
 Finish Day 0:
-1. Choose and deploy a cheap model that supports JSON schema, update `MODEL_CHEAP` in `.env`, and get three OK lines from `make smoke`.
+1. Set `MODEL_CHEAP=gpt-oss-120b`, `MODEL_CHEAP_REASONING_EFFORT=low` and `EMBED_DIMENSIONS=2048` in `.env`, then run `make smoke` once more.
 2. Push.
 3. Before M01: close the session and move the repo to `C:\MJ\Projects\PersonalProjects\RedlineAIApp\redline` (no spaces), then reopen it on the new path.
 
