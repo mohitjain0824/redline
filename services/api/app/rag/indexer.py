@@ -1,5 +1,7 @@
 """make index: embed every rule chunk through the wrapper and rebuild the AI Search index."""
 
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,7 +19,14 @@ class IndexResult:
     count: int
 
 
-def build_index(llm: LLMClient, search: SearchClient, rules_path: Path = RULES_JSON) -> IndexResult:
+def build_index(
+    llm: LLMClient,
+    search: SearchClient,
+    rules_path: Path = RULES_JSON,
+    *,
+    sleep: Callable[[float], None] = time.sleep,
+    settle_attempts: int = 20,
+) -> IndexResult:
     chunks = load_chunks(rules_path)
     vectors: list[list[float]] = []
     for start in range(0, len(chunks), EMBED_BATCH):
@@ -28,4 +37,11 @@ def build_index(llm: LLMClient, search: SearchClient, rules_path: Path = RULES_J
     search.recreate_index(dimensions)
     docs = [{**c.search_document(), VECTOR_FIELD: v} for c, v in zip(chunks, vectors, strict=True)]
     uploaded = search.upload(docs)
-    return IndexResult(index=search.index, documents=uploaded, dimensions=dimensions, count=search.count())
+    # Uploads become searchable after a short delay; wait until the count settles.
+    count = search.count()
+    for _ in range(settle_attempts):
+        if count >= uploaded:
+            break
+        sleep(1.0)
+        count = search.count()
+    return IndexResult(index=search.index, documents=uploaded, dimensions=dimensions, count=count)

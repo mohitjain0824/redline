@@ -152,3 +152,20 @@ def test_retryable_status_is_retried(settings: Settings) -> None:
         sleep=lambda _: None,
     )
     assert client.count() == 7
+
+
+def test_build_index_waits_for_the_count_to_settle(settings: Settings) -> None:
+    fake = FakeSearch()
+    counts = iter([0, 30, 60])
+    original = fake.__call__
+
+    def lagging(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/docs/$count"):
+            return httpx.Response(200, text=str(next(counts)))
+        return original(request)
+
+    http = httpx.Client(transport=httpx.MockTransport(lagging))
+    s = settings.model_copy(update={"search_endpoint": "https://s", "search_api_key": SecretStr("k")})
+    waits: list[float] = []
+    result = build_index(FakeEmbedLLM(), SearchClient(s, http_client=http), sleep=waits.append)  # type: ignore[arg-type]
+    assert result.count == 60 and waits == [1.0, 1.0]
