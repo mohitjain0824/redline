@@ -1,0 +1,52 @@
+import pytest
+from app.settings import Settings
+
+
+def make(monkeypatch: pytest.MonkeyPatch, **env: str) -> Settings:
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    return Settings(_env_file=None)
+
+
+def test_reads_models_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = make(monkeypatch, MODEL_MAIN="m", MODEL_CHEAP="c", MODEL_EMBED="e", EMBED_API="cohere")
+    assert (s.deployment("main"), s.deployment("cheap"), s.deployment("embed")) == ("m", "c", "e")
+    assert s.embed_api == "cohere"
+
+
+def test_blank_values_become_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = make(
+        monkeypatch,
+        MODEL_MAIN_REASONING_EFFORT="",
+        MODEL_CHEAP_REASONING_EFFORT="low",
+        EMBED_DIMENSIONS="",
+        MODEL_MAIN_PRICE_IN_PER_MTOK=" ",
+    )
+    assert s.reasoning_effort("main") is None
+    assert s.reasoning_effort("cheap") == "low"
+    assert s.reasoning_effort("embed") is None
+    assert s.embed_dimensions is None
+    assert s.prices("main") == (None, None)
+
+
+def test_prices_and_dimensions_parse(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = make(
+        monkeypatch,
+        MODEL_CHEAP_PRICE_IN_PER_MTOK="0.15",
+        MODEL_CHEAP_PRICE_OUT_PER_MTOK="0.6",
+        EMBED_DIMENSIONS="2048",
+    )
+    assert s.prices("cheap") == (0.15, 0.6)
+    assert s.embed_dimensions == 2048
+
+
+def test_cors_origins_from_csv(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = make(monkeypatch, CORS_ORIGINS="http://a:1, http://b:2")
+    assert s.cors_origins == ["http://a:1", "http://b:2"]
+
+
+def test_secrets_not_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = make(monkeypatch, FOUNDRY_API_KEY="super-secret-value", POSTGRES_PASSWORD="pg-secret")
+    assert "super-secret-value" not in repr(s)
+    assert "pg-secret" not in repr(s)
+    assert s.foundry_api_key.get_secret_value() == "super-secret-value"
