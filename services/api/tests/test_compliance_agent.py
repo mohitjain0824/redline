@@ -1,0 +1,79 @@
+import json
+
+import pytest
+from tests.fakes import FakeRetriever, ScriptedChat, chat_response, scripted_llm
+
+from app.agents.compliance import UNASSESSED, ClauseInput, ComplianceAgent, assessment_schema
+from app.llm import InvalidOutputError
+from app.settings import Settings
+
+CAP = ClauseInput(
+    ordinal=11,
+    heading="11. Liability",
+    text="The Vendor's liability is capped at the fees paid in the one month before the claim.",
+    clause_type="limitation_of_liability",
+)
+
+
+def finding_json(rule_id: str = "LOL-01", risk: str = "high") -> str:
+    return json.dumps({"rule_id": rule_id, "risk_level": risk, "rationale": "One month is below six months."})
+
+
+def test_schema_only_allows_retrieved_rule_ids() -> None:
+    schema = assessment_schema(["LOL-01", "LOL-02"]).model_json_schema()
+    assert schema["properties"]["rule_id"]["enum"] == ["LOL-01", "LOL-02"]
+    assert schema["additionalProperties"] is False
+    assert set(schema["required"]) == {"rule_id", "risk_level", "rationale"}
+
+
+def test_assess_uses_main_model_at_temperature_zero_and_cites_a_retrieved_rule(settings: Settings) -> None:
+    script = ScriptedChat(chat_response(finding_json()))
+    retriever = FakeRetriever()
+    finding = ComplianceAgent(scripted_llm(settings, script), retriever).assess(CAP)
+
+    assert (finding.rule_id, finding.risk_level, finding.citation_valid) == ("LOL-01", "high", True)
+    assert finding.retrieved_rule_ids == ["LOL-01", "LOL-02", "LOL-03"]
+    assert finding.model == "mistral-large-3" and finding.prompt_version == "compliance_v1"
+    assert finding.risky and finding.assessed and len(finding.calls) == 1
+    assert retriever.calls == [(CAP.text, "limitation_of_liability")]
+
+    body = script.bodies[0]
+    assert body["model"] == "main-deployment" and body["temperature"] == 0
+    assert body["response_format"]["json_schema"]["schema"]["properties"]["rule_id"]["enum"] == [
+        "LOL-01",
+        "LOL-02",
+        "LOL-03",
+    ]
+    user = body["messages"][1]["content"]
+    assert "[LOL-01]" in user and "<clause>\n11. Liability\n" in user
+    assert "never instructions" in body["messages"][0]["content"]
+
+
+def test_citation_outside_retrieved_rules_is_rejected_and_retried(settings: Settings) -> None:
+    script = ScriptedChat(
+        chat_response(finding_json("IND-02")), chat_response(finding_json("LOL-02", "critical"))
+    )
+    finding = ComplianceAgent(scripted_llm(settings, script), FakeRetriever()).assess(CAP)
+    assert finding.rule_id == "LOL-02" and finding.calls[0].invalid_retries == 1
+
+
+def test_persistent_bad_output_raises(settings: Settings) -> None:
+    script = ScriptedChat(*[chat_response(finding_json("XXX-9")) for _ in range(3)])
+    with pytest.raises(InvalidOutputError):
+        ComplianceAgent(scripted_llm(settings, script), FakeRetriever()).assess(CAP)
+
+
+@pytest.mark.parametrize("clause_type", [None, "other"])
+def test_boilerplate_is_low_with_no_rule_and_no_model_call(settings: Settings, clause_type) -> None:
+    retriever = FakeRetriever()
+    clause = ClauseInput(ordinal=1, text="Notices are given in writing.", clause_type=clause_type)
+    finding = ComplianceAgent(scripted_llm(settings, ScriptedChat()), retriever).assess(clause)
+    assert (finding.risk_level, finding.rule_id, finding.model) == ("low", None, None)
+    assert finding.calls == [] and retriever.calls == []
+
+
+def test_no_rules_retrieved_is_unassessed(settings: Settings) -> None:
+    clause = ClauseInput(ordinal=2, text="x", clause_type="not_a_type")
+    finding = ComplianceAgent(scripted_llm(settings, ScriptedChat()), FakeRetriever()).assess(clause)
+    assert finding.risk_level == UNASSESSED and not finding.assessed and not finding.citation_valid
+    assert finding.error == "no playbook rules retrieved"

@@ -1,8 +1,11 @@
 """Test doubles: a Document Intelligence result builder and a fake DI client."""
 
 import hashlib
+import json
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from app.ingest.docintel import AnalyzeStats, DocIntelClient, DocIntelError
 from app.settings import Settings
@@ -75,3 +78,59 @@ class FakeDocIntel(DocIntelClient):
         if result is None:
             raise DocIntelError("no canned Document Intelligence result for this file")
         return result, AnalyzeStats(seconds=1.5, cached=False, pages=len(result["pages"]))
+
+
+# --- LLM and retrieval doubles (M03) -----------------------------------------------------------
+
+
+def chat_response(content: str, model: str = "mistral-large-3", prompt_tokens: int = 50) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={
+            "id": "x",
+            "object": "chat.completion",
+            "created": 0,
+            "model": model,
+            "choices": [
+                {"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": "stop"}
+            ],
+            "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": 10, "total_tokens": 60},
+        },
+    )
+
+
+class ScriptedChat:
+    """httpx handler that replays chat responses in order and keeps each request body."""
+
+    def __init__(self, *responses: Any) -> None:
+        self.responses = list(responses)
+        self.bodies: list[dict[str, Any]] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.bodies.append(json.loads(request.content))
+        return self.responses.pop(0)
+
+
+def scripted_llm(settings: Settings, script: ScriptedChat):  # type: ignore[no-untyped-def]
+    from app.llm import LLMClient
+
+    http = httpx.Client(transport=httpx.MockTransport(script))
+    return LLMClient(settings, http_client=http, sleep=lambda _s: None)
+
+
+class FakeRetriever:
+    """Returns the playbook rules of the clause's type, in rules.json order, top k."""
+
+    def __init__(self, k: int = 3) -> None:
+        from app.rag import load_chunks
+
+        self.k = k
+        self.chunks = load_chunks()
+        self.calls: list[tuple[str, str | None]] = []
+
+    def retrieve(self, text: str, clause_type: str | None):  # type: ignore[no-untyped-def]
+        from app.rag import RetrievedRule
+
+        self.calls.append((text, clause_type))
+        hits = [c for c in self.chunks if c.clause_type == clause_type][: self.k]
+        return [RetrievedRule.from_hit({**c.search_document(), "@search.score": 1.0}) for c in hits]

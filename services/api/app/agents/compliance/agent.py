@@ -1,0 +1,113 @@
+"""Compliance agent: retrieve the playbook rules for a clause, then assess it into a typed finding."""
+
+import logging
+import uuid
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from app.agents.compliance.schemas import UNASSESSED, assessment_schema
+from app.llm.client import CallStats, LLMClient
+from app.prompts import compliance_v1
+
+log = logging.getLogger("app.agents.compliance")
+
+ROLE = "main"
+PROMPT_VERSION = compliance_v1.PROMPT_VERSION
+NO_RULE_TYPES = {None, "", "other"}
+
+
+class RetrieverLike(Protocol):
+    def retrieve(self, text: str, clause_type: str | None): ...  # returns list[RetrievedRule]
+
+
+@dataclass(frozen=True)
+class ClauseInput:
+    ordinal: int
+    text: str
+    heading: str | None = None
+    clause_type: str | None = None
+    clause_id: uuid.UUID | None = None
+
+
+@dataclass
+class Finding:
+    clause_ordinal: int
+    clause_type: str | None
+    risk_level: str
+    rule_id: str | None
+    rationale: str
+    retrieved_rule_ids: list[str] = field(default_factory=list)
+    citation_valid: bool = True
+    model: str | None = None
+    prompt_version: str | None = PROMPT_VERSION
+    error: str | None = None
+    clause_id: uuid.UUID | None = None
+    calls: list[CallStats] = field(default_factory=list)
+
+    @property
+    def assessed(self) -> bool:
+        return self.risk_level != UNASSESSED
+
+    @property
+    def risky(self) -> bool:
+        return self.risk_level in ("medium", "high", "critical")
+
+
+def unassessed(clause: ClauseInput, error: str, retrieved: list[str] | None = None) -> Finding:
+    return Finding(
+        clause_ordinal=clause.ordinal,
+        clause_type=clause.clause_type,
+        risk_level=UNASSESSED,
+        rule_id=None,
+        rationale="Not assessed: the analyst must review this clause.",
+        retrieved_rule_ids=retrieved or [],
+        citation_valid=False,
+        error=error,
+        clause_id=clause.clause_id,
+    )
+
+
+class ComplianceAgent:
+    def __init__(self, llm: LLMClient, retriever: RetrieverLike) -> None:
+        self.llm = llm
+        self.retriever = retriever
+
+    def assess(self, clause: ClauseInput) -> Finding:
+        if clause.clause_type in NO_RULE_TYPES:
+            return Finding(
+                clause_ordinal=clause.ordinal,
+                clause_type=clause.clause_type,
+                risk_level="low",
+                rule_id=None,
+                rationale="Boilerplate: no playbook rule covers this clause type, so no model call was made.",
+                clause_id=clause.clause_id,
+            )
+
+        rules = self.retriever.retrieve(clause.text, clause.clause_type)
+        ids = [r.rule_id for r in rules]
+        if not rules:
+            return unassessed(clause, "no playbook rules retrieved")
+
+        result, stats = self.llm.chat_structured(
+            ROLE,
+            compliance_v1.build_messages(clause.heading, clause.text, rules),
+            assessment_schema(ids),
+            prompt_version=PROMPT_VERSION,
+            temperature=0.0,
+        )
+        valid = result.rule_id in ids
+        if not valid:
+            log.warning("clause %s cites %s, not in retrieved %s", clause.ordinal, result.rule_id, ids)
+        return Finding(
+            clause_ordinal=clause.ordinal,
+            clause_type=clause.clause_type,
+            risk_level=result.risk_level,
+            rule_id=result.rule_id,
+            rationale=result.rationale.strip(),
+            retrieved_rule_ids=ids,
+            citation_valid=valid,
+            model=stats.model,
+            prompt_version=PROMPT_VERSION,
+            clause_id=clause.clause_id,
+            calls=[stats],
+        )
