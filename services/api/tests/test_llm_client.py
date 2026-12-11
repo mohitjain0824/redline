@@ -188,3 +188,38 @@ def test_dimension_mismatch_raises(settings: Settings) -> None:
     )
     with pytest.raises(EmbeddingDimensionError):
         client.embed(["clause"])
+
+
+def test_rate_limited_chat_waits_for_retry_after_then_succeeds(settings: Settings) -> None:
+    limited = httpx.Response(429, headers={"retry-after": "7"}, json={"error": {"message": "slow down"}})
+    rec = Recorder(limited, limited, chat_reply(VALID))
+    waits: list[float] = []
+    s = settings.model_copy(update={"llm_max_retries": 0})
+    client = LLMClient(s, http_client=httpx.Client(transport=httpx.MockTransport(rec)), sleep=waits.append)
+
+    probe, _ = client.chat_structured("main", MESSAGES, Probe, prompt_version="probe_v1")
+
+    assert probe.risk_level == "critical" and len(rec.requests) == 3
+    assert len(waits) == 2 and all(7 <= w < 8 for w in waits)
+
+
+def test_rate_limit_gives_up_after_the_configured_retries(settings: Settings) -> None:
+    from openai import RateLimitError
+
+    limited = httpx.Response(429, json={"error": {"message": "slow down"}})
+    rec = Recorder(*[limited] * 3)
+    s = settings.model_copy(update={"llm_max_retries": 0, "llm_rate_limit_retries": 2})
+    client = LLMClient(s, http_client=httpx.Client(transport=httpx.MockTransport(rec)), sleep=lambda _: None)
+    with pytest.raises(RateLimitError):
+        client.chat_structured("main", MESSAGES, Probe, prompt_version="probe_v1")
+    assert len(rec.requests) == 3
+
+
+def test_cohere_embed_429_honours_retry_after(settings: Settings) -> None:
+    ok = httpx.Response(200, json={"embeddings": {"float": [[0.1, 0.2]]}, "meta": {}})
+    rec = Recorder(httpx.Response(429, headers={"retry-after-ms": "1500"}), ok)
+    waits: list[float] = []
+    s = settings.model_copy(update={"embed_api": "cohere"})
+    client = LLMClient(s, http_client=httpx.Client(transport=httpx.MockTransport(rec)), sleep=waits.append)
+    vectors, _ = client.embed(["clause"], input_type="search_query")
+    assert vectors == [[0.1, 0.2]] and len(waits) == 1 and 1.5 <= waits[0] < 2.5

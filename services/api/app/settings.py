@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 60.0
     llm_max_retries: int = 3
     llm_max_invalid_retries: int = 2
+    # Extra waits on 429 after the SDK's own retries (deployments here allow 20 requests a minute).
+    llm_rate_limit_retries: int = 6
 
     postgres_user: str = "redline"
     postgres_password: SecretStr = SecretStr("")
