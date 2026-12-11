@@ -16,7 +16,7 @@ from data.generator.attack import add_attacks  # noqa: E402
 from data.generator.compose import Contract, compose_contract  # noqa: E402
 from data.generator.messy import render_bad_docx, render_scanned_pdf  # noqa: E402
 from data.generator.render_docx import render_docx  # noqa: E402
-from data.generator.render_pdf import render_pdf  # noqa: E402
+from data.generator.render_pdf import MAX_PDF_PAGES, render_pdf  # noqa: E402
 from data.playbook.build import build as build_playbook  # noqa: E402
 
 CONTRACTS_DIR = ROOT / "data" / "contracts"
@@ -38,8 +38,21 @@ def plan_set(seed_base: int, counts: dict[str, int], pdf_count: int) -> list[tup
     return list(zip(doc_types, formats, strict=True))
 
 
+class PageBudgetError(RuntimeError):
+    """A rendered PDF is longer than the Document Intelligence free tier reads."""
+
+
+def pdf_pages(path: Path) -> int:
+    from pypdf import PdfReader
+
+    return len(PdfReader(path).pages)
+
+
 def write(contract: Contract, out_dir: Path, render) -> None:
-    render(out_dir / f"{contract.name}.{contract.fmt}")
+    path = out_dir / f"{contract.name}.{contract.fmt}"
+    render(path)
+    if contract.fmt == "pdf" and (pages := pdf_pages(path)) > MAX_PDF_PAGES:
+        raise PageBudgetError(f"{contract.set_name}/{path.name}: {pages} pages > {MAX_PDF_PAGES}")
     labels = json.dumps(contract.labels(), indent=2, ensure_ascii=False) + "\n"
     (out_dir / f"{contract.name}.labels.json").write_text(labels, encoding="utf-8", newline="\n")
 

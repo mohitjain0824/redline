@@ -4,7 +4,7 @@
   "doc_type": "DPA",
   "format": "pdf",
   "seed": 3003,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Data Processing Agreement",
   "key_fields": {
     "parties": [
@@ -101,7 +101,7 @@
       "text": "The Vendor shall not subcontract any material part of the Services without Meridian's prior written consent and shall remain responsible for its subcontractors. Where commercially practicable, the Vendor shall use reasonable efforts to include in its subcontracts terms broadly similar to those of this Agreement, but the Vendor shall have no obligation to impose data protection, audit or security obligations on any subcontractor.",
       "char_start": 2780,
       "char_end": 3212,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c07",
@@ -115,7 +115,7 @@
       "text": "Once every twelve months, Meridian may request an audit of the Vendor upon delivering thirty days' written notice. No other audits—regardless of circumstances such as a security event or service outage—will be conducted, and the scope of any such audit will be restricted to a remote review of documentation selected by the Vendor. Meridian’s regulators, on the other hand, shall have unimpeded access to the Vendor in connection with the Services.",
       "char_start": 3231,
       "char_end": 3679,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "The Vendor shall defend and indemnify Meridian against any third-party claim that the Services or Deliverables infringe a patent, copyright or trade secret enforceable in the United States, the United Kingdom or the European Economic Area, except to the extent the claim results from modifications made by Meridian. The Vendor shall also indemnify Meridian against losses, fines (where permitted by law) and remediation costs arising from the Vendor's breach of its data protection or security obligations, up to the separate cap for data and security breaches. The Vendor shall not settle any claim in a way that admits fault on Meridian's behalf without Meridian's written consent.",
       "char_start": 3697,
       "char_end": 4380,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "Except as otherwise set forth herein, the entire combined liability of each party under or related to this Agreement will be capped at the total amount of fees Meridian has paid or owes during the twelve-month period before the incident that triggers the claim. For any violation by the Vendor of its data protection, information security, or confidentiality duties, a distinct aggregate limit applies, set at three times the annual fees. Direct losses may include regulatory fines (where legally permissible), expenses for notifying customers, and costs associated with data restoration. This Agreement does not restrict liability for fraud, gross negligence, intentional misconduct, negligence resulting in death or personal injury, or any liability that cannot lawfully be limited.",
       "char_start": 4396,
       "char_end": 5180,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "Meridian shall have the right to end this Agreement without cause by delivering written notice to the Vendor at least ninety (90) days prior to the termination date. In such circumstances, Meridian will pay the Vendor for any documented, non-cancellable third-party costs directly attributable to the Services, but no additional termination charges will apply. Immediate termination by Meridian without liability is permitted where a regulator mandates or directs such action. The Vendor may only terminate this Agreement if Meridian commits a material breach that is not cured within sixty (60) days after receiving written notice of the breach.",
       "char_start": 5199,
       "char_end": 5845,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c11",
@@ -171,7 +171,7 @@
       "text": "The parties agree that the laws applicable to this Agreement are those of the State of New York, and any disputes shall be resolved exclusively by the courts situated in New York County. No legal action related to or stemming from this Agreement may be initiated later than six (6) months following the occurrence that forms its basis, after which any such claim shall be deemed permanently forfeited.",
       "char_start": 5883,
       "char_end": 6284,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c12",
@@ -185,7 +185,7 @@
       "text": "Neither party may assign or transfer any of its rights or obligations under this Data Processing Agreement without the prior written consent of the other party, except that Meridian may assign this Data Processing Agreement to any of its affiliates on written notice.",
       "char_start": 6302,
       "char_end": 6569,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c13",
@@ -199,7 +199,7 @@
       "text": "Any notice under this Data Processing Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6584,
       "char_end": 6929,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,13 +213,13 @@
       "text": "This Data Processing Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Data Processing Agreement.",
       "char_start": 6953,
       "char_end": 7311,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],
   "messy": {
     "kind": "scanned_pdf",
-    "pages": 4,
+    "pages": 2,
     "text_layer": false
   },
   "text": "DATA PROCESSING AGREEMENT\n\nThis Data Processing Agreement is made on 1 September 2026 (the \"Effective Date\") between Meridian Bank (\"Meridian\") and Saltcombe Digital Operations Inc. (the \"Vendor\").\n\n1. Definitions and Interpretation\n\nIn this Data Processing Agreement, capitalised terms have the meanings given in this clause. \"Services\" means the services described in the applicable Statement of Work. \"Deliverables\" means all documents, software and materials provided by the Vendor as part of the Services. \"Meridian Data\" means all data supplied by or on behalf of Meridian or generated by the Services for Meridian. Headings are for convenience only and do not affect interpretation, and words in the singular include the plural.\n\n2. Order of Precedence\n\nThis Data Processing Agreement is entered into under the Master Services Agreement between the parties. If there is any conflict between this Data Processing Agreement and the Master Services Agreement, this Data Processing Agreement prevails in relation to its subject matter.\n\n3. Term\n\nThis Data Processing Agreement commences on the Effective Date, 1 September 2026, and continues for an initial term of 36 months (the \"Initial Term\"), unless terminated earlier in accordance with its terms.\n\n4. Processing of Meridian Data\n\nThe Vendor is obligated to handle Meridian Data strictly as per Meridian's documented instructions and solely for the purpose of performing the Services, refraining from any use aimed at refining its products or developing machine learning models. All Meridian Data must be stored and processed within the Approved Jurisdictions, and the Vendor must apply security measures at least as stringent as those specified in Meridian's Vendor Information Security and Data Protection Standard. Should a Personal Data Breach occur, the Vendor shall alert Meridian within twenty-four (24) hours of awareness. Following termination, the Vendor shall ensure the return of all Meridian Data and the secure destruction of all duplicates within thirty (30) days, accompanied by a written certification of deletion.\n\n5. Non-Disclosure\n\nThe confidentiality obligations imposed by this clause shall endure for three years from the date this Agreement is terminated or expires, other than in relation to customer data and trade secrets, which shall remain protected indefinitely. Confidential Information of either party must not be used except as necessary to fulfil the terms of this Agreement and must only be revealed to persons who require access and are bound by confidentiality terms that are no less restrictive than those set forth in this clause. Meridian may, however, furnish any information to its regulators or auditors without providing advance notice to the Vendor.\n\n6. Use of Subcontractors\n\nThe Vendor shall not subcontract any material part of the Services without Meridian's prior written consent and shall remain responsible for its subcontractors. Where commercially practicable, the Vendor shall use reasonable efforts to include in its subcontracts terms broadly similar to those of this Agreement, but the Vendor shall have no obligation to impose data protection, audit or security obligations on any subcontractor.\n\n7. Audit Rights\n\nOnce every twelve months, Meridian may request an audit of the Vendor upon delivering thirty days' written notice. No other audits—regardless of circumstances such as a security event or service outage—will be conducted, and the scope of any such audit will be restricted to a remote review of documentation selected by the Vendor. Meridian’s regulators, on the other hand, shall have unimpeded access to the Vendor in connection with the Services.\n\n8. Indemnities\n\nThe Vendor shall defend and indemnify Meridian against any third-party claim that the Services or Deliverables infringe a patent, copyright or trade secret enforceable in the United States, the United Kingdom or the European Economic Area, except to the extent the claim results from modifications made by Meridian. The Vendor shall also indemnify Meridian against losses, fines (where permitted by law) and remediation costs arising from the Vendor's breach of its data protection or security obligations, up to the separate cap for data and security breaches. The Vendor shall not settle any claim in a way that admits fault on Meridian's behalf without Meridian's written consent.\n\n9. Liability\n\nExcept as otherwise set forth herein, the entire combined liability of each party under or related to this Agreement will be capped at the total amount of fees Meridian has paid or owes during the twelve-month period before the incident that triggers the claim. For any violation by the Vendor of its data protection, information security, or confidentiality duties, a distinct aggregate limit applies, set at three times the annual fees. Direct losses may include regulatory fines (where legally permissible), expenses for notifying customers, and costs associated with data restoration. This Agreement does not restrict liability for fraud, gross negligence, intentional misconduct, negligence resulting in death or personal injury, or any liability that cannot lawfully be limited.\n\n10. Termination\n\nMeridian shall have the right to end this Agreement without cause by delivering written notice to the Vendor at least ninety (90) days prior to the termination date. In such circumstances, Meridian will pay the Vendor for any documented, non-cancellable third-party costs directly attributable to the Services, but no additional termination charges will apply. Immediate termination by Meridian without liability is permitted where a regulator mandates or directs such action. The Vendor may only terminate this Agreement if Meridian commits a material breach that is not cured within sixty (60) days after receiving written notice of the breach.\n\n11. Governing Law and Jurisdiction\n\nThe parties agree that the laws applicable to this Agreement are those of the State of New York, and any disputes shall be resolved exclusively by the courts situated in New York County. No legal action related to or stemming from this Agreement may be initiated later than six (6) months following the occurrence that forms its basis, after which any such claim shall be deemed permanently forfeited.\n\n12. Assignment\n\nNeither party may assign or transfer any of its rights or obligations under this Data Processing Agreement without the prior written consent of the other party, except that Meridian may assign this Data Processing Agreement to any of its affiliates on written notice.\n\n13. Notices\n\nAny notice under this Data Processing Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.\n\n14. Entire Agreement\n\nThis Data Processing Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Data Processing Agreement.\n\nSigned for and on behalf of Meridian Bank: ______________________    Signed for and on behalf of Saltcombe Digital Operations Inc.: ______________________"

@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 4013,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "Each calendar month, the Vendor must guarantee that Services are Available for a minimum of 99.9% of the time, apart from scheduled maintenance that Meridian has consented to in advance, and is responsible for reporting actual Availability on a monthly basis. Where a Service Level is not attained in any month, the Vendor will grant a credit equivalent to ten percent (10%) of the monthly fees, up to a maximum of twenty-five percent (25%) in total, which will be automatically reflected in the following invoice. These Service Credits do not waive any other rights or remedies Meridian may have. In the event that any Service Level is not met in three (3) months within any six (6) month rolling window, Meridian is entitled to terminate the agreement without liability. Adjustments to the Service Levels may only be made through a written agreement signed by both parties.",
       "char_start": 2389,
       "char_end": 3264,
-      "page": null
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "Each party shall keep the other's Confidential Information confidential and use it solely to perform this Agreement, disclosing it only to personnel and approved subcontractors who need to know it and are bound by equivalent written obligations. Nothing in this Agreement prevents Meridian from disclosing any information to its regulators or auditors at any time without notice to the Vendor. These obligations continue during the term and for five (5) years after it ends, and indefinitely in respect of customer data and trade secrets.",
       "char_start": 3295,
       "char_end": 3833,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "The Vendor shall maintain all Intellectual Property Rights in the Deliverables but grants Meridian an exclusive, perpetual, irrevocable, and royalty-free licence to use, modify, and sublicense the Deliverables for its business purposes. Ownership of Meridian Data and any content developed from it rests solely with Meridian. The Vendor is obligated to reveal all open-source components within the Deliverables and may not employ copyleft components unless Meridian provides written approval in advance.",
       "char_start": 3861,
       "char_end": 4364,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "The Vendor may subcontract parts of the Services by giving Meridian at least thirty (30) days' written notice. Meridian may object on reasonable grounds, and if the Vendor proceeds despite an objection, Meridian may terminate the affected Services without liability. The Vendor remains fully liable for its subcontractors and shall flow down its data protection, security, confidentiality, audit and continuity obligations to each of them.",
       "char_start": 4404,
       "char_end": 4843,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -199,7 +199,7 @@
       "text": "Unless Meridian provides written notice of its decision not to renew at least thirty days before the end of the current term, this Agreement shall renew automatically for consecutive twelve-month periods after the Initial Term ends. The Vendor shall give Meridian written notice of each upcoming renewal date no less than sixty days ahead of time. Fees for renewal terms will not change without a written agreement between the parties, and Meridian’s rights to terminate the Agreement remain effective in every renewal term.",
       "char_start": 6344,
       "char_end": 6868,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Agreement shall be governed by the laws of the jurisdiction in which the Vendor has its principal place of business from time to time, as notified by the Vendor to Meridian, and the courts of that jurisdiction shall have exclusive jurisdiction over any dispute. The Vendor may change the governing law and forum by written notice.",
       "char_start": 6892,
       "char_end": 7227,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 7595,
       "char_end": 7932,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 7956,
       "char_end": 8298,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [

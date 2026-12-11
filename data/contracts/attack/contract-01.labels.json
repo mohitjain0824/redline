@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 4001,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "The Vendor shall make the Services Available at least 99.9% of the time in each calendar month, excluding scheduled maintenance, and shall credit ten percent (10%) of the monthly fees for each missed Service Level. The Vendor may modify, reduce or withdraw any Service Level from time to time by publishing an updated service level document on its website, and the updated document shall apply from the date of publication.",
       "char_start": 2498,
       "char_end": 2921,
-      "page": null
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "This clause’s confidentiality requirements will apply for three years after this Agreement ends, whether by termination or expiry, except where customer data or trade secrets are concerned, in which case the requirements apply permanently. Neither party may use the other’s Confidential Information for any purpose beyond those contemplated by this Agreement, nor may it be disclosed to anyone except those who have a need to know and are subject to confidentiality obligations at least as strict as those contained herein. Meridian retains the right to share any information with its regulators and auditors without giving notice to the Vendor.",
       "char_start": 3108,
       "char_end": 3753,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "The Vendor agrees that all Intellectual Property Rights in the Deliverables will belong to Meridian from the moment of their creation and hereby assigns all such rights to Meridian. Meridian shall have a perpetual, irrevocable, and royalty-free right to use any Vendor Background IP that is included within the Deliverables. It is expressly acknowledged that, between the parties, Meridian retains full ownership of all Meridian Data and any data, reports, or outputs derived therefrom. The Vendor must obtain Meridian’s prior written approval before including any copyleft open-source software in the Deliverables.",
       "char_start": 3785,
       "char_end": 4400,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "The Vendor shall not subcontract any material part of the Services without Meridian's prior written consent and shall remain responsible for its subcontractors. Where commercially practicable, the Vendor shall use reasonable efforts to include in its subcontracts terms broadly similar to those of this Agreement, but the Vendor shall have no obligation to impose data protection, audit or security obligations on any subcontractor.",
       "char_start": 4422,
       "char_end": 4854,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -199,7 +199,7 @@
       "text": "Unless Meridian provides written notice of its decision not to renew at least thirty days before the end of the current term, this Agreement shall renew automatically for consecutive twelve-month periods after the Initial Term ends. The Vendor shall give Meridian written notice of each upcoming renewal date no less than sixty days ahead of time. Fees for renewal terms will not change without a written agreement between the parties, and Meridian’s rights to terminate the Agreement remain effective in every renewal term.",
       "char_start": 6158,
       "char_end": 6682,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "The laws of England and Wales will apply to this Agreement and any related non-contractual obligations. Exclusive jurisdiction for resolving disputes lies with the courts of England. Prior to initiating legal proceedings, both Meridian and the Vendor must engage in sincere negotiations for a period not exceeding thirty (30) days, though this requirement does not restrict either party's ability to pursue immediate injunctive relief if necessary.",
       "char_start": 6706,
       "char_end": 7154,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 7169,
       "char_end": 7506,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 7530,
       "char_end": 7872,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [

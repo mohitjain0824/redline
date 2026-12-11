@@ -12,7 +12,10 @@ from data.generator.compose import Contract
 from data.generator.render_docx import save_reproducible, set_properties
 
 PAGE = (1240, 1754)  # A4 at 150 dpi
-MARGIN = 130
+# Compact enough for 2 pages (the Document Intelligence F0 limit), while text stays ~9 pt,
+# above the OCR minimum of 8 pt at 150 dpi.
+MARGIN = 80
+BODY_PX, HEADING_PX, LINE_PX = 20, 22, 26
 FIXED_TIME = datetime(2026, 12, 1, 9, 0, 0)
 
 
@@ -42,9 +45,9 @@ def _scan_effects(page: Image.Image, rng: random.Random) -> Image.Image:
 
 
 def render_scanned_pdf(contract: Contract, target: Path, rng: random.Random) -> None:
-    body_font = ImageFont.load_default(size=25)
-    bold_font = ImageFont.load_default(size=28)
-    line_height, width = 37, PAGE[0] - 2 * MARGIN
+    body_font = ImageFont.load_default(size=BODY_PX)
+    bold_font = ImageFont.load_default(size=HEADING_PX)
+    line_height, width = LINE_PX, PAGE[0] - 2 * MARGIN
     pages: list[Image.Image] = []
     page = draw = None
     y = PAGE[1]
@@ -70,7 +73,7 @@ def render_scanned_pdf(contract: Contract, target: Path, rng: random.Random) -> 
                 new_page()
             draw.text((MARGIN, y), line, fill=rng.randrange(25, 60), font=font)
             y += line_height
-        y += line_height // 2
+        y += line_height // 3
     pages.append(page)
 
     scanned = [_scan_effects(p, rng) for p in pages]

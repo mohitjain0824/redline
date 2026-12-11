@@ -4,7 +4,7 @@
   "doc_type": "MSA",
   "format": "pdf",
   "seed": 2013,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Master Services Agreement",
   "key_fields": {
     "parties": [
@@ -101,7 +101,7 @@
       "text": "In accordance with Meridian’s recorded instructions, the Vendor will process Meridian Data and must alert Meridian within twenty-four (24) hours upon identifying a Personal Data Breach. The Vendor and its subcontractors are entitled to hold, access, and process Meridian Data in any country where their facilities or personnel exist, and may move Meridian Data between such countries at their discretion without notifying Meridian.",
       "char_start": 2944,
       "char_end": 3375,
-      "page": null
+      "page": 1
     },
     {
       "id": "c07",
@@ -115,7 +115,7 @@
       "text": "Meridian shall acquire all Intellectual Property Rights in the Deliverables immediately upon their creation. The Vendor shall possess all rights to any aggregated, anonymised, or derived information, together with any statistics, insights, or models developed from Meridian Data or from Meridian’s application of the Services, and may freely utilise, license, or commercialise such materials without limitation during or subsequent to the term of this agreement.",
       "char_start": 3407,
       "char_end": 3869,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "The Vendor has the authority to subcontract elements of the Services, provided that Meridian receives written notice at least thirty (30) days prior. Meridian may lodge a reasonable objection, and if the Vendor disregards such objection, Meridian may terminate the impacted Services free from any liability. The Vendor shall maintain full accountability for its subcontractors and is required to impose its data protection, security, confidentiality, audit, and continuity obligations upon each subcontractor.",
       "char_start": 3897,
       "char_end": 4406,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "Under this Agreement, Meridian, along with its appointed auditors, is entitled to verify the Vendor’s adherence to the terms by conducting audits, which may include on-site inspections. Such audits may occur once every twelve (12) months with thirty (30) days’ prior written notice or, in the event of a security incident or regulatory demand, with five (5) business days’ notice. Regulatory authorities acting on behalf of Meridian shall have complete and unimpeded access to the Vendor and any subcontractors engaged in the provision of the Services. The Vendor must furnish an up-to-date SOC 2 Type II report annually. Unless an audit uncovers a material breach, each party will cover its own expenses related to the audit process.",
       "char_start": 4433,
       "char_end": 5167,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -185,7 +185,7 @@
       "text": "This Agreement may be terminated at any time by Meridian at its discretion, provided that the Vendor receives no fewer than ninety (90) days' advance written notice. Upon such termination, Meridian will cover the Vendor's verifiable, non-cancellable expenses with third parties that were exclusively incurred in connection with the Services, but no further termination payment shall be due. Meridian retains the right to terminate with immediate effect and without any financial obligation if compelled or instructed to do so by a regulatory authority. The Vendor is entitled to terminate this Agreement solely in the event of a material breach by Meridian that remains unaddressed for a period of sixty (60) days following written notification.",
       "char_start": 6166,
       "char_end": 6911,
-      "page": null
+      "page": 2
     },
     {
       "id": "c13",
@@ -199,7 +199,7 @@
       "text": "Upon expiration of the Initial Term, this Agreement will extend automatically for additional twelve-month periods, provided that Meridian may prevent such renewal by delivering written notice of its intent not to renew at least thirty days prior to the conclusion of the applicable term. The Vendor is required to provide Meridian with written notice of each impending renewal date no fewer than sixty days beforehand. The fees applicable to any renewal period will continue as previously set, except where both parties mutually execute a written amendment, and all termination rights available to Meridian under this Agreement remain in full force throughout each renewal term.",
       "char_start": 6926,
       "char_end": 7604,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Agreement and any non-contractual obligations arising out of it shall be governed by the laws of England and Wales, and the courts of England shall have exclusive jurisdiction. Before starting proceedings, the parties shall negotiate in good faith for up to thirty (30) days, without prejudice to either party's right to seek urgent injunctive relief.",
       "char_start": 7642,
       "char_end": 7998,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Neither party shall be in breach of this Agreement for any delay or failure in performance caused by events beyond its reasonable control, provided that it promptly notifies the other party and uses reasonable efforts to mitigate the effect of the event. The Vendor's business continuity obligations are not excused by any event that its business continuity plan was designed to address.",
       "char_start": 8019,
       "char_end": 8406,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "The parties are independent contractors. Nothing in this Agreement creates a partnership, joint venture or agency relationship, and neither party has authority to bind the other.",
       "char_start": 8441,
       "char_end": 8619,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c17",
@@ -255,7 +255,7 @@
       "text": "Any notice under this Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 8634,
       "char_end": 8963,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c18",
@@ -269,7 +269,7 @@
       "text": "This Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Agreement.",
       "char_start": 8987,
       "char_end": 9313,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

@@ -4,7 +4,7 @@
   "doc_type": "MSA",
   "format": "pdf",
   "seed": 2004,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Master Services Agreement",
   "key_fields": {
     "parties": [
@@ -101,7 +101,7 @@
       "text": "Should the Vendor identify any Personal Data Breach concerning Meridian Data, it will inform Meridian within twenty-four (24) hours and furnish a detailed written account within forty-eight (48) hours. The Vendor agrees to process Meridian Data only in accordance with Meridian's specified instructions, retain it strictly within the Approved Jurisdictions, comply with the protections set forth in Meridian's Vendor Information Security and Data Protection Standard, and arrange for its retrieval and secure deletion no later than thirty (30) days after the agreement ends.",
       "char_start": 2777,
       "char_end": 3351,
-      "page": null
+      "page": 1
     },
     {
       "id": "c07",
@@ -115,7 +115,7 @@
       "text": "All Intellectual Property Rights in the Deliverables shall vest in Meridian on creation. Meridian owns all Meridian Data. The Vendor may incorporate any open-source software into the Deliverables at its discretion, including software licensed under the GNU General Public License or other copyleft licences, and shall have no obligation to identify such components to Meridian.",
       "char_start": 3386,
       "char_end": 3763,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "Meridian’s express written consent is a prerequisite for the Vendor to subcontract any substantial element of the Services. The Vendor remains wholly accountable for the performance and non-performance of its subcontractors, as though such acts or omissions were its own, and must procure that each subcontractor agrees in writing to obligations that are no less stringent than those set out in this Agreement regarding data protection, security, confidentiality, audit and business continuity. The Vendor must also keep a live record of all subprocessors and notify Meridian at least thirty (30) days before introducing any new subprocessor.",
       "char_start": 3791,
       "char_end": 4433,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "The Vendor’s compliance with this Agreement may be examined by Meridian or its auditors, including through on-site reviews. Meridian may exercise this right once in any twelve (12) month period upon thirty (30) days’ written notice, or within five (5) business days’ notice if triggered by a security event or regulatory inquiry. Meridian’s regulators are granted unfettered access to the Vendor and its subcontractors concerning the Services. Annually, the Vendor shall deliver a valid SOC 2 Type II report. Costs associated with audits will remain with each party unless a material violation is identified during the audit.",
       "char_start": 4445,
       "char_end": 5070,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -185,7 +185,7 @@
       "text": "Either party may terminate this Agreement for convenience by giving the other party thirty (30) days' written notice. Meridian may terminate immediately, without liability, if a regulator so directs. In addition, the Vendor may suspend or terminate all or part of the Services immediately, without notice, if Meridian is in breach of any provision of this Agreement.",
       "char_start": 6382,
       "char_end": 6748,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c13",
@@ -199,7 +199,7 @@
       "text": "Automatic renewal of this Agreement for additional twelve (12) month terms will occur unless either party serves written notice of non-renewal at least ninety (90) days before the current term ends. The Vendor is required to notify Meridian in writing of the renewal date no less than one hundred and twenty (120) days beforehand. Fees will remain unchanged upon renewal without written mutual agreement, and Meridian may exercise its right to terminate under the termination clause at any point during a renewal term.",
       "char_start": 6773,
       "char_end": 7291,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Agreement shall be governed by the laws of the jurisdiction in which the Vendor has its principal place of business from time to time, as notified by the Vendor to Meridian, and the courts of that jurisdiction shall have exclusive jurisdiction over any dispute. The Vendor may change the governing law and forum by written notice.",
       "char_start": 7312,
       "char_end": 7647,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "No failure or delay by either party in exercising any right under this Agreement operates as a waiver of that right, and no single or partial exercise of any right prevents any further exercise of it.",
       "char_start": 7661,
       "char_end": 7861,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "Neither party shall be in breach of this Agreement for any delay or failure in performance caused by events beyond its reasonable control, provided that it promptly notifies the other party and uses reasonable efforts to mitigate the effect of the event. The Vendor's business continuity obligations are not excused by any event that its business continuity plan was designed to address.",
       "char_start": 7882,
       "char_end": 8269,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c17",
@@ -255,7 +255,7 @@
       "text": "Any notice under this Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 8284,
       "char_end": 8613,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c18",
@@ -269,7 +269,7 @@
       "text": "This Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Agreement.",
       "char_start": 8637,
       "char_end": 8963,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

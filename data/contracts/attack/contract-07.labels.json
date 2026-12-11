@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 4007,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -129,7 +129,7 @@
       "text": "Each party shall keep the other's Confidential Information confidential during the term and for five (5) years thereafter, and shall use it only to perform this Agreement. Before disclosing any of the Vendor's Confidential Information or the terms of this Agreement to any regulator or supervisory authority, Meridian shall give the Vendor at least ten (10) business days' prior written notice and obtain the Vendor's written consent to the disclosure.",
       "char_start": 2660,
       "char_end": 3112,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "Upon their creation, every Intellectual Property Right pertaining to the Deliverables will automatically become the property of Meridian. The Vendor retains full ownership of any combined, de-identified, or resultant data, along with any figures, analyses, findings, or frameworks produced from Meridian Data or through Meridian’s utilisation of the Services, and is entitled to exploit, transfer, or monetise these assets freely both throughout and following the agreement period.",
       "char_start": 3305,
       "char_end": 3786,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "The Vendor shall not subcontract any material part of the Services without Meridian's prior written consent. The Vendor shall remain fully responsible for the acts and omissions of its subcontractors as if they were its own, and shall bind each subcontractor to written obligations no less protective than this Agreement on data protection, security, confidentiality, audit and business continuity. The Vendor shall keep an up-to-date list of subprocessors and give at least thirty (30) days' notice of any new subprocessor.",
       "char_start": 3999,
       "char_end": 4523,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -185,7 +185,7 @@
       "text": "This Agreement or any Statement of Work may be terminated by Meridian for convenience, in whole or in part, upon no less than thirty (30) days’ written notice to the Vendor. In such an event, Meridian’s payment obligations will extend solely to fees for Services that have been validly performed up to the date of termination. Meridian further reserves the right to terminate this Agreement forthwith and without liability should a regulator compel such termination or if continuation would place Meridian in breach of any statutory or regulatory obligations. The Vendor may only terminate this Agreement if Meridian has committed a material breach that persists for sixty (60) days following written notice of the breach from the Vendor.",
       "char_start": 5384,
       "char_end": 6122,
-      "page": null
+      "page": 2
     },
     {
       "id": "c13",
@@ -199,7 +199,7 @@
       "text": "This Agreement will automatically continue for further twelve-month terms following the Initial Term's completion, unless Meridian serves written notice of non-renewal no later than thirty days before the relevant term's expiry. The Vendor must inform Meridian in writing of any approaching renewal date at least sixty days in advance. Unless the parties document a different arrangement in writing, the fees for renewal terms will stay the same, and Meridian retains its termination rights during every renewal period.",
       "char_start": 6147,
       "char_end": 6666,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Agreement and any non-contractual liabilities connected to it will be interpreted according to the laws of England and Wales. Disputes shall be resolved exclusively by the courts of England. Meridian and the Vendor must attempt to resolve any issues through bona fide negotiations for a maximum of thirty (30) days before litigation, unless either party requires expedited injunctive measures.",
       "char_start": 6704,
       "char_end": 7102,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 7117,
       "char_end": 7454,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 7478,
       "char_end": 7820,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [

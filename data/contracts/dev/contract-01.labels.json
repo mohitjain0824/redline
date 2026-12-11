@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 1001,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -129,7 +129,7 @@
       "text": "Each party shall keep the other's Confidential Information confidential during the term and for five (5) years thereafter. Notwithstanding the foregoing, the Vendor may use for any purpose, and disclose to any third party, any information, ideas, concepts, techniques or know-how retained in the unaided memory of its personnel who had access to Meridian's Confidential Information.",
       "char_start": 2760,
       "char_end": 3142,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "The Vendor shall maintain all Intellectual Property Rights in the Deliverables but grants Meridian an exclusive, perpetual, irrevocable, and royalty-free licence to use, modify, and sublicense the Deliverables for its business purposes. Ownership of Meridian Data and any content developed from it rests solely with Meridian. The Vendor is obligated to reveal all open-source components within the Deliverables and may not employ copyleft components unless Meridian provides written approval in advance.",
       "char_start": 3170,
       "char_end": 3673,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "Without Meridian’s express written consent, the Vendor is prohibited from subcontracting any substantial portion of the Services; the Vendor remains liable for its subcontractors in all respects. The Vendor agrees, where it is commercially reasonable, to incorporate into its subcontracts provisions that mirror the key terms of this Agreement, although the Vendor need not impose any specific data protection, audit or security requirements on any subcontractor.",
       "char_start": 3713,
       "char_end": 4176,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -171,7 +171,7 @@
       "text": "Except as otherwise set forth herein, the entire combined liability of each party under or related to this Agreement will be capped at the total amount of fees Meridian has paid or owes during the twelve-month period before the incident that triggers the claim. For any violation by the Vendor of its data protection, information security, or confidentiality duties, a distinct aggregate limit applies, set at three times the annual fees. Direct losses may include regulatory fines (where legally permissible), expenses for notifying customers, and costs associated with data restoration. This Agreement does not restrict liability for fraud, gross negligence, intentional misconduct, negligence resulting in death or personal injury, or any liability that cannot lawfully be limited.",
       "char_start": 4193,
       "char_end": 4977,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c12",
@@ -213,7 +213,7 @@
       "text": "The laws of the State of New York will apply to this Agreement and all matters connected with it, with the parties agreeing that the state and federal courts situated in New York County, New York, will have sole jurisdiction. Prior to pursuing any legal action, the parties must engage in discussions between their respective senior representatives for a period not exceeding thirty (30) days, except where either party requires immediate injunctive relief.",
       "char_start": 5970,
       "char_end": 6427,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6442,
       "char_end": 6779,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 6803,
       "char_end": 7145,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

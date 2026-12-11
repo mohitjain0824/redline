@@ -4,7 +4,7 @@
   "doc_type": "DPA",
   "format": "pdf",
   "seed": 4011,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Data Processing Agreement",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "Meridian and its auditors may audit the Vendor once in any twelve (12) month period on thirty (30) days' written notice. Any inspection or audit by a regulator of Meridian is subject to the Vendor's prior written consent, may take place no more than once in any twenty-four (24) month period, and shall not extend to the Vendor's subcontractors.",
       "char_start": 3140,
       "char_end": 3485,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "The Vendor agrees to protect and indemnify Meridian from any third-party claim alleging that the Services or Deliverables infringe a patent, copyright or trade secret valid in the United States, the United Kingdom or the European Economic Area, provided that the claim does not result from modifications carried out by Meridian. The Vendor shall also cover all losses, fines (where legally permissible), and remediation costs arising from its breach of data protection or security requirements, up to the separate limit set for such breaches. The Vendor is prohibited from settling any claim in a way that attributes fault to Meridian without Meridian’s express written agreement.",
       "char_start": 3501,
       "char_end": 4181,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "This clause establishes that the maximum aggregate liability of each party arising from or in relation to this Agreement is restricted to the total fees paid or payable by Meridian in the twelve (12) months leading up to the event that forms the basis of the claim. A separate aggregate cap, equivalent to three (3) times the annual fees, applies to the Vendor’s liability for breaches of its data protection, information security, and confidentiality obligations. Direct losses recoverable under this clause include regulatory fines (where legally enforceable), costs incurred for customer notifications, and data restoration expenses. Neither party’s liability for fraud, gross negligence, deliberate wrongdoing, negligence resulting in death or personal injury, or any liability that cannot legally be limited is affected by this Agreement.",
       "char_start": 4211,
       "char_end": 5054,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "This Agreement or any Statement of Work may be terminated by Meridian for convenience, in whole or in part, upon no less than thirty (30) days’ written notice to the Vendor. In such an event, Meridian’s payment obligations will extend solely to fees for Services that have been validly performed up to the date of termination. Meridian further reserves the right to terminate this Agreement forthwith and without liability should a regulator compel such termination or if continuation would place Meridian in breach of any statutory or regulatory obligations. The Vendor may only terminate this Agreement if Meridian has committed a material breach that persists for sixty (60) days following written notice of the breach from the Vendor.",
       "char_start": 5073,
       "char_end": 5811,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -185,7 +185,7 @@
       "text": "This Data Processing Agreement may be executed in any number of counterparts, each of which is an original and which together constitute one agreement. Signatures delivered electronically are as effective as original signatures.",
       "char_start": 6248,
       "char_end": 6476,
-      "page": null
+      "page": 2
     },
     {
       "id": "c13",
@@ -199,7 +199,7 @@
       "text": "Any notice under this Data Processing Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6491,
       "char_end": 6836,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Data Processing Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Data Processing Agreement.",
       "char_start": 6860,
       "char_end": 7218,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [

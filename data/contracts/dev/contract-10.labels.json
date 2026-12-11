@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 1010,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -129,7 +129,7 @@
       "text": "For a period of three years following the earlier of termination or expiration of this Agreement, the confidentiality duties set out in this clause shall remain in force, save that such duties shall persist indefinitely with respect to customer data and trade secrets. Confidential Information of one party may be utilised by the other solely in connection with the performance of this Agreement and shall be shared exclusively with individuals under a duty of confidence no less stringent than that imposed hereunder. Notwithstanding the foregoing, Meridian is entitled to provide any information to its regulators or auditors without prior notification to the Vendor.",
       "char_start": 2747,
       "char_end": 3416,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "Upon creation, every Intellectual Property Right in the Deliverables automatically becomes the property of Meridian, and the Vendor hereby transfers all such rights to Meridian by way of assignment. Meridian is also granted an irrevocable, perpetual, and royalty-free licence to utilise any Vendor Background IP that forms part of the Deliverables. For the avoidance of doubt, all Meridian Data, along with any data, reports, or outputs generated from it, shall remain the exclusive property of Meridian as between the parties. The Vendor may not incorporate any copyleft open-source software into the Deliverables unless Meridian provides its prior written consent.",
       "char_start": 3451,
       "char_end": 4117,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "The Vendor may subcontract parts of the Services by giving Meridian at least thirty (30) days' written notice. Meridian may object on reasonable grounds, and if the Vendor proceeds despite an objection, Meridian may terminate the affected Services without liability. The Vendor remains fully liable for its subcontractors and shall flow down its data protection, security, confidentiality, audit and continuity obligations to each of them.",
       "char_start": 4139,
       "char_end": 4578,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -171,7 +171,7 @@
       "text": "This clause establishes that the maximum aggregate liability of each party arising from or in relation to this Agreement is restricted to the total fees paid or payable by Meridian in the twelve (12) months leading up to the event that forms the basis of the claim. A separate aggregate cap, equivalent to three (3) times the annual fees, applies to the Vendor’s liability for breaches of its data protection, information security, and confidentiality obligations. Direct losses recoverable under this clause include regulatory fines (where legally enforceable), costs incurred for customer notifications, and data restoration expenses. Neither party’s liability for fraud, gross negligence, deliberate wrongdoing, negligence resulting in death or personal injury, or any liability that cannot legally be limited is affected by this Agreement.",
       "char_start": 4609,
       "char_end": 5452,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c12",
@@ -199,7 +199,7 @@
       "text": "This Agreement shall renew automatically for successive renewal terms of thirty-six (36) months each. Meridian may prevent a renewal only by written notice received by the Vendor at least one hundred and eighty (180) days before the end of the current term. Each renewal term is non-cancellable, and Meridian may not terminate this Agreement for convenience during any renewal term.",
       "char_start": 6072,
       "char_end": 6454,
-      "page": null
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Agreement shall be governed by the laws of the jurisdiction in which the Vendor has its principal place of business from time to time, as notified by the Vendor to Meridian, and the courts of that jurisdiction shall have exclusive jurisdiction over any dispute. The Vendor may change the governing law and forum by written notice.",
       "char_start": 6478,
       "char_end": 6813,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6828,
       "char_end": 7165,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 7189,
       "char_end": 7531,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

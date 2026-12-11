@@ -4,7 +4,7 @@
   "doc_type": "MSA",
   "format": "pdf",
   "seed": 2011,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Master Services Agreement",
   "key_fields": {
     "parties": [
@@ -101,7 +101,7 @@
       "text": "The Vendor shall process Meridian Data only on Meridian's documented instructions and only to provide the Services, and shall not use it for any other purpose, including to improve its products or to train any machine learning model. The Vendor shall store and process Meridian Data only in the Approved Jurisdictions, implement security measures no less protective than Meridian's Vendor Information Security and Data Protection Standard, and notify Meridian within twenty-four (24) hours of becoming aware of any Personal Data Breach. On termination the Vendor shall return Meridian Data and securely delete all copies within thirty (30) days, certifying the deletion in writing.",
       "char_start": 2993,
       "char_end": 3674,
-      "page": null
+      "page": 1
     },
     {
       "id": "c07",
@@ -115,7 +115,7 @@
       "text": "The Vendor retains ownership of the Intellectual Property Rights in the Deliverables and grants Meridian a perpetual, irrevocable, royalty-free, exclusive licence to use, modify and sublicense the Deliverables for the purposes of its business. Meridian owns all Meridian Data and anything derived from it. The Vendor shall disclose all open-source components and shall not use copyleft components without Meridian's written approval.",
       "char_start": 3702,
       "char_end": 4135,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "The Vendor shall not subcontract any material part of the Services without Meridian's prior written consent and shall remain responsible for its subcontractors. Where commercially practicable, the Vendor shall use reasonable efforts to include in its subcontracts terms broadly similar to those of this Agreement, but the Vendor shall have no obligation to impose data protection, audit or security obligations on any subcontractor.",
       "char_start": 4174,
       "char_end": 4606,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "Subject to thirty days’ written notice, Meridian and its auditors shall have the right to audit the Vendor on one occasion during each twelve-month term. Audits or inspections conducted by a regulator on Meridian’s behalf are contingent upon the Vendor’s prior written agreement, may not exceed one instance in any twenty-four-month period, and shall not encompass the Vendor’s subcontractors.",
       "char_start": 4625,
       "char_end": 5018,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "The Vendor agrees to protect and indemnify Meridian from any third-party claim alleging that the Services or Deliverables infringe a patent, copyright or trade secret valid in the United States, the United Kingdom or the European Economic Area, provided that the claim does not result from modifications carried out by Meridian. The Vendor shall also cover all losses, fines (where legally permissible), and remediation costs arising from its breach of data protection or security requirements, up to the separate limit set for such breaches. The Vendor is prohibited from settling any claim in a way that attributes fault to Meridian without Meridian’s express written agreement.",
       "char_start": 5035,
       "char_end": 5715,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -185,7 +185,7 @@
       "text": "At any point, Meridian retains the right to end this Agreement or any Statement of Work, entirely or in specific portions, without cause, provided that no fewer than thirty (30) days' advance written notice is delivered to the Vendor. In such cases, Meridian’s sole financial obligation shall be the payment of fees corresponding to Services duly rendered prior to the effective termination date. Additionally, Meridian may terminate this Agreement with immediate effect and without incurring any liability where a regulator mandates such action or where continued performance would result in Meridian violating any relevant legal requirements. The Vendor, however, is entitled to terminate this Agreement solely in the event that Meridian fails to cure a material breach within sixty (60) days following receipt of written notice specifying the breach.",
       "char_start": 6250,
       "char_end": 7103,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c13",
@@ -199,7 +199,7 @@
       "text": "This Agreement shall renew automatically for successive renewal terms of twelve (12) months unless either party gives written notice of non-renewal at least ninety (90) days before the end of the current term. The Vendor shall remind Meridian in writing of the renewal date at least one hundred and twenty (120) days before it. Fees shall not change on renewal unless agreed in writing, and Meridian may terminate during any renewal term in accordance with the termination clause.",
       "char_start": 7128,
       "char_end": 7608,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "The laws of the State of New York will apply to this Agreement and all matters connected with it, with the parties agreeing that the state and federal courts situated in New York County, New York, will have sole jurisdiction. Prior to pursuing any legal action, the parties must engage in discussions between their respective senior representatives for a period not exceeding thirty (30) days, except where either party requires immediate injunctive relief.",
       "char_start": 7632,
       "char_end": 8089,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "This Agreement may be executed in any number of counterparts, each of which is an original and which together constitute one agreement. Signatures delivered electronically are as effective as original signatures.",
       "char_start": 8109,
       "char_end": 8321,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "The Vendor shall maintain, with reputable insurers, professional indemnity, cyber liability and general liability insurance at levels appropriate to the Services, and shall provide certificates of insurance to Meridian on request.",
       "char_start": 8338,
       "char_end": 8568,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c17",
@@ -255,7 +255,7 @@
       "text": "Any notice under this Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 8583,
       "char_end": 8912,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c18",
@@ -269,7 +269,7 @@
       "text": "This Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Agreement.",
       "char_start": 8936,
       "char_end": 9262,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

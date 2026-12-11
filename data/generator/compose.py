@@ -11,7 +11,8 @@ from datetime import date, timedelta
 
 from data.generator.library import load_base, load_boilerplate, load_paraphrases
 
-GENERATOR_VERSION = "1"
+# 2: compact PDF layout so every PDF fits the 2 pages Document Intelligence F0 reads.
+GENERATOR_VERSION = "2"
 CUSTOMER = "Meridian Bank"
 
 DOC_TYPES = {
