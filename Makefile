@@ -10,20 +10,21 @@ help:
 # --- Live ---------------------------------------------------------------------
 
 check:
-	uvx ruff check scripts .claude/hooks
-	uvx ruff format --check scripts .claude/hooks
+	uvx ruff check services scripts .claude/hooks
+	uvx ruff format --check services scripts .claude/hooks
+	uv run --project services/api pytest services/api/tests
 	uv run scripts/check_repo.py
 
 smoke:
 	uv run --env-file .env scripts/smoke.py
 
-# --- Stubs: each exits 1 until its milestone replaces it -------------------------
-
 up:
-	@uv run scripts/not_built.py up M01
+	docker compose up -d --build --wait
 
 down:
-	@uv run scripts/not_built.py down M01
+	docker compose down
+
+# --- Stubs: each exits 1 until its milestone replaces it -------------------------
 
 eval-extract:
 	@uv run scripts/not_built.py eval-extract M02

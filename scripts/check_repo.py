@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = []
+# dependencies = ["pyyaml>=6"]
 # ///
 """Repo structure checks that make check runs on top of lint and tests."""
 
@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -37,6 +39,9 @@ REQUIRED_TARGETS = (
     "e2e",
 )
 
+COMPOSE_ALLOWED = {"db", "api", "worker", "web"}
+COMPOSE_REQUIRED = ("db", "api")
+
 
 def check_milestones() -> list[str]:
     errors = []
@@ -62,6 +67,16 @@ def check_makefile() -> list[str]:
     return [f"Makefile: missing target '{t}'" for t in REQUIRED_TARGETS if t not in defined]
 
 
+def check_compose() -> list[str]:
+    path = ROOT / "docker-compose.yml"
+    if not path.exists():
+        return ["missing docker-compose.yml"]
+    services = set((yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("services", {}))
+    errors = [f"docker-compose.yml: unexpected service '{s}'" for s in sorted(services - COMPOSE_ALLOWED)]
+    errors += [f"docker-compose.yml: missing service '{s}'" for s in COMPOSE_REQUIRED if s not in services]
+    return errors
+
+
 def check_env_not_tracked() -> list[str]:
     tracked = subprocess.run(
         ["git", "ls-files", ".env"], cwd=ROOT, capture_output=True, text=True, check=True
@@ -70,7 +85,7 @@ def check_env_not_tracked() -> list[str]:
 
 
 def main() -> int:
-    errors = check_files() + check_makefile() + check_milestones() + check_env_not_tracked()
+    errors = check_files() + check_makefile() + check_milestones() + check_compose() + check_env_not_tracked()
     for error in errors:
         print(f"FAIL {error}")
     if errors:
