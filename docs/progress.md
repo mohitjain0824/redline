@@ -1,12 +1,12 @@
 # Progress
 
-**Status:** M02 done on branch `m02` (not pushed, no PR yet). All acceptance commands pass.
+**Status:** M02 done (merged, PR #2). M03 in progress on branch `m03`.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
 | Day 0 setup | Fri 11 Dec | Done | `make smoke`: 3 of 3 OK from `.env`. Main `mistral-large-3` (strict JSON schema, 21 completion tokens); cheap `gpt-oss-120b` (strict JSON schema, effort low, 78 completion tokens); embed Cohere 2048 dims | None |
 | M01 Foundation and corpus | Sat 12 Dec | Done (merged, CI green) | `make check`: 49 pytest + 7 Vitest green, backend coverage 94%; smoke 3 of 3 OK via the wrapper; `make contracts`: 10/20/5/15, 486 clauses, 115 risky, byte-identical rebuild; `make up`: `/docs` and `:4200` load | Supporting policies shorter than spec (4 and 3 pages vs ~10 and ~8) |
-| M02 Ingestion and extraction | Sun 13 Dec | Done (branch `m02`, not pushed) | `make ingest`: 50 of 50, 82 pages, 123 of 500 F0 page units, 7.0 s/page mean (22.9 max), 6 hidden-text flags. `make eval-extract` (dev): classification 100% (162/162), key fields 97.1%, 20 calls, USD 0.0099. `make check`: 119 pytest + 18 Vitest, backend coverage 96% | `liability_cap` 80% (wording, not value); dev may be easier than test (same clause library) |
+| M02 Ingestion and extraction | Sun 13 Dec | Done (merged, PR #2) | `make ingest`: 50 of 50, 82 pages, 123 of 500 F0 page units, 7.0 s/page mean (22.9 max), 6 hidden-text flags. `make eval-extract` (dev): classification 100% (162/162), key fields 97.1%, 20 calls, USD 0.0099. `make check`: 119 pytest + 18 Vitest, backend coverage 96% | `liability_cap` 80% (wording, not value); dev may be easier than test (same clause library) |
 | M03 Retrieval and compliance | Mon 14 Dec | Not started | | |
 | M04 Redlines and quality gate | Tue 15 Dec | Not started | | |
 | M05 Workflow (parts 1 and 2) | Wed 16 to Thu 17 Dec | Not started | | |
