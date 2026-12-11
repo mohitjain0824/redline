@@ -1,13 +1,13 @@
 # Progress
 
-**Status:** M02 done on branch `m02` (not pushed, no PR yet). All acceptance commands pass.
+**Status:** M03 done on branch `m03` (not pushed, no PR yet). All acceptance commands pass.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
 | Day 0 setup | Fri 11 Dec | Done | `make smoke`: 3 of 3 OK from `.env`. Main `mistral-large-3` (strict JSON schema, 21 completion tokens); cheap `gpt-oss-120b` (strict JSON schema, effort low, 78 completion tokens); embed Cohere 2048 dims | None |
 | M01 Foundation and corpus | Sat 12 Dec | Done (merged, CI green) | `make check`: 49 pytest + 7 Vitest green, backend coverage 94%; smoke 3 of 3 OK via the wrapper; `make contracts`: 10/20/5/15, 486 clauses, 115 risky, byte-identical rebuild; `make up`: `/docs` and `:4200` load | Supporting policies shorter than spec (4 and 3 pages vs ~10 and ~8) |
-| M02 Ingestion and extraction | Sun 13 Dec | Done (branch `m02`, not pushed) | `make ingest`: 50 of 50, 82 pages, 123 of 500 F0 page units, 7.0 s/page mean (22.9 max), 6 hidden-text flags. `make eval-extract` (dev): classification 100% (162/162), key fields 97.1%, 20 calls, USD 0.0099. `make check`: 119 pytest + 18 Vitest, backend coverage 96% | `liability_cap` 80% (wording, not value); dev may be easier than test (same clause library) |
-| M03 Retrieval and compliance | Mon 14 Dec | Not started | | |
+| M02 Ingestion and extraction | Sun 13 Dec | Done (merged, PR #2) | `make ingest`: 50 of 50, 82 pages, 123 of 500 F0 page units, 7.0 s/page mean (22.9 max), 6 hidden-text flags. `make eval-extract` (dev): classification 100% (162/162), key fields 97.1%, 20 calls, USD 0.0099. `make check`: 119 pytest + 18 Vitest, backend coverage 96% | `liability_cap` 80% (wording, not value); dev may be easier than test (same clause library) |
+| M03 Retrieval and compliance | Mon 14 Dec | Done (branch `m03`, not pushed) | `make index`: 60 rules, 2048 dims. `make eval-retrieval`: golden hit@3 98.3% in all 3 configs; dev hit@3 92.9% with `hybrid_filter` (82.8% without the filter). `make eval-dev` baseline: high+critical recall 97.4%, risky precision 100%, rule cited 88.1%, 25.6 s per contract, USD 0.056 for 10. `make check`: 163 pytest + 22 Vitest, backend coverage 95% | AI Search in East US (no East US 2 capacity); main and embed deployments at 20 requests a minute; medium recall 76% |
 | M04 Redlines and quality gate | Tue 15 Dec | Not started | | |
 | M05 Workflow (parts 1 and 2) | Wed 16 to Thu 17 Dec | Not started | | |
 | M06 Workbench end to end | Fri 18 Dec | Not started | | |
@@ -20,6 +20,11 @@
 ## Log
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
+
+- **Mon 14 Dec (M03, branch `m03`):**
+  - Shipped: Alembic `0002` (`reviews`, `findings` with model and prompt version per finding); Azure AI Search Free service `mj-redline-search` (rg-redline-dev, **East US**: East US 2 returned `InsufficientResourcesAvailable`; approved exception, ADR-002); rule-level playbook chunks and the index defined in code over REST (`app/rag`), `make index`; a 60-case golden retrieval set (`evals/golden/retrieval.yaml`, one per rule) and `make eval-retrieval` over vector, hybrid and hybrid + clause-type filter; ADR-002; compliance agent (`compliance_v1`, main model, temperature 0, `rule_id` restricted to the retrieved IDs by a per-call JSON-schema enum); LangGraph map-reduce (`Send` per clause, `max_concurrency`, reduce to counts and usage); `make review FILE=...` (`app/cli.py`, `--save` writes to Postgres); `make eval-dev` (dev only); 429 handling in the LLM wrapper (Retry-After, then longer backoff) and one batched embedding call per contract; Angular split-screen review on a fixture generated from a real dev review.
+  - Numbers: `make index` 60 of 60 rules, 2048 dims, USD 0.0006. `make eval-retrieval` (k = 3): golden hit@3 98.3% (59/60) for every config, hit@1 91.7 / 85.0 / 88.3%; info-only dev hit@3 82.8 / 82.8 / **92.9%** (`hybrid_filter`, now the default). `make review` on dev contract-01: 16 clauses, 9 of 9 risk levels match the labels, 7 of 9 rule IDs (the 2 others are compliant clauses citing another rule they also meet), 12 calls, USD 0.005, 13 s. `make eval-dev` (dev, `gpt-oss-120b` + `mistral-large-3`, `classify_v1`, `keyfields_v1`, `compliance_v1`): high+critical recall 97.4%, high+critical precision 97.4%, risky recall 91.5%, risky-finding precision 100%, correct rule cited 88.1% on labelled risky clauses (73.7% on all rule-labelled ones), 0 unassessed, 0 invalid citations, 25.6 s per contract (max 41.8, rate-limited), 129 calls, 120k in / 12.4k out tokens, USD 0.056. Recorded as the baseline (no gate yet). Report: `evals/runs/dev-dev-20261211T182824Z.{json,md}` (gitignored). `make check`: 163 pytest (1 skipped locally, the Postgres migration test, which passed against the local `db` container) + 22 Vitest, backend coverage 95%.
+  - Blocked: nothing. The first eval-dev run hit 429s (Mistral-Large-3 and Cohere-Embed-V5-Pro are deployed at 20 requests and 20k tokens a minute) and left 13 clauses unassessed; fixed in the wrapper and by batching embeddings, then re-run clean.
 
 - **Sun 13 Dec (M02, branch `m02`):**
   - Shipped: Postgres schema (`contracts`, `documents`, `clauses`) with Alembic `0001`, run by the `api` container on start; `POST/GET /contracts`, `GET /contracts/{id}`; Document Intelligence F0 resource `mj-redline-docintel` (rg-redline-dev, East US 2, free) and a REST client for `prebuilt-layout` (2024-11-30) with retries and a file-hash cache; normalised documents; local hidden-text check (pdfplumber, python-docx); `make ingest`; extraction agent (deterministic segmentation, `classify_v1` and `keyfields_v1` on the cheap model at temperature 0); upload runs ingest then extraction in FastAPI `BackgroundTasks`; `make eval-extract` (dev only) with `evals/thresholds.yaml`; Angular inbox with drag-and-drop upload and 2 s polling.
@@ -59,14 +64,19 @@ Newest first. Three lines per day: what shipped, the numbers, and what blocked.
 ## Next
 
 Open issues:
-- The InfoSec Standard and TPRM Policy are 4 and 3 pages (spec says ~10 and ~8). Expand them only if M03 retrieval needs more context.
+- **AI Search region:** `mj-redline-search` is in East US, not East US 2 (no capacity there on 11 Dec 2026; approved). M09 Bicep must use its real region. Free tier: 50 MB, 3 indexes, no semantic ranker.
+- **Rate limits:** Mistral-Large-3 and Cohere-Embed-V5-Pro deployments allow 20 requests and 20k tokens a minute. `make eval-dev` takes about 4.5 minutes and waits on 429s a few times. The spec's 10 concurrent reviews (M10) will need more capacity: raising the deployment capacity is a quota change at no extra cost per token, but it is an `az ... update` and needs approval.
+- **eval-dev misses (baseline):** medium recall 76% (16 of 21: 4 fallback clauses called low, on GOV-01, PAY-01, SLA-01 and CNF-01, and one REN-02 fallback called high); IND-01 cited as IND-02 on 3 indemnity fallbacks; one critical missed (contract-03/c10, vendor termination, TRM-03 → low TRM-01). M04 tunes on dev only.
+- **Retrieval set:** the 60 golden cases do not separate the configs (all 98.3%); the dev clauses do. Remaining `hybrid_filter` dev misses: SLA-01 (3), DPR-01 (2), LOL-01, REN-03. ADR-002 lists raising k or tuning chunk text as M04 options.
+- **Files outside M03's list:** `app/llm/client.py` and `app/settings.py` (429 handling, search and review settings), `app/db/models.py`, `.env.example`, `CLAUDE.md` (index row, search region). All needed by M03 steps.
+- **Frontend:** findings use a component-local view model (`review.model.ts`) because no review endpoint exists yet; the contract and clauses use the generated `ContractDetail`. M06 adds the endpoint and replaces the view model. The fixture (`review.fixture.ts`) came from a one-off script run on dev contract-01 (USD 0.005); the inbox does not link to reviews yet.
+- **Uploads do not run compliance yet:** the API upload path still stops after extraction (BackgroundTasks); the review graph runs from the CLI and evals only until the M05 worker.
+- The Foundry resource still has a `mistral-small-2503` deployment, though the Day 0 log says it was deleted. Not touched; delete only with approval.
+- The InfoSec Standard and TPRM Policy are 4 and 3 pages (spec says ~10 and ~8). Retrieval works on `rules.json` only, so M03 did not need them.
 - Paraphrase usage in `paraphrases.json` counts only the final run (42 calls); two earlier aborted runs are not included.
-- M02 changed `data/generator` (outside M02's file list, on request): tighter layout so every PDF is at most 2 pages for Document Intelligence F0, which silently reads only the first 2 pages. `GENERATOR_VERSION` is now 2. Clause counts are unchanged.
-- F0 limits: 500 page units a month, 2 pages per PDF, 4 MB per file. A full first `make ingest` used 123 units; the cache keyed by file hash makes re-runs free, so keep `.cache/docintel/`. Any change to the generator output costs page units again.
-- `liability_cap` is extracted in the clause's own words in 2 of 10 dev contracts. If M04 needs key fields gated, add `keyfields_v2` with format examples, or normalise "N months" phrases in code.
-- Dev scores 100% on classification. Dev and test come from the same clause library, so test may be similar, but the real check is the M04 gate.
-- Upload processing uses FastAPI `BackgroundTasks` until the M05 worker. A restart loses in-flight work: rows stay in `uploaded`, `ingesting` or `extracting`, and the inbox keeps polling them. M05 must pick up or fail such rows.
+- F0 limits: 500 page units a month, 2 pages per PDF, 4 MB per file. Keep `.cache/docintel/`; M03 used no new page units (dev files are cached).
+- `liability_cap` is extracted in the clause's own words in 2 of 10 dev contracts (see M02).
+- Upload processing uses FastAPI `BackgroundTasks` until the M05 worker; a restart loses in-flight work.
 - The Postgres migration test skips locally unless `TEST_DATABASE_URL` is set; CI sets it and `REQUIRE_PG=1`.
-- Commit `df3276c` also carries the deletion of the old `pages/inbox.page.ts`, so that one commit doesn't build on its own (fixed by the next commit).
 
-Next first task: push `m02`, open the M02 PR and merge it once CI is green; then M03 (`docs/milestones/M03.md`), step 1, on a new branch `m03` off `main`.
+Next first task: push `m03`, open the M03 PR and merge it once CI is green; then M04 (`docs/milestones/M04.md`), step 1, on a new branch `m04` off `main`.

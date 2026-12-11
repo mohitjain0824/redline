@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import httpx
-from openai import OpenAI
+from openai import OpenAI, RateLimitError
 from pydantic import BaseModel, ValidationError
 
 from app.settings import Role, Settings
@@ -23,6 +23,23 @@ ChatRole = Literal["main", "cheap"]
 EmbedInputType = Literal["search_document", "search_query"]
 
 RETRYABLE_STATUS = {408, 409, 429, 500, 502, 503, 504}
+MAX_RATE_LIMIT_WAIT = 60.0
+
+
+def retry_after_seconds(headers: Any) -> float | None:
+    """Seconds from a Retry-After (or retry-after-ms) header, when the service sends one."""
+    if headers is None:
+        return None
+    if (ms := headers.get("retry-after-ms")) is not None:
+        try:
+            return float(ms) / 1000
+        except ValueError:
+            pass
+    value = headers.get("retry-after")
+    try:
+        return float(value) if value is not None else None
+    except ValueError:
+        return None
 
 
 class InvalidOutputError(RuntimeError):
@@ -124,12 +141,15 @@ class LLMClient:
         started = time.perf_counter()
         last_error = ""
         for attempt in range(self.settings.llm_max_invalid_retries + 1):
-            resp = self._openai.chat.completions.create(
-                model=deployment,
-                messages=conversation,  # type: ignore[arg-type]
-                temperature=temperature,
-                response_format=response_format_for(schema),  # type: ignore[arg-type]
-                **extra,
+            resp = self._rate_limited(
+                deployment,
+                lambda conversation=conversation: self._openai.chat.completions.create(
+                    model=deployment,
+                    messages=conversation,  # type: ignore[arg-type]
+                    temperature=temperature,
+                    response_format=response_format_for(schema),  # type: ignore[arg-type]
+                    **extra,
+                ),
             )
             if resp.usage:
                 stats.prompt_tokens += resp.usage.prompt_tokens
@@ -169,6 +189,25 @@ class LLMClient:
             f"{role} ({deployment}) returned invalid {schema.__name__} after "
             f"{self.settings.llm_max_invalid_retries + 1} attempts: {last_error}"
         )
+
+    def _rate_limited(self, deployment: str, call: Any) -> Any:
+        """Run a chat call; on 429 after the SDK's own retries, wait (Retry-After or a long backoff)."""
+        for attempt in range(self.settings.llm_rate_limit_retries + 1):
+            try:
+                return call()
+            except RateLimitError as err:
+                if attempt == self.settings.llm_rate_limit_retries:
+                    raise
+                wait = self._rate_limit_wait(attempt, retry_after_seconds(err.response.headers))
+                log.warning("rate limited by %s, waiting %.1f s (attempt %d)", deployment, wait, attempt + 1)
+                self._sleep(wait)
+        raise AssertionError("unreachable")
+
+    @staticmethod
+    def _rate_limit_wait(attempt: int, retry_after: float | None) -> float:
+        if retry_after is not None:
+            return min(MAX_RATE_LIMIT_WAIT, retry_after + random.random())
+        return min(MAX_RATE_LIMIT_WAIT, 5.0 * 2**attempt) * (0.5 + random.random() / 2)
 
     # --- embeddings ----------------------------------------------------------------------------
 
@@ -211,21 +250,31 @@ class LLMClient:
 
     def _post_with_retries(self, url: str, payload: dict[str, Any]) -> dict[str, Any]:
         headers = {"api-key": self.settings.foundry_api_key.get_secret_value()}
-        for attempt in range(self.settings.llm_max_retries + 1):
+        errors = rate_limits = 0
+        while True:
             try:
                 resp = self._http.post(
                     url, headers=headers, json=payload, timeout=self.settings.llm_timeout_seconds
                 )
             except httpx.TransportError:
-                if attempt == self.settings.llm_max_retries:
+                errors += 1
+                if errors > self.settings.llm_max_retries:
                     raise
-            else:
-                if resp.status_code not in RETRYABLE_STATUS or attempt == self.settings.llm_max_retries:
-                    resp.raise_for_status()
-                    return resp.json()
+                self._sleep(self._backoff(errors - 1))
+                continue
+            if resp.status_code == 429 and rate_limits < self.settings.llm_rate_limit_retries:
+                wait = self._rate_limit_wait(rate_limits, retry_after_seconds(resp.headers))
+                rate_limits += 1
+                log.warning("rate limited by %s, waiting %.1f s", url.rsplit("/", 3)[-3:], wait)
+                self._sleep(wait)
+                continue
+            if resp.status_code in RETRYABLE_STATUS - {429} and errors < self.settings.llm_max_retries:
+                errors += 1
                 log.warning("retryable status %s from %s", resp.status_code, url.rsplit("/", 3)[-3:])
-            self._sleep(self._backoff(attempt))
-        raise AssertionError("unreachable")
+                self._sleep(self._backoff(errors - 1))
+                continue
+            resp.raise_for_status()
+            return resp.json()
 
     @staticmethod
     def _backoff(attempt: int) -> float:

@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Enum, Float, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import JSON, Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -64,6 +64,9 @@ class Contract(Base):
     clauses: Mapped[list["Clause"]] = relationship(
         back_populates="contract", cascade="all, delete-orphan", order_by="Clause.ordinal"
     )
+    reviews: Mapped[list["Review"]] = relationship(
+        back_populates="contract", cascade="all, delete-orphan", order_by="Review.started_at"
+    )
 
 
 class Document(Base):
@@ -101,3 +104,62 @@ class Clause(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     contract: Mapped[Contract] = relationship(back_populates="clauses")
+
+
+class ReviewStatus(enum.StrEnum):
+    running = "running"
+    done = "done"
+    failed = "failed"
+
+
+class Review(Base):
+    """One run of the review workflow over a contract, with its totals."""
+
+    __tablename__ = "reviews"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    contract_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contracts.id", ondelete="CASCADE"), index=True)
+    status: Mapped[ReviewStatus] = mapped_column(
+        Enum(ReviewStatus, name="review_status", native_enum=False, length=20),
+        default=ReviewStatus.running,
+    )
+    retrieval_mode: Mapped[str | None] = mapped_column(String(40))
+    model: Mapped[str | None] = mapped_column(String(120))
+    prompt_version: Mapped[str | None] = mapped_column(String(60))
+    clause_count: Mapped[int] = mapped_column(Integer, default=0)
+    finding_count: Mapped[int] = mapped_column(Integer, default=0)
+    prompt_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float | None] = mapped_column(Float)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    error: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    contract: Mapped[Contract] = relationship(back_populates="reviews")
+    findings: Mapped[list["Finding"]] = relationship(
+        back_populates="review", cascade="all, delete-orphan", order_by="Finding.clause_ordinal"
+    )
+
+
+class Finding(Base):
+    """The compliance result for one clause: risk level, cited rule, rationale, and who produced it."""
+
+    __tablename__ = "findings"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    review_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), index=True)
+    clause_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("clauses.id", ondelete="SET NULL"))
+    clause_ordinal: Mapped[int] = mapped_column(Integer)
+    clause_type: Mapped[str | None] = mapped_column(String(60))
+    risk_level: Mapped[str] = mapped_column(String(20))
+    rule_id: Mapped[str | None] = mapped_column(String(20))
+    rationale: Mapped[str] = mapped_column(Text)
+    retrieved_rule_ids: Mapped[list[str]] = mapped_column(JSONType, default=list)
+    citation_valid: Mapped[bool] = mapped_column(Boolean, default=True)
+    error: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(String(120))
+    prompt_version: Mapped[str | None] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    review: Mapped[Review] = relationship(back_populates="findings")

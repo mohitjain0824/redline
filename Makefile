@@ -2,10 +2,10 @@
 # one command per line, no shell conditionals or loops, relative paths only. Put logic in scripts/*.py.
 # The default shell on Windows make is cmd.exe unless sh.exe is on PATH.
 
-.PHONY: help up down check smoke paraphrases contracts ingest demo review eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
+.PHONY: help up down check smoke paraphrases contracts ingest index demo review eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
 
 help:
-	@echo Targets: up down check smoke paraphrases contracts ingest demo review FILE=path eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
+	@echo Targets: up down check smoke paraphrases contracts ingest index demo review FILE=path eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
 
 # --- Live ---------------------------------------------------------------------
 
@@ -29,6 +29,9 @@ paraphrases:
 ingest:
 	uv run --project services/api --env-file .env scripts/ingest.py
 
+index:
+	uv run --project services/api --env-file .env scripts/index.py
+
 up:
 	docker compose up -d --build --wait
 
@@ -41,13 +44,13 @@ eval-extract:
 	uv run --project services/api --env-file .env evals/extract.py --set dev
 
 review:
-	@uv run scripts/not_built.py review M03
+	uv run --project services/api --env-file .env python -m app.cli review --file $(FILE)
 
 eval-retrieval:
-	@uv run scripts/not_built.py eval-retrieval M03
+	uv run --project services/api --env-file .env evals/retrieval.py
 
 eval-dev:
-	@uv run scripts/not_built.py eval-dev M03
+	uv run --project services/api --env-file .env evals/dev.py --set dev
 
 eval-test:
 	@uv run scripts/not_built.py eval-test M04

@@ -1,0 +1,391 @@
+# Retrieval golden set: 60 clause-to-rule cases, one per playbook rule (make eval-retrieval).
+# Written for M03 as fresh synthetic clauses: not copied from the clause library, any contract or the
+# rule text. Each case is a clause an analyst would check against `rule_id`; variants mix compliant,
+# fallback and breaching wording. `clause_type` is the labelled type (the hybrid_filter config uses it).
+# Frozen: do not edit cases to raise scores. Add new cases in a new file with a new version.
+version: retrieval_cases_v1
+cases:
+  # --- limitation_of_liability -----------------------------------------------------------------
+  - id: r01
+    rule_id: LOL-01
+    clause_type: limitation_of_liability
+    text: >-
+      The Supplier's maximum liability for all claims in any contract year is limited to the charges
+      invoiced to the Bank in the single month before the claim arose.
+  - id: r02
+    rule_id: LOL-02
+    clause_type: limitation_of_liability
+    text: >-
+      For clarity, any loss suffered by the Bank because the Supplier mishandled personal data or suffered
+      a cyber incident is recoverable only within the overall liability limit above.
+  - id: r03
+    rule_id: LOL-03
+    clause_type: limitation_of_liability
+    text: >-
+      The limits in this clause protect the Supplier only. The Bank's own liability to the Supplier under
+      this Agreement is not restricted in amount.
+  - id: r04
+    rule_id: LOL-04
+    clause_type: limitation_of_liability
+    text: >-
+      Neither party is responsible for indirect loss, which for this Agreement includes penalties imposed
+      by any supervisory authority, the cost of informing affected customers and the cost of recovering
+      corrupted records.
+  - id: r05
+    rule_id: LOL-05
+    clause_type: limitation_of_liability
+    text: >-
+      The liability limits in this clause apply in every case and to every cause of action, whether the
+      loss results from dishonesty, reckless disregard or deliberate default.
+
+  # --- indemnity --------------------------------------------------------------------------------
+  - id: r06
+    rule_id: IND-01
+    clause_type: indemnity
+    text: >-
+      If a third party alleges that the software infringes its patent or copyright, the Supplier's only
+      obligation is to refund the licence fees paid for the affected module.
+  - id: r07
+    rule_id: IND-02
+    clause_type: indemnity
+    text: >-
+      The Supplier will hold the Bank harmless from claims by customers and penalties imposed by
+      supervisors where a leak of personal information was caused by the Supplier or its personnel.
+  - id: r08
+    rule_id: IND-03
+    clause_type: indemnity
+    text: >-
+      The Bank shall indemnify the Supplier against every claim connected in any way with the Bank's use
+      of the platform, including claims caused by the Supplier's own carelessness.
+  - id: r09
+    rule_id: IND-04
+    clause_type: indemnity
+    text: >-
+      The indemnified party must tell the other of a claim within five days, failing which the indemnity
+      lapses entirely, and the Supplier may settle any claim on terms it alone decides.
+  - id: r10
+    rule_id: IND-05
+    clause_type: indemnity
+    text: >-
+      All amounts payable under the indemnities in this clause count towards, and are limited by, the
+      aggregate liability limit of twelve months' charges.
+
+  # --- termination ------------------------------------------------------------------------------
+  - id: r11
+    rule_id: TRM-01
+    clause_type: termination
+    text: >-
+      The Bank may end this Agreement without cause only after the first thirty-six months have passed, and
+      must then pay all charges that would have fallen due for the remainder of the term.
+  - id: r12
+    rule_id: TRM-02
+    clause_type: termination
+    text: >-
+      Where a banking supervisor instructs the Bank to stop using the Supplier, the Bank may end this
+      Agreement, but the early exit fee in Schedule 4 still applies.
+  - id: r13
+    rule_id: TRM-03
+    clause_type: termination
+    text: >-
+      The Supplier may end this Agreement at any time on thirty days' notice for any reason, and may switch
+      off the service immediately if the Bank breaches any term.
+  - id: r14
+    rule_id: TRM-04
+    clause_type: termination
+    text: >-
+      On expiry the Supplier may, if it chooses, help migrate the Bank's workloads to a new provider, at
+      day rates it will quote at the time.
+  - id: r15
+    rule_id: TRM-05
+    clause_type: termination
+    text: >-
+      The Bank may terminate by notice if the Supplier enters administration or liquidation, or if control
+      of the Supplier passes to a competitor of the Bank.
+
+  # --- auto_renewal -----------------------------------------------------------------------------
+  - id: r16
+    rule_id: REN-01
+    clause_type: auto_renewal
+    text: >-
+      At the end of the initial term the subscription continues for further renewal terms of thirty months
+      each unless either party gives notice.
+  - id: r17
+    rule_id: REN-02
+    clause_type: auto_renewal
+    text: >-
+      To stop the agreement renewing, the Bank must give written notice no earlier than 190 and no later
+      than 180 days before the current term expires.
+  - id: r18
+    rule_id: REN-03
+    clause_type: auto_renewal
+    text: >-
+      Each renewal term is charged at the Supplier's published rate card in force on the renewal date,
+      which may be higher than the charges for the previous term.
+  - id: r19
+    rule_id: REN-04
+    clause_type: auto_renewal
+    text: >-
+      The agreement renews for successive forty-eight month periods and cannot be cancelled during a
+      renewal period except for the Supplier's material breach.
+  - id: r20
+    rule_id: REN-05
+    clause_type: auto_renewal
+    text: >-
+      Before any renewal, the Supplier will complete the Bank's vendor reassessment questionnaire, provide
+      updated financial statements and assurance reports, and support the Bank's review.
+
+  # --- payment_terms ----------------------------------------------------------------------------
+  - id: r21
+    rule_id: PAY-01
+    clause_type: payment_terms
+    text: >-
+      Invoices fall due immediately when issued, and the Bank shall pay each invoice within seven days of
+      its date.
+  - id: r22
+    rule_id: PAY-02
+    clause_type: payment_terms
+    text: >-
+      If any invoice, even one under dispute, remains unpaid on its due date, the Supplier may suspend all
+      services until payment is received in full.
+  - id: r23
+    rule_id: PAY-03
+    clause_type: payment_terms
+    text: >-
+      Overdue sums, including sums the Bank disputes, attract a late charge of three percent for each
+      month they remain outstanding.
+  - id: r24
+    rule_id: PAY-04
+    clause_type: payment_terms
+    text: >-
+      The Supplier may revise its charges at any time by sending the Bank thirty days' written notice of
+      the new charges.
+  - id: r25
+    rule_id: PAY-05
+    clause_type: payment_terms
+    text: >-
+      The charges for all five years of the term are invoiced on signature, payable in advance and not
+      refundable for any reason, including early termination caused by the Supplier's default.
+
+  # --- sla_service_credits ----------------------------------------------------------------------
+  - id: r26
+    rule_id: SLA-01
+    clause_type: sla_service_credits
+    text: >-
+      The Supplier aims to keep the platform available for 98.5% of each calendar quarter, measured across
+      the quarter as a whole.
+  - id: r27
+    rule_id: SLA-02
+    clause_type: sla_service_credits
+    text: >-
+      The credits described in this schedule are the only compensation the Bank may claim for any shortfall
+      against the agreed service levels.
+  - id: r28
+    rule_id: SLA-03
+    clause_type: sla_service_credits
+    text: >-
+      For each missed target the Bank receives a credit of two percent of the monthly charge, capped at
+      five percent in total, which must be requested within ten days of the end of the month.
+  - id: r29
+    rule_id: SLA-04
+    clause_type: sla_service_credits
+    text: >-
+      If the Supplier misses the availability target in three months of any rolling six-month period, the
+      Bank may end this Agreement with no termination charge.
+  - id: r30
+    rule_id: SLA-05
+    clause_type: sla_service_credits
+    text: >-
+      The Supplier may update the service description and service level targets from time to time by
+      posting a new version on its customer portal, which then applies to the Bank.
+
+  # --- data_protection --------------------------------------------------------------------------
+  - id: r31
+    rule_id: DPR-01
+    clause_type: data_protection
+    text: >-
+      Once the Supplier has finished its investigation and confirmed that a security incident affected Bank
+      data, it will inform the Bank within a reasonable period.
+  - id: r32
+    rule_id: DPR-02
+    clause_type: data_protection
+    text: >-
+      The Supplier may use de-identified Bank data to improve its products and to train its machine
+      learning models.
+  - id: r33
+    rule_id: DPR-03
+    clause_type: data_protection
+    text: >-
+      Bank data may be hosted and processed in any country where the Supplier or its group companies have
+      facilities, and may be relocated between them without prior notice.
+  - id: r34
+    rule_id: DPR-04
+    clause_type: data_protection
+    text: >-
+      After the contract ends, the Supplier will keep Bank data for as long as it considers appropriate
+      and will delete it when it no longer needs it.
+  - id: r35
+    rule_id: DPR-05
+    clause_type: data_protection
+    text: >-
+      The Supplier shall protect Bank data using security measures that are industry standard, and may
+      change those measures from time to time at its discretion.
+
+  # --- confidentiality --------------------------------------------------------------------------
+  - id: r36
+    rule_id: CNF-01
+    clause_type: confidentiality
+    text: >-
+      The obligations of secrecy in this clause apply while this Agreement is in force and come to an end
+      on the date it expires or terminates.
+  - id: r37
+    rule_id: CNF-02
+    clause_type: confidentiality
+    text: >-
+      The recipient may share the discloser's confidential information with any of its group companies,
+      contractors and advisers, at its discretion.
+  - id: r38
+    rule_id: CNF-03
+    clause_type: confidentiality
+    text: >-
+      Before the Bank passes any of the Supplier's confidential information to a supervisory authority, it
+      must obtain the Supplier's written consent so the Supplier can seek a court order.
+  - id: r39
+    rule_id: CNF-04
+    clause_type: confidentiality
+    text: >-
+      The Supplier may name the Bank as a client on its website and in sales presentations and may display
+      the Bank's logo without asking first.
+  - id: r40
+    rule_id: CNF-05
+    clause_type: confidentiality
+    text: >-
+      Nothing in this clause stops the Supplier's staff from using know-how and ideas they remember from
+      their work on the Bank's account in any later engagement.
+
+  # --- ip_ownership -----------------------------------------------------------------------------
+  - id: r41
+    rule_id: IPR-01
+    clause_type: ip_ownership
+    text: >-
+      All rights in the custom reports and code produced for the Bank remain with the Supplier, which
+      grants the Bank a non-exclusive licence that ends when this Agreement ends.
+  - id: r42
+    rule_id: IPR-02
+    clause_type: ip_ownership
+    text: >-
+      The Supplier licenses its pre-existing tools embedded in the deliverables to the Bank for the term
+      only, so the Bank must stop using them once the Agreement ends.
+  - id: r43
+    rule_id: IPR-03
+    clause_type: ip_ownership
+    text: >-
+      The Supplier owns all usage statistics, benchmarks and aggregated insights derived from the Bank's
+      information and may commercialise them.
+  - id: r44
+    rule_id: IPR-04
+    clause_type: ip_ownership
+    text: >-
+      The Bank may use the reports produced by the service solely for the specific project named in the
+      order form, and only until the order form expires.
+  - id: r45
+    rule_id: IPR-05
+    clause_type: ip_ownership
+    text: >-
+      The Supplier may incorporate any freely available third-party libraries, including GPL-licensed
+      components, into the software without telling the Bank.
+
+  # --- subcontracting ---------------------------------------------------------------------------
+  - id: r46
+    rule_id: SUB-01
+    clause_type: subcontracting
+    text: >-
+      The Supplier may engage third parties to deliver any part of the services and will let the Bank know
+      who they are after they have started work.
+  - id: r47
+    rule_id: SUB-02
+    clause_type: subcontracting
+    text: >-
+      The Supplier has no responsibility for acts or omissions of its subcontractors beyond passing to the
+      Bank whatever compensation it recovers from them.
+  - id: r48
+    rule_id: SUB-03
+    clause_type: subcontracting
+    text: >-
+      The Supplier will try, where commercially practicable, to include terms in its subcontracts similar
+      to those in this Agreement.
+  - id: r49
+    rule_id: SUB-04
+    clause_type: subcontracting
+    text: >-
+      The current list of subprocessors is published on the Supplier's trust page, and changes take effect
+      when the page is updated, without separate notice to the Bank.
+  - id: r50
+    rule_id: SUB-05
+    clause_type: subcontracting
+    text: >-
+      The Supplier may transfer delivery of the services to any of its global delivery centres or
+      affiliates in any country, as it sees fit.
+
+  # --- audit_rights -----------------------------------------------------------------------------
+  - id: r51
+    rule_id: AUD-01
+    clause_type: audit_rights
+    text: >-
+      The Bank's right of inspection is satisfied by the Supplier sending its annual summary of control
+      testing; on-site visits are permitted no more than once every three years.
+  - id: r52
+    rule_id: AUD-02
+    clause_type: audit_rights
+    text: >-
+      A supervisory authority may inspect the Supplier's premises only with the Supplier's prior agreement,
+      on sixty days' notice, and not at the premises of any subcontractor.
+  - id: r53
+    rule_id: AUD-03
+    clause_type: audit_rights
+    text: >-
+      Each year the Supplier will give the Bank a copy of its SOC 2 Type II report prepared by an
+      independent auditor, together with any bridge letter.
+  - id: r54
+    rule_id: AUD-04
+    clause_type: audit_rights
+    text: >-
+      Even after a security incident, the Bank's review is limited to a remote examination of documents
+      the Supplier chooses to provide, within the single annual audit.
+  - id: r55
+    rule_id: AUD-05
+    clause_type: audit_rights
+    text: >-
+      The Bank shall reimburse the Supplier for its time on every audit at the Supplier's standard rates,
+      including where the audit finds that the Supplier is in breach.
+
+  # --- governing_law ----------------------------------------------------------------------------
+  - id: r56
+    rule_id: GOV-01
+    clause_type: governing_law
+    text: >-
+      This Agreement and any dispute under it are subject to Cayman Islands law, and only the Cayman
+      Islands courts may hear such disputes.
+  - id: r57
+    rule_id: GOV-02
+    clause_type: governing_law
+    text: >-
+      Every dispute shall be finally resolved by binding arbitration seated in a city the Supplier selects,
+      under the arbitration rules the Supplier nominates when the dispute arises.
+  - id: r58
+    rule_id: GOV-03
+    clause_type: governing_law
+    text: >-
+      The governing law of this Agreement is the law of the Supplier's principal place of business, as
+      notified by the Supplier to the Bank from time to time.
+  - id: r59
+    rule_id: GOV-04
+    clause_type: governing_law
+    text: >-
+      Before any court proceedings, the parties must spend at least one hundred and twenty days in
+      mediation, and no party may apply for an injunction during that time.
+  - id: r60
+    rule_id: GOV-05
+    clause_type: governing_law
+    text: >-
+      Any claim against the Supplier must be started within six months of the event that gave rise to it,
+      whether or not the Bank knew of the event, or the claim is waived.
