@@ -1,10 +1,13 @@
 """make eval-dev: review every DEV contract end to end and score the findings against the labels.
 
-Per contract: extraction (cheap model) then the map-reduce review (retrieval + main model).
-Reports recall and precision by risk level, high+critical recall, risky-finding precision, correct
-rule cited, citation validity, seconds per contract, tokens and cost, with models and prompt versions.
-Baseline in M03: only gates present in evals/thresholds.yaml m04_gate are checked (M04 adds them).
-The test set is refused: it runs only at the M04, M07 and M10 gates.
+Per contract: extraction (cheap model), then the review: retrieval + compliance (main model), and for
+every flagged clause a redline that the verifier re-checks (at most 2 rounds).
+Reports recall and precision by risk level, high+critical recall, risky-finding precision, correct rule
+cited, citation validity, the redline re-check pass rate and average rounds, seconds per contract,
+tokens and cost (also per step), with models and prompt versions.
+Gates present in evals/thresholds.yaml m04_gate are checked (high_critical_recall, risk_precision,
+rule_cited). --skip-redlines runs compliance only, for fast tuning iterations.
+The test set is refused here: it runs only through make eval-test, at the M04, M07 and M10 gates.
 """
 
 import argparse
@@ -125,17 +128,78 @@ class DevScore:
         }
 
 
+@dataclass
+class RedlineScore:
+    """Re-check results of the redline -> verify loop over every flagged finding."""
+
+    flagged: int = 0  # risky findings with a cited rule: each should get a verified redline
+    drafted: int = 0
+    verified: int = 0
+    errors: int = 0
+    rounds: list[int] = field(default_factory=list)
+    records: list[dict[str, Any]] = field(default_factory=list)
+
+    def add(self, contract: str, findings: list, *, keep_text: bool = True) -> None:
+        for f in findings:
+            if not f.risky or f.rule is None:
+                continue
+            self.flagged += 1
+            red = f.redline
+            if red is None:
+                continue
+            self.drafted += bool(red.proposed_text)
+            self.verified += red.verified
+            self.errors += bool(red.error)
+            if red.proposed_text:
+                self.rounds.append(red.rounds)
+            record = {
+                "contract": contract,
+                "ordinal": f.clause_ordinal,
+                "risk_level": f.risk_level,
+                "rule_id": red.rule_id,
+                "verified": red.verified,
+                "rounds": red.rounds,
+                "verifier_risk_level": red.verifier_risk_level,
+                "error": red.error,
+            }
+            if keep_text:
+                record |= {
+                    "original": red.original_text,
+                    "proposed": red.proposed_text,
+                    "issues": red.verifier_notes,
+                }
+            self.records.append(record)
+
+    def metrics(self) -> dict[str, Any]:
+        return {
+            "flagged": self.flagged,
+            "drafted": self.drafted,
+            "verified": self.verified,
+            "errors": self.errors,
+            "recheck_pass_rate": ratio(self.verified, self.flagged),
+            "avg_rounds": round(sum(self.rounds) / len(self.rounds), 2) if self.rounds else None,
+        }
+
+
 def build_report(
-    score: DevScore, meta: dict[str, Any], thresholds: dict[str, dict[str, float]]
+    score: DevScore,
+    meta: dict[str, Any],
+    thresholds: dict[str, dict[str, float]],
+    redlines: RedlineScore | None = None,
 ) -> dict[str, Any]:
     metrics = score.metrics()
     gates = {k: v for k, v in thresholds.get("m04_gate", {}).items() if k in GATE_KEYS}
     failed = [k for k, v in gates.items() if (metrics[k] or 0.0) < v]
     seconds = meta.get("seconds_per_contract") or []
+    contracts = meta.get("contracts") or 0
+    cost = (meta.get("usage") or {}).get("cost_usd")
     return {
         "eval": "dev",
         **{k: v for k, v in meta.items() if k != "seconds_per_contract"},
         "metrics": metrics,
+        "redline_metrics": redlines.metrics() if redlines else None,
+        "redline_target": thresholds.get("v1", {}).get("redline_recheck"),
+        "cost_per_contract_usd": round(cost / contracts, 5) if cost is not None and contracts else None,
         "seconds_per_contract": {
             "mean": round(sum(seconds) / len(seconds), 1) if seconds else None,
             "max": round(max(seconds), 1) if seconds else None,
@@ -145,6 +209,7 @@ def build_report(
             {"truth": t, "predicted": p, "count": n} for (t, p), n in sorted(score.confusion.items())
         ],
         "errors": score.errors,
+        "redlines": redlines.records if redlines else [],
         "gates": gates,
         "gates_failed": failed,
         "baseline": not gates,
@@ -156,22 +221,25 @@ def pct(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1%}"
 
 
-def render_markdown(report: dict[str, Any]) -> str:
+def render_summary(report: dict[str, Any], title: str) -> list[str]:
+    """Headline lines and metric tables shared by eval-dev and eval-test (no clause text)."""
     m, s = report["metrics"], report["seconds_per_contract"]
     usage = report.get("usage") or {}
     status = "baseline, no gate yet" if report["baseline"] else ("PASS" if report["passed"] else "FAIL")
     lines = [
-        f"# eval-dev ({report.get('set')}), {report.get('run_at')}: {status}",
+        f"# {title} ({report.get('set')}), {report.get('run_at')}: {status}",
         "",
         f"- Models: extraction `{report.get('extraction_model')}`, "
-        f"compliance `{report.get('compliance_model')}`",
+        f"compliance `{report.get('compliance_model')}`, redline `{report.get('redline_model')}`, "
+        f"verifier `{report.get('verifier_model')}`",
         f"- Prompts: {', '.join(f'`{v}`' for v in report.get('prompt_versions', []))}; retrieval "
         f"`{report.get('retrieval_mode')}` top {report.get('retrieval_top_k')} "
         f"on `{report.get('embed_model')}`",
         f"- Contracts: {report.get('contracts')}, clauses {m['clauses']}; seconds per contract mean "
         f"{s['mean']}, max {s['max']}",
         f"- Usage: {usage.get('calls')} calls, {usage.get('prompt_tokens')} in / "
-        f"{usage.get('completion_tokens')} out tokens, cost USD {usage.get('cost_usd')}",
+        f"{usage.get('completion_tokens')} out tokens, cost USD {usage.get('cost_usd')} "
+        f"(USD {report.get('cost_per_contract_usd')} per contract)",
         "",
         "| Metric | Value |",
         "| --- | --- |",
@@ -183,6 +251,14 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"| Correct rule cited (all rule-labelled clauses, info) | {pct(m['rule_cited_all_labelled'])} |",
         f"| Unassessed / unmatched / invalid citations | {m['unassessed']} / {m['unmatched']} / "
         f"{m['invalid_citations']} |",
+    ]
+    if r := report.get("redline_metrics"):
+        lines += [
+            f"| Redlines passing the re-check (target {pct(report.get('redline_target'))}) | "
+            f"{pct(r['recheck_pass_rate'])} ({r['verified']}/{r['flagged']}) |",
+            f"| Average redline rounds / redline errors | {r['avg_rounds']} / {r['errors']} |",
+        ]
+    lines += [
         "",
         "| Risk level | Recall (exact) | Precision (exact) | Labelled | Predicted |",
         "| --- | --- | --- | --- | --- |",
@@ -191,10 +267,26 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"| {level} | {pct(v['recall'])} | {pct(v['precision'])} | {v['labelled']} | {v['predicted']} |"
         for level, v in m["by_level"].items()
     ]
+    steps = usage.get("by_step") or {}
+    if steps:
+        lines += [
+            "",
+            "| Step | Calls | In tokens | Out tokens | Cost USD |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        lines += [
+            f"| {k} | {v['calls']} | {v['prompt_tokens']} | {v['completion_tokens']} | {v['cost_usd']} |"
+            for k, v in steps.items()
+        ]
     if report["gates"]:
         lines += ["", f"Gates (m04_gate): {report['gates']}; failed: {report['gates_failed'] or 'none'}"]
     if report.get("failed_contracts"):
         lines += ["", f"Failed contracts: {report['failed_contracts']}"]
+    return lines
+
+
+def render_markdown(report: dict[str, Any]) -> str:
+    lines = render_summary(report, "eval-dev")
     if report["errors"]:
         lines += ["", "Errors (label → predicted):", ""]
         lines += [
@@ -202,36 +294,43 @@ def render_markdown(report: dict[str, Any]) -> str:
             f"{e['predicted']} {e['rule_predicted'] or '-'}"
             for e in report["errors"]
         ]
+    if report["redlines"]:
+        lines += ["", "## Redlines", ""]
+        for r in report["redlines"]:
+            state = "verified" if r["verified"] else f"NOT verified ({r['error'] or r['issues'] or '-'})"
+            lines += [
+                f"### {r['contract']} clause {r['ordinal']} [{r['rule_id']}] {r['risk_level']}: {state}, "
+                f"{r['rounds']} round(s)",
+                "",
+                f"- Original: {r['original']}",
+                f"- Proposed: {r['proposed']}",
+                "",
+            ]
     return "\n".join(lines) + "\n"
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--set", default="dev")
-    args = parser.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    try:
-        set_name = check_set(args.set)
-    except HeldOutSetRefused as err:
-        print(f"REFUSED {err}")
-        return 2
+@dataclass
+class Evaluation:
+    score: DevScore
+    redlines: RedlineScore
+    meta: dict[str, Any]
 
-    from app.agents.compliance import ClauseInput, ComplianceAgent
+
+def evaluate(set_name: str, settings: Any, *, redlines: bool = True, keep_text: bool = True) -> Evaluation:
+    """Review every contract of a set against its labels. The caller decides which sets are allowed."""
+    from app.agents.compliance import ClauseInput
     from app.agents.extraction import ExtractionAgent
-    from app.graph import run_review
+    from app.graph import build_reviewer, run_review
     from app.llm import LLMClient
-    from app.prompts import compliance_v1
+    from app.prompts import compliance_v1, redline_v1, verifier_v1
     from app.rag import Retriever, SearchClient
-    from app.settings import Settings
 
-    settings = Settings()
     llm = LLMClient(settings)
     extractor = ExtractionAgent(llm)
     retriever = Retriever(llm, SearchClient(settings), settings.retrieval_mode, settings.retrieval_top_k)
-    compliance = ComplianceAgent(llm, retriever)
-    thresholds = yaml.safe_load(THRESHOLDS.read_text(encoding="utf-8"))
-    score, seconds, failed, extraction_model, prompts = DevScore(), [], [], None, {}
+    compliance, reviewer = build_reviewer(llm, retriever, redlines=redlines)
+    score, red_score = DevScore(), RedlineScore()
+    seconds, failed, extraction_model, prompts = [], [], None, {}
 
     for label_path in sorted((CONTRACTS / set_name).glob("contract-*.labels.json")):
         labels = json.loads(label_path.read_text(encoding="utf-8"))
@@ -246,7 +345,7 @@ def main(argv: list[str] | None = None) -> int:
             ]
             result = run_review(
                 clauses,
-                compliance.assess,
+                reviewer.review,
                 max_concurrency=settings.review_max_concurrency,
                 prepare=compliance.prepare,
             )
@@ -266,19 +365,27 @@ def main(argv: list[str] | None = None) -> int:
             for c, f in zip(clauses, result.findings, strict=True)
         ]
         score.add(name, labels, predicted)
+        red_score.add(name, result.findings, keep_text=keep_text)
+        verified = sum(1 for f in result.findings if f.redline and f.redline.verified)
+        made = sum(1 for f in result.findings if f.redline)
         print(
             f"{name}: {len(clauses)} clauses, {dict(Counter(f.risk_level for f in result.findings))}, "
-            f"{seconds[-1]:.1f} s"
+            f"redlines verified {verified}/{made}, {seconds[-1]:.1f} s",
+            flush=True,
         )
 
-    run_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    versions = [*prompts.values(), compliance_v1.PROMPT_VERSION]
+    if redlines:
+        versions += [redline_v1.PROMPT_VERSION, verifier_v1.PROMPT_VERSION]
     meta = {
         "set": set_name,
-        "run_at": run_at,
+        "run_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "extraction_model": extraction_model,
-        "compliance_model": settings.deployment("main"),
+        "compliance_model": settings.deployment(settings.compliance_role),
+        "redline_model": settings.deployment(settings.redline_role) if redlines else None,
+        "verifier_model": settings.deployment(settings.verifier_role) if redlines else None,
         "embed_model": settings.deployment("embed"),
-        "prompt_versions": [*prompts.values(), compliance_v1.PROMPT_VERSION],
+        "prompt_versions": versions,
         "retrieval_mode": settings.retrieval_mode,
         "retrieval_top_k": settings.retrieval_top_k,
         "contracts": len(seconds),
@@ -286,11 +393,38 @@ def main(argv: list[str] | None = None) -> int:
         "seconds_per_contract": seconds,
         "usage": llm.ledger.summary(),
     }
-    report = build_report(score, meta, thresholds)
-    RUNS.mkdir(parents=True, exist_ok=True)
-    stem = RUNS / f"dev-{set_name}-{run_at.replace(':', '').replace('-', '')}"
+    return Evaluation(score, red_score if redlines else None, meta)  # type: ignore[arg-type]
+
+
+def write_report(report: dict[str, Any], stem: Path, markdown: str) -> None:
+    stem.parent.mkdir(parents=True, exist_ok=True)
     stem.with_suffix(".json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    stem.with_suffix(".md").write_text(render_markdown(report), encoding="utf-8")
+    stem.with_suffix(".md").write_text(markdown, encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--set", default="dev")
+    parser.add_argument("--skip-redlines", action="store_true", help="compliance only (fast tuning runs)")
+    parser.add_argument("--tag", default="", help="label added to the report file name")
+    args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        set_name = check_set(args.set)
+    except HeldOutSetRefused as err:
+        print(f"REFUSED {err}")
+        return 2
+
+    from app.settings import Settings
+
+    settings = Settings()
+    thresholds = yaml.safe_load(THRESHOLDS.read_text(encoding="utf-8"))
+    ev = evaluate(set_name, settings, redlines=not args.skip_redlines)
+    report = build_report(ev.score, ev.meta, thresholds, ev.redlines)
+    report["skip_redlines"] = args.skip_redlines
+    stem = RUNS / f"dev-{set_name}-{report['run_at'].replace(':', '').replace('-', '')}{args.tag}"
+    write_report(report, stem, render_markdown(report))
     print(render_markdown(report))
     print(f"report: {stem.relative_to(ROOT).as_posix()}.{{json,md}}")
     return 0 if report["passed"] else 1

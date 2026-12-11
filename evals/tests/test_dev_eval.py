@@ -82,3 +82,77 @@ def test_test_set_is_refused() -> None:
     with pytest.raises(HeldOutSetRefused):
         check_set("test")
     assert main(["--set", "test"]) == 2
+
+
+def _finding(ordinal: int, risk: str, verified: bool | None, rounds: int = 1, error: str | None = None):
+    from types import SimpleNamespace
+
+    red = None
+    if verified is not None:
+        red = SimpleNamespace(
+            rule_id="LOL-01",
+            original_text="cap one month",
+            proposed_text=None if error else "cap twelve months",
+            verified=verified,
+            rounds=rounds,
+            verifier_risk_level="low" if verified else "high",
+            verifier_notes=None if verified else "still short",
+            error=error,
+        )
+    return SimpleNamespace(
+        clause_ordinal=ordinal,
+        risk_level=risk,
+        risky=risk in ("medium", "high", "critical"),
+        rule=object() if risk != "low" else None,
+        redline=red,
+    )
+
+
+def test_redline_pass_rate_average_rounds_and_errors() -> None:
+    from evals.dev import RedlineScore
+
+    rs = RedlineScore()
+    rs.add(
+        "contract-01",
+        [
+            _finding(1, "low", None),
+            _finding(2, "high", True, 1),
+            _finding(3, "critical", True, 2),
+            _finding(4, "medium", False, 2),
+            _finding(5, "high", False, 0, error="InvalidOutputError: bad"),
+        ],
+    )
+    m = rs.metrics()
+    assert (m["flagged"], m["drafted"], m["verified"], m["errors"]) == (4, 3, 2, 1)
+    assert m["recheck_pass_rate"] == 0.5 and m["avg_rounds"] == round(5 / 3, 2)
+    assert rs.records[0]["original"] == "cap one month"
+
+    no_text = RedlineScore()
+    no_text.add("contract-01", [_finding(2, "high", True)], keep_text=False)
+    assert "original" not in no_text.records[0] and "proposed" not in no_text.records[0]
+
+
+def test_report_shows_redline_metrics_cost_per_contract_and_redlines() -> None:
+    from evals.dev import RedlineScore
+
+    score = DevScore()
+    score.add("contract-01", LABELS, predicted())
+    rs = RedlineScore()
+    rs.add("contract-01", [_finding(2, "high", True)])
+    meta = {
+        "set": "dev",
+        "run_at": "t",
+        "contracts": 2,
+        "seconds_per_contract": [10.0, 20.0],
+        "usage": {
+            "cost_usd": 0.2,
+            "by_step": {
+                "redline_v1": {"calls": 1, "prompt_tokens": 5, "completion_tokens": 3, "cost_usd": 0.1}
+            },
+        },
+    }
+    report = build_report(score, meta, {"v1": {"redline_recheck": 0.9}}, rs)
+    assert report["cost_per_contract_usd"] == 0.1 and report["redline_target"] == 0.9
+    md = render_markdown(report)
+    assert "Redlines passing the re-check (target 90.0%) | 100.0% (1/1)" in md
+    assert "| redline_v1 | 1 | 5 | 3 | 0.1 |" in md and "Proposed: cap twelve months" in md
