@@ -7,7 +7,7 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { ApprovalsPage } from './pages/approvals.page';
 import { InboxPage } from './inbox/inbox.page';
-import { ReviewPage } from './pages/review.page';
+import { ReviewPage } from './review/review.page';
 
 describe('App shell', () => {
   beforeEach(() => {
@@ -58,7 +58,7 @@ describe('routes', () => {
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/review/contract-01', ReviewPage);
     expect(page.id()).toBe('contract-01');
-    expect(harness.routeNativeElement?.textContent).toContain('Review contract-01');
+    expect(harness.routeNativeElement?.textContent).toContain('(review contract-01)');
   });
 
   it('opens the approval queue and sends unknown paths to the inbox', async () => {
