@@ -60,6 +60,15 @@ class Settings(BaseSettings):
     # Full SQLAlchemy URL; when blank it is built from the POSTGRES_* values above.
     database_url_override: OptionalStr = Field(default=None, validation_alias="DATABASE_URL")
 
+    # Azure AI Document Intelligence (layout model). Free F0 tier: first 2 pages of a PDF only,
+    # 500 page units a month, 4 MB per file; DOCX counts 1 page unit per 3,000 characters.
+    docintel_endpoint: str = ""
+    docintel_key: SecretStr = SecretStr("")
+    docintel_api_version: str = "2024-11-30"
+    # Files with more pages are refused instead of being silently truncated by F0.
+    docintel_max_pages: int = 2
+    docintel_timeout_seconds: float = 120.0
+
     # Uploaded contract files (a Compose volume locally; Blob Storage from M09).
     storage_dir: str = "storage"
     # 4 MB is the Document Intelligence F0 per-file limit.

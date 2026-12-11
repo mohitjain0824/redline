@@ -55,8 +55,34 @@ def test_database_url_override(monkeypatch: pytest.MonkeyPatch) -> None:
     assert s.database_url == "sqlite:///x.db"
 
 
+def test_docintel_defaults_fit_free_tier(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = make(monkeypatch)
+    assert s.docintel_endpoint == ""
+    assert s.docintel_api_version == "2024-11-30"
+    assert s.docintel_max_pages == 2
+    assert s.max_upload_bytes == 4 * 1024 * 1024
+
+
+def test_docintel_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    s = make(
+        monkeypatch,
+        DOCINTEL_ENDPOINT="https://di.cognitiveservices.azure.com/",
+        DOCINTEL_KEY="di-secret",
+        DOCINTEL_MAX_PAGES="4",
+    )
+    assert s.docintel_endpoint == "https://di.cognitiveservices.azure.com/"
+    assert s.docintel_key.get_secret_value() == "di-secret"
+    assert s.docintel_max_pages == 4
+
+
 def test_secrets_not_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
-    s = make(monkeypatch, FOUNDRY_API_KEY="super-secret-value", POSTGRES_PASSWORD="pg-secret")
+    s = make(
+        monkeypatch,
+        FOUNDRY_API_KEY="super-secret-value",
+        POSTGRES_PASSWORD="pg-secret",
+        DOCINTEL_KEY="di-secret",
+    )
     assert "super-secret-value" not in repr(s)
     assert "pg-secret" not in repr(s)
+    assert "di-secret" not in repr(s)
     assert s.foundry_api_key.get_secret_value() == "super-secret-value"
