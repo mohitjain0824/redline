@@ -9,3 +9,5 @@ export type { UploadContract$Params as UploadContract$Params } from './fn/contra
 export { uploadContract as uploadContract } from './fn/contracts/upload-contract';
 export type { GetContract$Params as GetContract$Params } from './fn/contracts/get-contract';
 export { getContract as getContract } from './fn/contracts/get-contract';
+export type { GetReview$Params as GetReview$Params } from './fn/reviews/get-review';
+export { getReview as getReview } from './fn/reviews/get-review';

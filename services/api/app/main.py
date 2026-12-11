@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.api.contracts import router as contracts_router
+from app.api.reviews import router as reviews_router
 from app.db.session import make_engine, make_session_factory
 from app.processing import ProcessorFactory, default_processor
 from app.settings import Settings, get_settings
@@ -42,6 +43,7 @@ def create_app(
         return Health(status="ok")
 
     app.include_router(contracts_router)
+    app.include_router(reviews_router)
     return app
 
 
