@@ -81,6 +81,12 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 3
     # Clauses assessed in parallel by the review graph's fan-out.
     review_max_concurrency: int = 4
+    # Which chat model runs each step (main or cheap); M04 compares them for compliance (ADR-003).
+    compliance_role: Literal["main", "cheap"] = "main"
+    redline_role: Literal["main", "cheap"] = "main"
+    verifier_role: Literal["main", "cheap"] = "main"
+    # Redline -> verify rounds per clause (spec: at most 2).
+    redline_max_rounds: int = 2
 
     # Uploaded contract files (a Compose volume locally; Blob Storage from M09).
     storage_dir: str = "storage"
