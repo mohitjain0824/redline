@@ -1,13 +1,13 @@
 # Progress
 
-**Status:** M03 done on branch `m03` (not pushed, no PR yet). All acceptance commands pass.
+**Status:** M03 done (merged, PR #3). M04 in progress on branch `m04`.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
 | Day 0 setup | Fri 11 Dec | Done | `make smoke`: 3 of 3 OK from `.env`. Main `mistral-large-3` (strict JSON schema, 21 completion tokens); cheap `gpt-oss-120b` (strict JSON schema, effort low, 78 completion tokens); embed Cohere 2048 dims | None |
 | M01 Foundation and corpus | Sat 12 Dec | Done (merged, CI green) | `make check`: 49 pytest + 7 Vitest green, backend coverage 94%; smoke 3 of 3 OK via the wrapper; `make contracts`: 10/20/5/15, 486 clauses, 115 risky, byte-identical rebuild; `make up`: `/docs` and `:4200` load | Supporting policies shorter than spec (4 and 3 pages vs ~10 and ~8) |
 | M02 Ingestion and extraction | Sun 13 Dec | Done (merged, PR #2) | `make ingest`: 50 of 50, 82 pages, 123 of 500 F0 page units, 7.0 s/page mean (22.9 max), 6 hidden-text flags. `make eval-extract` (dev): classification 100% (162/162), key fields 97.1%, 20 calls, USD 0.0099. `make check`: 119 pytest + 18 Vitest, backend coverage 96% | `liability_cap` 80% (wording, not value); dev may be easier than test (same clause library) |
-| M03 Retrieval and compliance | Mon 14 Dec | Done (branch `m03`, not pushed) | `make index`: 60 rules, 2048 dims. `make eval-retrieval`: golden hit@3 98.3% in all 3 configs; dev hit@3 92.9% with `hybrid_filter` (82.8% without the filter). `make eval-dev` baseline: high+critical recall 97.4%, risky precision 100%, rule cited 88.1%, 25.6 s per contract, USD 0.056 for 10. `make check`: 163 pytest + 22 Vitest, backend coverage 95% | AI Search in East US (no East US 2 capacity); main and embed deployments at 20 requests a minute; medium recall 76% |
+| M03 Retrieval and compliance | Mon 14 Dec | Done (merged, PR #3) | `make index`: 60 rules, 2048 dims. `make eval-retrieval`: golden hit@3 98.3% in all 3 configs; dev hit@3 92.9% with `hybrid_filter` (82.8% without the filter). `make eval-dev` baseline: high+critical recall 97.4%, risky precision 100%, rule cited 88.1%, 25.6 s per contract, USD 0.056 for 10. `make check`: 163 pytest + 22 Vitest, backend coverage 95% | AI Search in East US (no East US 2 capacity); main and embed deployments at 20 requests a minute; medium recall 76% |
 | M04 Redlines and quality gate | Tue 15 Dec | Not started | | |
 | M05 Workflow (parts 1 and 2) | Wed 16 to Thu 17 Dec | Not started | | |
 | M06 Workbench end to end | Fri 18 Dec | Not started | | |
