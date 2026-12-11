@@ -74,8 +74,18 @@ def test_usage_comes_from_the_ledger_slice_of_this_review() -> None:
         ledger.add(CallStats(role="main", model="m", prompt_tokens=10, completion_tokens=2, cost_usd=0.01))
         return finding(c)
 
-    result = run_review(CLAUSES[:3], assess, ledger=ledger)
-    assert result.usage == {"calls": 3, "prompt_tokens": 30, "completion_tokens": 6, "cost_usd": 0.03}
+    def prepare(clauses: list[ClauseInput]) -> None:  # the batched query embedding counts too
+        ledger.add(CallStats(role="embed", model="e", prompt_tokens=4, cost_usd=0.001))
+
+    result = run_review(CLAUSES[:3], assess, ledger=ledger, prepare=prepare)
+    usage = result.usage
+    assert {k: usage[k] for k in ("calls", "prompt_tokens", "completion_tokens", "cost_usd")} == {
+        "calls": 4,
+        "prompt_tokens": 34,
+        "completion_tokens": 6,
+        "cost_usd": 0.031,
+    }
+    assert usage["by_step"]["embed"]["calls"] == 1 and usage["by_step"]["main"]["calls"] == 3
 
 
 def test_save_review_writes_review_and_findings() -> None:
@@ -93,6 +103,7 @@ def test_save_review_writes_review_and_findings() -> None:
 
     assert review.status is ReviewStatus.done and review.finished_at is not None
     assert (review.clause_count, review.finding_count) == (2, 1)
+    assert review.usage == {}
     assert [f.risk_level for f in review.findings] == ["critical", "low"]
     assert (
         review.findings[0].model == "mistral-large-3" and review.findings[0].prompt_version == "compliance_v1"

@@ -244,8 +244,12 @@ def main(argv: list[str] | None = None) -> int:
                 ClauseInput(c.segment.ordinal, c.segment.text, c.segment.heading, c.clause_type)
                 for c in extraction.clauses
             ]
-            compliance.prepare(clauses)
-            result = run_review(clauses, compliance.assess, max_concurrency=settings.review_max_concurrency)
+            result = run_review(
+                clauses,
+                compliance.assess,
+                max_concurrency=settings.review_max_concurrency,
+                prepare=compliance.prepare,
+            )
         except Exception as err:  # noqa: BLE001 (report the contract and keep scoring the rest)
             failed.append(f"{name}: {type(err).__name__}: {err}")
             print(f"{name}: FAILED {type(err).__name__}: {err}")

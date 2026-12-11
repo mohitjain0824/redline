@@ -111,10 +111,10 @@ def review_file(
         for c in extraction.clauses
     ]
     agent = ComplianceAgent(llm, retriever)
-    agent.prepare(clauses)
     result = run_review(
         clauses,
         agent.assess,
+        prepare=agent.prepare,
         max_concurrency=settings.review_max_concurrency,
         ledger=llm.ledger,
         retrieval_mode=settings.retrieval_mode,
@@ -169,6 +169,10 @@ def print_review(run: ReviewRun, llm: LLMClient, out: TextIO = sys.stdout) -> No
         f"Usage: {usage['calls']} calls, {usage['prompt_tokens']} in / {usage['completion_tokens']} out "
         f"tokens, cost USD {usage['cost_usd']}; review {r.latency_ms / 1000:.1f} s, total {run.seconds:.1f} s"
     )
+    steps = "; ".join(
+        f"{step} {s['calls']} calls USD {s['cost_usd']}" for step, s in usage["by_step"].items()
+    )
+    line(f"By step: {steps}")
 
 
 def main(argv: list[str] | None = None) -> int:

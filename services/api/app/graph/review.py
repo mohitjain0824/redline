@@ -95,11 +95,18 @@ def run_review(
     max_concurrency: int = 4,
     ledger: UsageLedger | None = None,
     retrieval_mode: str | None = None,
+    prepare: Callable[[list[ClauseInput]], None] | None = None,
 ) -> ReviewResult:
-    """Run the map-reduce graph. `ledger` (the LLM client's) supplies tokens and cost for this review."""
+    """Run the map-reduce graph. `ledger` (the LLM client's) supplies tokens and cost for this review.
+
+    `prepare` (the compliance agent's batched query embedding) runs inside the review, so its cost and
+    time count towards it.
+    """
     first_call = len(ledger.calls) if ledger else 0
     started_at = datetime.now(UTC)
     started = time.perf_counter()
+    if prepare is not None:
+        prepare(clauses)
     state = build_review_graph(assess).invoke(
         {"clauses": clauses, "findings": []}, config={"max_concurrency": max_concurrency}
     )
@@ -127,6 +134,7 @@ def save_review(contract: Contract, result: ReviewResult) -> Review:
         completion_tokens=usage["completion_tokens"],
         cost_usd=usage["cost_usd"],
         latency_ms=result.latency_ms,
+        usage=usage["by_step"],
         started_at=result.started_at,
         finished_at=datetime.now(UTC),
     )
