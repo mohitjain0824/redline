@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -11,14 +13,16 @@ describe('App shell', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes, withComponentInputBinding())],
+      providers: [provideRouter(routes, withComponentInputBinding()), provideHttpClient(), provideHttpClientTesting()],
     });
   });
 
   it('renders the product name, the bank and the main navigation', async () => {
     const fixture = TestBed.createComponent(App);
+    TestBed.inject(HttpTestingController).expectOne('/health').flush({ status: 'ok' });
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[role=status]')?.textContent).toBe('API ok');
     expect(el.querySelector('h1')?.textContent).toBe('Redline');
     expect(el.querySelector('.org')?.textContent).toBe('Meridian Bank');
     const links = Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
