@@ -127,10 +127,17 @@ class FakeRetriever:
         self.k = k
         self.chunks = load_chunks()
         self.calls: list[tuple[str, str | None]] = []
+        self.embedded: list[list[str]] = []
+        self.vectors_seen: list[list[float] | None] = []
 
-    def retrieve(self, text: str, clause_type: str | None):  # type: ignore[no-untyped-def]
+    def embed_queries(self, texts: list[str]) -> list[list[float]]:
+        self.embedded.append(list(texts))
+        return [[float(i)] for i, _ in enumerate(texts)]
+
+    def retrieve(self, text: str, clause_type: str | None, *, vector: list[float] | None = None):  # type: ignore[no-untyped-def]
         from app.rag import RetrievedRule
 
         self.calls.append((text, clause_type))
+        self.vectors_seen.append(vector)
         hits = [c for c in self.chunks if c.clause_type == clause_type][: self.k]
         return [RetrievedRule.from_hit({**c.search_document(), "@search.score": 1.0}) for c in hits]

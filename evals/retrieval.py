@@ -192,6 +192,9 @@ class LiveSearcher:
 def main() -> int:
     from app.settings import Settings
 
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
     settings = Settings()
     thresholds = yaml.safe_load(THRESHOLDS.read_text(encoding="utf-8"))
     version, golden_cases = load_golden()

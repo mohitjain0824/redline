@@ -111,6 +111,7 @@ def review_file(
         for c in extraction.clauses
     ]
     agent = ComplianceAgent(llm, retriever)
+    agent.prepare(clauses)
     result = run_review(
         clauses,
         agent.assess,
@@ -177,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
     review.add_argument("--file", required=True, type=Path)
     review.add_argument("--save", action="store_true", help="Store the review in Postgres (needs make up)")
     args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     if not args.file.exists():
         print(f"FAIL {args.file}: no such file")

@@ -17,7 +17,9 @@ NO_RULE_TYPES = {None, "", "other"}
 
 
 class RetrieverLike(Protocol):
-    def retrieve(self, text: str, clause_type: str | None): ...  # returns list[RetrievedRule]
+    def embed_queries(self, texts: list[str]) -> list[list[float]]: ...
+
+    def retrieve(self, text: str, clause_type: str | None, *, vector: list[float] | None = None): ...
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,18 @@ class ComplianceAgent:
     def __init__(self, llm: LLMClient, retriever: RetrieverLike) -> None:
         self.llm = llm
         self.retriever = retriever
+        self._vectors: dict[str, list[float]] = {}
+
+    def prepare(self, clauses: list[ClauseInput]) -> None:
+        """Embed every clause that needs rules in one batched call, before the fan-out.
+
+        One call per contract instead of one per clause keeps us under the embedding deployment's
+        requests-per-minute limit; assess() falls back to embedding on its own for unprepared clauses.
+        """
+        needed = [c.text for c in clauses if c.clause_type not in NO_RULE_TYPES]
+        texts = list(dict.fromkeys(text for text in needed if text not in self._vectors))
+        if texts:
+            self._vectors.update(zip(texts, self.retriever.embed_queries(texts), strict=True))
 
     def assess(self, clause: ClauseInput) -> Finding:
         if clause.clause_type in NO_RULE_TYPES:
@@ -83,7 +97,9 @@ class ComplianceAgent:
                 clause_id=clause.clause_id,
             )
 
-        rules = self.retriever.retrieve(clause.text, clause.clause_type)
+        rules = self.retriever.retrieve(
+            clause.text, clause.clause_type, vector=self._vectors.get(clause.text)
+        )
         ids = [r.rule_id for r in rules]
         if not rules:
             return unassessed(clause, "no playbook rules retrieved")

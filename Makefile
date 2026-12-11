@@ -50,7 +50,7 @@ eval-retrieval:
 	uv run --project services/api --env-file .env evals/retrieval.py
 
 eval-dev:
-	@uv run scripts/not_built.py eval-dev M03
+	uv run --project services/api --env-file .env evals/dev.py --set dev
 
 eval-test:
 	@uv run scripts/not_built.py eval-test M04

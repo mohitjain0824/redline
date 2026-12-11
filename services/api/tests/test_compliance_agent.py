@@ -77,3 +77,14 @@ def test_no_rules_retrieved_is_unassessed(settings: Settings) -> None:
     finding = ComplianceAgent(scripted_llm(settings, ScriptedChat()), FakeRetriever()).assess(clause)
     assert finding.risk_level == UNASSESSED and not finding.assessed and not finding.citation_valid
     assert finding.error == "no playbook rules retrieved"
+
+
+def test_prepare_embeds_typed_clauses_once_in_one_batch(settings: Settings) -> None:
+    retriever = FakeRetriever()
+    agent = ComplianceAgent(scripted_llm(settings, ScriptedChat(chat_response(finding_json()))), retriever)
+    other = ClauseInput(ordinal=1, text="Notices in writing.", clause_type="other")
+    agent.prepare([other, CAP, CAP])
+    agent.prepare([CAP])  # already embedded: no second call
+    agent.assess(CAP)
+    assert retriever.embedded == [[CAP.text]]
+    assert retriever.vectors_seen == [[0.0]]
