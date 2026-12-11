@@ -57,3 +57,43 @@ def test_key_fields_round_trip_json() -> None:
     s.commit()
     s.expire_all()
     assert s.get(Contract, c.id).key_fields["parties"] == ["Meridian Bank", "Vendor Ltd"]
+
+
+def test_review_with_findings_round_trip_and_cascade() -> None:
+    from app.db import Finding, Review, ReviewStatus
+
+    s = _session()
+    c = _contract()
+    c.clauses = [Clause(ordinal=1, text="cap", clause_type="limitation_of_liability")]
+    s.add(c)
+    s.commit()
+    review = Review(contract=c, retrieval_mode="hybrid_filter", model="m", prompt_version="compliance_v1")
+    review.findings = [
+        Finding(
+            clause_id=c.clauses[0].id,
+            clause_ordinal=1,
+            clause_type="limitation_of_liability",
+            risk_level="high",
+            rule_id="LOL-01",
+            rationale="Cap of one month's fees is below six months.",
+            retrieved_rule_ids=["LOL-01", "LOL-03", "LOL-02"],
+            model="m",
+            prompt_version="compliance_v1",
+        )
+    ]
+    s.add(review)
+    s.commit()
+    s.expire_all()
+
+    loaded = s.get(Contract, c.id).reviews[0]
+    assert loaded.status is ReviewStatus.running
+    assert loaded.clause_count == 0 and loaded.prompt_tokens == 0
+    f = loaded.findings[0]
+    assert (f.rule_id, f.risk_level, f.citation_valid) == ("LOL-01", "high", True)
+    assert f.retrieved_rule_ids == ["LOL-01", "LOL-03", "LOL-02"]
+    assert f.model == "m" and f.prompt_version == "compliance_v1"
+
+    s.delete(s.get(Contract, c.id))
+    s.commit()
+    assert s.scalars(select(Review)).all() == []
+    assert s.scalars(select(Finding)).all() == []
