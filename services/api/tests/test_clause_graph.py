@@ -53,7 +53,9 @@ def test_redline_passes_the_recheck_in_one_round(settings: Settings) -> None:
     # the redline is drafted from the cited rule's approved fallback language, at temperature 0
     user = script.bodies[1]["messages"][1]["content"]
     assert "Approved fallback language: Subject to clauses" in user
-    assert script.bodies[1]["temperature"] == 0 and "<clause>\n11. Liability" in user
+    assert script.bodies[1]["temperature"] == 0
+    assert "Clause heading (not part of the body): 11. Liability" in user
+    assert f"<clause>\n{CAP.text}\n</clause>" in user
 
 
 def test_failed_recheck_feeds_issues_into_a_second_round(settings: Settings) -> None:
@@ -123,3 +125,8 @@ def test_roles_come_from_settings(settings: Settings) -> None:
     _, script, _ = run(cheap, assessment(), draft(), verdict("low"))
     models = [b["model"] for b in script.bodies]
     assert models == ["main-deployment", "cheap-deployment", "cheap-deployment"]
+
+
+def test_a_repeated_heading_is_stripped_from_the_proposed_text(settings: Settings) -> None:
+    finding, _, _ = run(settings, assessment(), draft(f"11. Liability {FALLBACK}"), verdict("low"))
+    assert finding.redline.proposed_text == FALLBACK

@@ -31,6 +31,7 @@ class RedlineAgent:
             prompt_version=PROMPT_VERSION,
             temperature=0.0,
         )
-        return RedlineDraft(
-            proposed_text=draft.proposed_text.strip(), change_summary=draft.change_summary.strip()
-        ), stats
+        proposed = draft.proposed_text.strip()
+        if heading and proposed.startswith(heading.strip()):  # the model sometimes repeats the heading
+            proposed = proposed[len(heading.strip()) :].strip()
+        return RedlineDraft(proposed_text=proposed, change_summary=draft.change_summary.strip()), stats
