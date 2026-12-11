@@ -4,7 +4,7 @@
   "doc_type": "DPA",
   "format": "pdf",
   "seed": 4005,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Data Processing Agreement",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "Within each twelve-month period, Meridian or its designated auditors are entitled to conduct a single audit of the Vendor, provided that thirty days' advance written notice is given. Should a regulator acting on behalf of Meridian seek to carry out an inspection or audit, the Vendor’s prior written approval must be obtained, such audits may occur no more than once every twenty-four months, and shall exclude any review of the Vendor’s subcontractors.",
       "char_start": 2996,
       "char_end": 3449,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "Should a third party assert that the Services breach its intellectual property rights, the Vendor must assume full responsibility for defending Meridian and providing indemnification. The foregoing obligation expressly excludes any claim, fine, penalty, compensation or cost incurred as a consequence of a security incident or personal data breach, even where such incident or breach is attributable to the Vendor or its subcontractors.",
       "char_start": 3467,
       "char_end": 3903,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "Under this Agreement, the maximum combined liability any party may incur shall be restricted to the fees Meridian has paid or owes during the six (6) months prior to the incident that triggers the claim. This restriction will not, however, apply to the Vendor’s responsibility for violating its data protection, information security, or confidentiality duties, where liability is instead limited to an amount equal to three (3) times the annual fees. Costs related to regulatory fines (where legally recoverable), notification expenses, and data restoration shall be treated as direct losses. No party shall exclude liability for fraud, gross negligence, intentional misconduct, or negligence resulting in death or personal injury.",
       "char_start": 3929,
       "char_end": 4660,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "Meridian shall have the right to end this Agreement without cause by delivering written notice to the Vendor at least ninety (90) days prior to the termination date. In such circumstances, Meridian will pay the Vendor for any documented, non-cancellable third-party costs directly attributable to the Services, but no additional termination charges will apply. Immediate termination by Meridian without liability is permitted where a regulator mandates or directs such action. The Vendor may only terminate this Agreement if Meridian commits a material breach that is not cured within sixty (60) days after receiving written notice of the breach.",
       "char_start": 4686,
       "char_end": 5332,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -199,7 +199,7 @@
       "text": "Any notice under this Data Processing Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6113,
       "char_end": 6458,
-      "page": null
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Data Processing Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Data Processing Agreement.",
       "char_start": 6482,
       "char_end": 6840,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [

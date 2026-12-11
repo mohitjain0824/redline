@@ -3,3 +3,9 @@
 
 export type { GetHealth$Params as GetHealth$Params } from './fn/health/get-health';
 export { getHealth as getHealth } from './fn/health/get-health';
+export type { ListContracts$Params as ListContracts$Params } from './fn/contracts/list-contracts';
+export { listContracts as listContracts } from './fn/contracts/list-contracts';
+export type { UploadContract$Params as UploadContract$Params } from './fn/contracts/upload-contract';
+export { uploadContract as uploadContract } from './fn/contracts/upload-contract';
+export type { GetContract$Params as GetContract$Params } from './fn/contracts/get-contract';
+export { getContract as getContract } from './fn/contracts/get-contract';

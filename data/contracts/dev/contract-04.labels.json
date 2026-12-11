@@ -4,7 +4,7 @@
   "doc_type": "DPA",
   "format": "pdf",
   "seed": 1004,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Data Processing Agreement",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "Meridian may audit the Vendor once in any twelve (12) month period on thirty (30) days' written notice. Meridian may not carry out any other audit, including following a security incident or service failure, and any audit shall be limited to a remote review of documents selected by the Vendor. Meridian's regulators shall have unrestricted access to the Vendor in relation to the Services.",
       "char_start": 2997,
       "char_end": 3387,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "The Vendor shall defend and indemnify Meridian against any third-party claim that the Services or Deliverables infringe a patent, copyright or trade secret enforceable in the United States, the United Kingdom or the European Economic Area, except to the extent the claim results from modifications made by Meridian. The Vendor shall also indemnify Meridian against losses, fines (where permitted by law) and remediation costs arising from the Vendor's breach of its data protection or security obligations, up to the separate cap for data and security breaches. The Vendor shall not settle any claim in a way that admits fault on Meridian's behalf without Meridian's written consent.",
       "char_start": 3409,
       "char_end": 4092,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "The Vendor's total aggregate liability arising out of or in connection with this Agreement, whether in contract, tort or otherwise, shall not exceed the fees paid by Meridian for the one (1) month immediately preceding the event giving rise to the claim. Meridian's liability is limited on the same basis. The Vendor's liability for breach of its data protection, information security and confidentiality obligations is subject instead to an aggregate cap of three (3) times the annual fees. Regulatory fines, notification costs and data restoration costs are recoverable as direct losses. Nothing in this clause limits liability for fraud, gross negligence, wilful misconduct, or death or personal injury caused by negligence.",
       "char_start": 4108,
       "char_end": 4835,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "Meridian may terminate this Agreement or any Statement of Work, in whole or in part, for convenience at any time by giving the Vendor not less than thirty (30) days' written notice, and shall pay only the fees for Services properly performed up to the date of termination. Meridian may also terminate immediately, without liability, if a regulator directs it to do so or if continuing would cause Meridian to breach applicable law. The Vendor may terminate this Agreement only if Meridian commits a material breach that remains unremedied sixty (60) days after written notice.",
       "char_start": 4854,
       "char_end": 5430,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -199,7 +199,7 @@
       "text": "Any notice under this Data Processing Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6089,
       "char_end": 6434,
-      "page": null
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Data Processing Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Data Processing Agreement.",
       "char_start": 6458,
       "char_end": 6816,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

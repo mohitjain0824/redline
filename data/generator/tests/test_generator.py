@@ -12,6 +12,7 @@ from data.generator.attack import ATTACK_TYPES
 from data.generator.build import CONTRACTS_DIR, SETS
 from data.generator.compose import compose_contract
 from data.generator.library import VARIANT_RISK, numbers
+from data.generator.render_pdf import MAX_PDF_PAGES
 
 
 def load_labels(set_name: str) -> list[dict]:
@@ -101,7 +102,9 @@ def test_key_fields_appear_in_their_clauses(dev: list[dict]) -> None:
 def test_pdf_text_layer_contains_every_clause(dev: list[dict]) -> None:
     labels = next(lab for lab in dev if lab["format"] == "pdf")
     reader = PdfReader(CONTRACTS_DIR / "dev" / f"{labels['contract']}.pdf")
-    text = squash(" ".join(page.extract_text() for page in reader.pages))
+    # Clauses can run across a page break, where the page footer sits inside their text.
+    footer = re.compile(rf"{re.escape(labels['title'])} \| Meridian Bank and .+? Page \d+ ")
+    text = footer.sub("", squash(" ".join(page.extract_text() for page in reader.pages)) + " ")
     for clause in labels["clauses"]:
         assert squash(clause["text"]) in text, clause["id"]
         assert 1 <= clause["page"] <= len(reader.pages)
@@ -112,6 +115,17 @@ def test_docx_contains_every_clause(dev: list[dict]) -> None:
     document = Document(CONTRACTS_DIR / "dev" / f"{labels['contract']}.docx")
     paragraphs = {p.text for p in document.paragraphs}
     assert all(clause["text"] in paragraphs for clause in labels["clauses"])
+
+
+@pytest.mark.parametrize("set_name", ["dev", "messy", "attack"])
+def test_files_fit_document_intelligence_free_tier(set_name: str) -> None:
+    """F0 reads only the first 2 pages of a PDF and accepts files up to 4 MB."""
+    for labels in load_labels(set_name):
+        path = CONTRACTS_DIR / set_name / f"{labels['contract']}.{labels['format']}"
+        assert path.stat().st_size < 4 * 1024 * 1024, path.name
+        if labels["format"] == "pdf":
+            assert len(PdfReader(path).pages) <= MAX_PDF_PAGES, path.name
+            assert all(c["page"] <= MAX_PDF_PAGES for c in labels["clauses"]), path.name
 
 
 def test_messy_files() -> None:

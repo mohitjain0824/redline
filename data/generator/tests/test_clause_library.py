@@ -2,8 +2,8 @@ from collections import Counter
 from types import SimpleNamespace
 
 import pytest
-from app.prompts.paraphrase_v1 import Paraphrases
 
+from app.prompts.paraphrase_v1 import Paraphrases
 from data.generator.library import (
     PARAPHRASES_JSON,
     PARAPHRASES_PER_CLAUSE,

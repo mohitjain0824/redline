@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 2017,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "It is the Vendor’s responsibility to ensure the Services achieve an Availability of no less than ninety-nine point five percent (99.5%) during each calendar month, save for any pre-approved scheduled maintenance, and to furnish Meridian with a monthly Availability statement. Any shortfall in meeting a Service Level entitles Meridian to a Service Credit amounting to ten percent (10%) of the monthly fees, though such credits are capped at twenty-five percent (25%) per month. The provision of Service Credits does not affect Meridian’s ability to seek additional remedies, and Meridian may terminate the agreement if any Service Level is failed in three (3) months within any six (6) month rolling window. Adjustments to the Service Levels require written consent from both Meridian and the Vendor.",
       "char_start": 2330,
       "char_end": 3130,
-      "page": null
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "Each party shall keep the other's Confidential Information confidential during the term and for five (5) years thereafter, and shall use it only to perform this Agreement. Before disclosing any of the Vendor's Confidential Information or the terms of this Agreement to any regulator or supervisory authority, Meridian shall give the Vendor at least ten (10) business days' prior written notice and obtain the Vendor's written consent to the disclosure.",
       "char_start": 3161,
       "char_end": 3613,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "Upon creation, every Intellectual Property Right in the Deliverables automatically becomes the property of Meridian, and the Vendor hereby transfers all such rights to Meridian by way of assignment. Meridian is also granted an irrevocable, perpetual, and royalty-free licence to utilise any Vendor Background IP that forms part of the Deliverables. For the avoidance of doubt, all Meridian Data, along with any data, reports, or outputs generated from it, shall remain the exclusive property of Meridian as between the parties. The Vendor may not incorporate any copyleft open-source software into the Deliverables unless Meridian provides its prior written consent.",
       "char_start": 3648,
       "char_end": 4314,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "Subject to giving Meridian written notice no fewer than thirty (30) days beforehand, the Vendor may subcontract portions of the Services. If Meridian objects on valid grounds and the Vendor elects to proceed regardless, Meridian may discontinue the applicable Services without liability. The Vendor shall remain wholly liable for its subcontractors and must pass on its data protection, security, confidentiality, audit, and continuity obligations to every subcontractor.",
       "char_start": 4343,
       "char_end": 4814,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -185,7 +185,7 @@
       "text": "Meridian is permitted to cancel this Agreement or any Statement of Work, whether in full or partially, at its discretion by serving the Vendor with written notice at least thirty (30) days in advance. Upon such termination, Meridian will be responsible only for remitting payment for Services that have been appropriately completed up to the termination date. Meridian may also terminate this Agreement immediately and without any financial consequences if required to do so by a regulatory authority or if proceeding with the Agreement would contravene applicable laws. The Vendor’s right to terminate is strictly limited to circumstances where Meridian has committed a material breach that remains unaddressed sixty (60) days after formal written notification of the breach has been provided.",
       "char_start": 5661,
       "char_end": 6455,
-      "page": null
+      "page": 2
     },
     {
       "id": "c13",
@@ -199,7 +199,7 @@
       "text": "Unless Meridian provides written notice of its intention not to renew no later than thirty (30) days prior to the expiration of the existing term, this Agreement will extend automatically for additional twelve (12) month periods. Upon each such extension, the applicable fees will be adjusted upward to the higher of twelve percent (12%) or the Vendor’s prevailing published rates, and this adjustment will take effect without any separate notification to Meridian.",
       "char_start": 6470,
       "char_end": 6935,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "The parties agree that the laws applicable to this Agreement are those of the State of New York, and any disputes shall be resolved exclusively by the courts situated in New York County. No legal action related to or stemming from this Agreement may be initiated later than six (6) months following the occurrence that forms its basis, after which any such claim shall be deemed permanently forfeited.",
       "char_start": 6973,
       "char_end": 7374,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 7389,
       "char_end": 7726,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 7750,
       "char_end": 8092,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

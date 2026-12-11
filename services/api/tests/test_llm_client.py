@@ -5,9 +5,10 @@ from typing import Literal
 
 import httpx
 import pytest
+from pydantic import BaseModel, ConfigDict
+
 from app.llm import EmbeddingDimensionError, InvalidOutputError, LLMClient
 from app.settings import Settings
-from pydantic import BaseModel, ConfigDict
 
 Handler = Callable[[httpx.Request], httpx.Response]
 

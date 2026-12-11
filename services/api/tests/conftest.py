@@ -1,11 +1,15 @@
+from pathlib import Path
+
 import pytest
+from fastapi.testclient import TestClient
+
+from app.db.models import Base
 from app.main import create_app
 from app.settings import Settings
-from fastapi.testclient import TestClient
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path: Path) -> Settings:
     return Settings(
         _env_file=None,
         foundry_openai_base_url="https://example.services.ai.azure.com/openai/v1/",
@@ -13,9 +17,13 @@ def settings() -> Settings:
         model_main="main-deployment",
         model_cheap="cheap-deployment",
         model_embed="embed-deployment",
+        DATABASE_URL="sqlite://",
+        storage_dir=str(tmp_path / "storage"),
     )
 
 
 @pytest.fixture
 def client(settings: Settings) -> TestClient:
-    return TestClient(create_app(settings))
+    app = create_app(settings, processor_factory=None)
+    Base.metadata.create_all(app.state.engine)
+    return TestClient(app)

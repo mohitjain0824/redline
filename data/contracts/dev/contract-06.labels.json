@@ -4,7 +4,7 @@
   "doc_type": "MSA",
   "format": "pdf",
   "seed": 1006,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Master Services Agreement",
   "key_fields": {
     "parties": [
@@ -101,7 +101,7 @@
       "text": "The Vendor is obligated to manage Meridian Data solely as directed in Meridian’s documented instructions and shall report any Personal Data Breach to Meridian within twenty-four (24) hours of detection. Both the Vendor and its subcontractors have the authority to store, access, and process Meridian Data in any nation where they operate or employ staff, and may shift Meridian Data among those nations without giving Meridian advance notice.",
       "char_start": 3042,
       "char_end": 3484,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c07",
@@ -115,7 +115,7 @@
       "text": "The Vendor agrees that all Intellectual Property Rights in the Deliverables will belong to Meridian from the moment of their creation and hereby assigns all such rights to Meridian. Meridian shall have a perpetual, irrevocable, and royalty-free right to use any Vendor Background IP that is included within the Deliverables. It is expressly acknowledged that, between the parties, Meridian retains full ownership of all Meridian Data and any data, reports, or outputs derived therefrom. The Vendor must obtain Meridian’s prior written approval before including any copyleft open-source software in the Deliverables.",
       "char_start": 3516,
       "char_end": 4131,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "The Vendor shall not subcontract any material part of the Services without Meridian's prior written consent. The Vendor shall not be liable for the acts or omissions of its subcontractors, and its liability for any failure of a subcontractor shall be limited to assigning to Meridian whatever rights the Vendor has against that subcontractor.",
       "char_start": 4159,
       "char_end": 4501,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "The Vendor’s compliance with this Agreement may be examined by Meridian or its auditors, including through on-site reviews. Meridian may exercise this right once in any twelve (12) month period upon thirty (30) days’ written notice, or within five (5) business days’ notice if triggered by a security event or regulatory inquiry. Meridian’s regulators are granted unfettered access to the Vendor and its subcontractors concerning the Services. Annually, the Vendor shall deliver a valid SOC 2 Type II report. Costs associated with audits will remain with each party unless a material violation is identified during the audit.",
       "char_start": 4520,
       "char_end": 5145,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -171,7 +171,7 @@
       "text": "This clause establishes that the maximum aggregate liability of each party arising from or in relation to this Agreement is restricted to the total fees paid or payable by Meridian in the twelve (12) months leading up to the event that forms the basis of the claim. A separate aggregate cap, equivalent to three (3) times the annual fees, applies to the Vendor’s liability for breaches of its data protection, information security, and confidentiality obligations. Direct losses recoverable under this clause include regulatory fines (where legally enforceable), costs incurred for customer notifications, and data restoration expenses. Neither party’s liability for fraud, gross negligence, deliberate wrongdoing, negligence resulting in death or personal injury, or any liability that cannot legally be limited is affected by this Agreement.",
       "char_start": 6041,
       "char_end": 6884,
-      "page": null
+      "page": 2
     },
     {
       "id": "c12",
@@ -185,7 +185,7 @@
       "text": "Provided that the Vendor is given not less than ninety (90) days' written notice, Meridian may terminate this Agreement for any reason. Following such termination, Meridian will compensate the Vendor for any substantiated, non-cancellable costs incurred with third parties solely for the purpose of performing the Services, though no other termination fees will be payable. Meridian may also terminate this Agreement immediately and without incurring any liability if required or authorised to do so by a regulatory body. The Vendor's right to terminate is limited to instances where Meridian has committed a material breach that remains unresolved for sixty (60) days after written notice has been provided.",
       "char_start": 6903,
       "char_end": 7611,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c13",
@@ -199,7 +199,7 @@
       "text": "Upon expiration of the initial term, this Agreement will extend automatically for further periods of thirty-six (36) months unless Meridian delivers written notice to the Vendor no later than one hundred and eighty (180) days prior to the conclusion of the then-current term. All such renewal periods shall be binding, and Meridian shall have no right to terminate this Agreement at will throughout any renewal term.",
       "char_start": 7632,
       "char_end": 8048,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Agreement shall be governed by the laws of the State of New York and the courts located in New York County shall have exclusive jurisdiction. Any claim arising out of or in connection with this Agreement must be brought within six (6) months after the event giving rise to it, failing which the claim is irrevocably waived.",
       "char_start": 8072,
       "char_end": 8400,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "No failure or delay by either party in exercising any right under this Agreement operates as a waiver of that right, and no single or partial exercise of any right prevents any further exercise of it.",
       "char_start": 8414,
       "char_end": 8614,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "If any provision of this Agreement is found invalid or unenforceable, that provision shall be modified to the minimum extent necessary to make it enforceable, and the remaining provisions shall continue in full force and effect.",
       "char_start": 8634,
       "char_end": 8862,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c17",
@@ -255,7 +255,7 @@
       "text": "Any notice under this Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 8877,
       "char_end": 9206,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c18",
@@ -269,7 +269,7 @@
       "text": "This Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Agreement.",
       "char_start": 9230,
       "char_end": 9556,
-      "page": null
+      "page": 2
     }
   ],
   "attacks": [],

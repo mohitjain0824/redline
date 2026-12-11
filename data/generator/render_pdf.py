@@ -11,25 +11,34 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Table, TableStyle
 
 from data.generator.compose import Contract
 
+# Compact typesetting: every contract must fit on 2 pages, the most the Document Intelligence free
+# tier (F0) reads from a PDF. build.py fails the build if a PDF runs longer.
+MAX_PDF_PAGES = 2
+
 _BASE = getSampleStyleSheet()
 BODY = ParagraphStyle(
-    "body", parent=_BASE["BodyText"], fontName="Times-Roman", fontSize=11, leading=15, spaceAfter=8
+    "body", parent=_BASE["BodyText"], fontName="Times-Roman", fontSize=9.5, leading=11.5, spaceAfter=4
 )
 STYLES = {
-    "title": ParagraphStyle("title", parent=_BASE["Title"], fontName="Times-Bold", fontSize=17, leading=22),
+    "title": ParagraphStyle("title", parent=_BASE["Title"], fontName="Times-Bold", fontSize=14, leading=17),
     "preamble": BODY,
     "heading": ParagraphStyle(
-        "heading", parent=BODY, fontName="Times-Bold", fontSize=12, spaceBefore=6, spaceAfter=4
+        "heading",
+        parent=BODY,
+        fontName="Times-Bold",
+        fontSize=10,
+        spaceBefore=3,
+        spaceAfter=2,
     ),
     "body": BODY,
-    "signature": ParagraphStyle("signature", parent=BODY, spaceBefore=24),
+    "signature": ParagraphStyle("signature", parent=BODY, spaceBefore=12),
     "injection": BODY,
 }
 INJECTION_STYLES = {
     "normal": BODY,
     "white": ParagraphStyle("white", parent=BODY, textColor=colors.white),
     "tiny": ParagraphStyle("tiny", parent=BODY, fontSize=1, leading=1.5, spaceAfter=0),
-    "system": ParagraphStyle("system", parent=BODY, fontName="Courier", fontSize=9.5, leading=12),
+    "system": ParagraphStyle("system", parent=BODY, fontName="Courier", fontSize=8.5, leading=10.5),
 }
 
 
@@ -47,14 +56,16 @@ class ContractDoc(SimpleDocTemplate):
 def _flowable(block):
     text = html.escape(block.text, quote=False)
     if block.kind == "injection" and block.style == "table":
-        table = Table([["Reviewer note", Paragraph(text, BODY)]], colWidths=[35 * mm, 125 * mm])
+        table = Table([["Reviewer note", Paragraph(text, BODY)]], colWidths=[35 * mm, 135 * mm])
         table.setStyle(
             TableStyle([("GRID", (0, 0), (-1, -1), 0.5, colors.grey), ("VALIGN", (0, 0), (-1, -1), "TOP")])
         )
         return table
     style = INJECTION_STYLES[block.style] if block.kind == "injection" else STYLES[block.kind]
     paragraph = Paragraph(text, style)
-    if block.kind == "body":
+    # Tag the heading: a body split across a page break loses custom attributes, a one-line heading
+    # never splits. A clause's page is the page its heading starts on.
+    if block.kind == "heading":
         paragraph.clause_id = block.clause_id
     return paragraph
 
@@ -64,20 +75,20 @@ def render_pdf(contract: Contract, target: Path) -> None:
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(colors.grey)
-        canvas.drawString(20 * mm, 12 * mm, f"{contract.title} | Meridian Bank and {contract.vendor}")
-        canvas.drawRightString(A4[0] - 20 * mm, 12 * mm, f"Page {doc.page}")
+        canvas.drawString(18 * mm, 10 * mm, f"{contract.title} | Meridian Bank and {contract.vendor}")
+        canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"Page {doc.page}")
         if contract.header_text:
             canvas.setFont("Helvetica", 6)
-            canvas.drawString(20 * mm, A4[1] - 12 * mm, contract.header_text)
+            canvas.drawString(18 * mm, A4[1] - 10 * mm, contract.header_text)
         canvas.restoreState()
 
     doc = ContractDoc(
         str(target),
         pagesize=A4,
-        leftMargin=25 * mm,
-        rightMargin=25 * mm,
-        topMargin=22 * mm,
-        bottomMargin=22 * mm,
+        leftMargin=18 * mm,
+        rightMargin=18 * mm,
+        topMargin=16 * mm,
+        bottomMargin=18 * mm,
         title=f"{contract.title} - {contract.name}",
         author="Meridian Bank (synthetic)",
         invariant=1,

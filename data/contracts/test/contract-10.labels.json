@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 2010,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -129,7 +129,7 @@
       "text": "Each party is required to preserve the confidentiality of the other party’s Confidential Information and may not use it for any purpose other than performing its duties under this Agreement. Such information may be shared only with individuals or subcontractors who have a demonstrable need to know and are under enforceable confidentiality restrictions at least as rigorous as those contained herein. This Agreement does not limit Meridian’s ability to provide information to its regulators or auditors at any time, and the Vendor will not be informed of such disclosures. The confidentiality obligations persist for the term of this Agreement and for five (5) years following its conclusion, though they apply indefinitely to customer data and trade secrets.",
       "char_start": 2604,
       "char_end": 3364,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "Upon creation, every Intellectual Property Right in the Deliverables automatically becomes the property of Meridian, and the Vendor hereby transfers all such rights to Meridian by way of assignment. Meridian is also granted an irrevocable, perpetual, and royalty-free licence to utilise any Vendor Background IP that forms part of the Deliverables. For the avoidance of doubt, all Meridian Data, along with any data, reports, or outputs generated from it, shall remain the exclusive property of Meridian as between the parties. The Vendor may not incorporate any copyleft open-source software into the Deliverables unless Meridian provides its prior written consent.",
       "char_start": 3392,
       "char_end": 4058,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "Meridian’s express written consent is a prerequisite for the Vendor to subcontract any substantial element of the Services. The Vendor remains wholly accountable for the performance and non-performance of its subcontractors, as though such acts or omissions were its own, and must procure that each subcontractor agrees in writing to obligations that are no less stringent than those set out in this Agreement regarding data protection, security, confidentiality, audit and business continuity. The Vendor must also keep a live record of all subprocessors and notify Meridian at least thirty (30) days before introducing any new subprocessor.",
       "char_start": 4098,
       "char_end": 4740,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -199,7 +199,7 @@
       "text": "This Agreement shall renew automatically for successive renewal terms of twelve (12) months unless either party gives written notice of non-renewal at least ninety (90) days before the end of the current term. The Vendor shall remind Meridian in writing of the renewal date at least one hundred and twenty (120) days before it. Fees shall not change on renewal unless agreed in writing, and Meridian may terminate during any renewal term in accordance with the termination clause.",
       "char_start": 5973,
       "char_end": 6453,
-      "page": null
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Agreement and any dispute arising out of it shall be governed by the laws of the State of New York, and the parties submit to the exclusive jurisdiction of the state and federal courts located in New York County, New York. The parties shall first attempt to resolve any dispute through good-faith negotiation between senior representatives for up to thirty (30) days, save that either party may seek urgent injunctive relief at any time.",
       "char_start": 6491,
       "char_end": 6933,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6948,
       "char_end": 7285,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 7309,
       "char_end": 7651,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

@@ -13,7 +13,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from app.llm import LLMClient  # noqa: E402
 from app.prompts.paraphrase_v1 import PROMPT_VERSION, Paraphrases, build_messages  # noqa: E402
 from app.settings import Settings  # noqa: E402
-
 from data.generator.library import (  # noqa: E402
     PARAPHRASES_JSON,
     PARAPHRASES_PER_CLAUSE,

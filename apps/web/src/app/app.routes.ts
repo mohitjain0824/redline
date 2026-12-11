@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { ApprovalsPage } from './pages/approvals.page';
-import { InboxPage } from './pages/inbox.page';
+import { InboxPage } from './inbox/inbox.page';
 import { ReviewPage } from './pages/review.page';
 
 export const routes: Routes = [

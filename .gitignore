@@ -30,6 +30,11 @@ test-results/
 infra/**/*.json.bak
 .azure/
 
+# Uploaded files, Document Intelligence cache, ingested documents (local runs)
+storage/
+.cache/
+data/ingested/
+
 # Eval run output (reports worth keeping are copied into docs/evals/)
 evals/runs/
 

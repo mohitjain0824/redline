@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 1002,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "Each calendar month, the Vendor must guarantee that Services are Available for a minimum of 99.9% of the time, apart from scheduled maintenance that Meridian has consented to in advance, and is responsible for reporting actual Availability on a monthly basis. Where a Service Level is not attained in any month, the Vendor will grant a credit equivalent to ten percent (10%) of the monthly fees, up to a maximum of twenty-five percent (25%) in total, which will be automatically reflected in the following invoice. These Service Credits do not waive any other rights or remedies Meridian may have. In the event that any Service Level is not met in three (3) months within any six (6) month rolling window, Meridian is entitled to terminate the agreement without liability. Adjustments to the Service Levels may only be made through a written agreement signed by both parties.",
       "char_start": 2357,
       "char_end": 3232,
-      "page": null
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "Confidential Information belonging to one party must be kept confidential by the other both during the term of this agreement and for five (5) years after it ends. Provided that the Vendor is permitted to employ and disclose to any external party any information, notions, approaches, or expertise that its employees, who have reviewed Meridian's Confidential Information, retain in their unaided memory.",
       "char_start": 3253,
       "char_end": 3657,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "The Vendor retains ownership of the Intellectual Property Rights in the Deliverables and grants Meridian a perpetual, irrevocable, royalty-free, exclusive licence to use, modify and sublicense the Deliverables for the purposes of its business. Meridian owns all Meridian Data and anything derived from it. The Vendor shall disclose all open-source components and shall not use copyleft components without Meridian's written approval.",
       "char_start": 3685,
       "char_end": 4118,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "The Vendor may not delegate any material aspect of the Services unless Meridian has first given its written agreement. The Vendor will not be answerable for the acts or omissions of any subcontractor, and in the event of a subcontractor’s breach, the Vendor’s liability is confined to assigning to Meridian whatever rights the Vendor has against that subcontractor.",
       "char_start": 4147,
       "char_end": 4512,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -171,7 +171,7 @@
       "text": "The Vendor's total aggregate liability arising out of or in connection with this Agreement, whether in contract, tort or otherwise, shall not exceed the fees paid by Meridian for the one (1) month immediately preceding the event giving rise to the claim. Meridian's liability is limited on the same basis. The Vendor's liability for breach of its data protection, information security and confidentiality obligations is subject instead to an aggregate cap of three (3) times the annual fees. Regulatory fines, notification costs and data restoration costs are recoverable as direct losses. Nothing in this clause limits liability for fraud, gross negligence, wilful misconduct, or death or personal injury caused by negligence.",
       "char_start": 4539,
       "char_end": 5266,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c12",
@@ -199,7 +199,7 @@
       "text": "Automatic renewal of this Agreement for additional twelve (12) month terms will occur unless either party serves written notice of non-renewal at least ninety (90) days before the current term ends. The Vendor is required to notify Meridian in writing of the renewal date no less than one hundred and twenty (120) days beforehand. Fees will remain unchanged upon renewal without written mutual agreement, and Meridian may exercise its right to terminate under the termination clause at any point during a renewal term.",
       "char_start": 5889,
       "char_end": 6407,
-      "page": null
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "The laws of the State of New York will apply to this Agreement and all matters connected with it, with the parties agreeing that the state and federal courts situated in New York County, New York, will have sole jurisdiction. Prior to pursuing any legal action, the parties must engage in discussions between their respective senior representatives for a period not exceeding thirty (30) days, except where either party requires immediate injunctive relief.",
       "char_start": 6431,
       "char_end": 6888,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6903,
       "char_end": 7240,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 7264,
       "char_end": 7606,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

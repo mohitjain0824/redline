@@ -13,10 +13,15 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-group data --no-install-project
 
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 RUN uv sync --frozen --no-dev --no-group data
 
-RUN useradd --create-home --uid 1000 redline
+RUN useradd --create-home --uid 1000 redline \
+    && mkdir -p /srv/storage \
+    && chown redline:redline /srv/storage
 USER redline
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Apply migrations, then serve. Until the M05 worker exists this is the only process touching the schema.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

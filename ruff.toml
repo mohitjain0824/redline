@@ -3,3 +3,7 @@ line-length = 110
 
 [lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[lint.isort]
+# The API package, wherever ruff is run from (repo root in make check, the file's folder in the hook).
+known-first-party = ["app", "data"]

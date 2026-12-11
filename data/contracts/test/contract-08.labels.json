@@ -4,7 +4,7 @@
   "doc_type": "DPA",
   "format": "pdf",
   "seed": 2008,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Data Processing Agreement",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "Meridian and its auditors may audit the Vendor once in any twelve (12) month period on thirty (30) days' written notice. Any inspection or audit by a regulator of Meridian is subject to the Vendor's prior written consent, may take place no more than once in any twenty-four (24) month period, and shall not extend to the Vendor's subcontractors.",
       "char_start": 3116,
       "char_end": 3461,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "In the event of any third-party assertion that the Services or Deliverables infringe a patent, copyright or trade secret enforceable in the United States, the United Kingdom or the European Economic Area—unless such assertion arises from changes made by Meridian—the Vendor shall assume full responsibility for defending Meridian and shall indemnify it accordingly. The Vendor shall further reimburse Meridian for all losses, fines (to the extent permitted by applicable law), and remediation expenses incurred due to the Vendor’s non-compliance with its data protection or security obligations, with such reimbursement being capped at the amount specified for data and security breaches. No settlement of any claim may include an admission of fault by Meridian unless the Vendor has first obtained Meridian’s written consent.",
       "char_start": 3479,
       "char_end": 4305,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "The liability of each party to the other under or relating to this Agreement shall not be subject to any monetary limitation. Both Meridian and the Vendor shall bear unlimited responsibility for all losses, damages, costs, and expenses resulting from any breach of this Agreement, any negligent conduct, or any violation of statutory obligations. This encompasses indirect and consequential losses, loss of profit, loss of revenue, and all amounts Meridian must pay under its indemnity provisions or payment duties.",
       "char_start": 4321,
       "char_end": 4836,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "Meridian may terminate this Agreement for convenience by giving the Vendor not less than ninety (90) days' written notice. On such termination Meridian shall reimburse the Vendor's documented, non-cancellable third-party costs incurred solely for the Services, but no other termination fee. Meridian may terminate immediately and without liability where required or directed by any regulator. The Vendor may terminate only for Meridian's material breach which is not remedied within sixty (60) days of written notice.",
       "char_start": 4855,
       "char_end": 5372,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -199,7 +199,7 @@
       "text": "Any notice under this Data Processing Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6143,
       "char_end": 6488,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Data Processing Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Data Processing Agreement.",
       "char_start": 6512,
       "char_end": 6870,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

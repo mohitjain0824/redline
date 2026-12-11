@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 2005,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -129,7 +129,7 @@
       "text": "The confidentiality obligations imposed by this clause shall endure for three years from the date this Agreement is terminated or expires, other than in relation to customer data and trade secrets, which shall remain protected indefinitely. Confidential Information of either party must not be used except as necessary to fulfil the terms of this Agreement and must only be revealed to persons who require access and are bound by confidentiality terms that are no less restrictive than those set forth in this clause. Meridian may, however, furnish any information to its regulators or auditors without providing advance notice to the Vendor.",
       "char_start": 2750,
       "char_end": 3392,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "All Intellectual Property Rights in the Deliverables shall vest in Meridian on creation, and the Vendor hereby assigns all such rights to Meridian. The Vendor grants Meridian a perpetual, irrevocable, royalty-free licence to use any Vendor Background IP incorporated in the Deliverables. As between the parties, Meridian owns all Meridian Data and all data, reports and outputs derived from it. The Vendor shall not include copyleft open-source software in any Deliverable without Meridian's prior written approval.",
       "char_start": 3424,
       "char_end": 3939,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "Without Meridian’s express written consent, the Vendor is prohibited from subcontracting any substantial portion of the Services; the Vendor remains liable for its subcontractors in all respects. The Vendor agrees, where it is commercially reasonable, to incorporate into its subcontracts provisions that mirror the key terms of this Agreement, although the Vendor need not impose any specific data protection, audit or security requirements on any subcontractor.",
       "char_start": 3961,
       "char_end": 4424,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -171,7 +171,7 @@
       "text": "Under this clause, no party’s cumulative liability stemming from this Agreement may surpass the total fees Meridian has remitted or is obligated to remit in the twelve (12) months prior to the occurrence giving rise to the liability. The Vendor’s aggregate liability for failing to comply with its data protection, information security, or confidentiality commitments is separately limited to an amount equal to three (3) times the annual fees. Costs such as regulatory fines (to the extent allowed by law), customer notification expenses, and data recovery expenditures qualify as direct losses. This provision does not diminish either party’s responsibility for fraud, gross negligence, willful misconduct, negligence causing death or bodily harm, or any liability that cannot be constrained by law.",
       "char_start": 4455,
       "char_end": 5256,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c12",
@@ -199,7 +199,7 @@
       "text": "This Agreement will automatically continue for further twelve-month terms following the Initial Term's completion, unless Meridian serves written notice of non-renewal no later than thirty days before the relevant term's expiry. The Vendor must inform Meridian in writing of any approaching renewal date at least sixty days in advance. Unless the parties document a different arrangement in writing, the fees for renewal terms will stay the same, and Meridian retains its termination rights during every renewal period.",
       "char_start": 5946,
       "char_end": 6465,
-      "page": null
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Agreement and any non-contractual liabilities connected to it will be interpreted according to the laws of England and Wales. Disputes shall be resolved exclusively by the courts of England. Meridian and the Vendor must attempt to resolve any issues through bona fide negotiations for a maximum of thirty (30) days before litigation, unless either party requires expedited injunctive measures.",
       "char_start": 6503,
       "char_end": 6901,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6916,
       "char_end": 7253,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 7277,
       "char_end": 7619,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

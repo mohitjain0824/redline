@@ -4,7 +4,7 @@
   "doc_type": "SOW",
   "format": "pdf",
   "seed": 2015,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Statement of Work",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "Each calendar month, the Vendor must guarantee that Services are Available for a minimum of 99.9% of the time, apart from scheduled maintenance that Meridian has consented to in advance, and is responsible for reporting actual Availability on a monthly basis. Where a Service Level is not attained in any month, the Vendor will grant a credit equivalent to ten percent (10%) of the monthly fees, up to a maximum of twenty-five percent (25%) in total, which will be automatically reflected in the following invoice. These Service Credits do not waive any other rights or remedies Meridian may have. In the event that any Service Level is not met in three (3) months within any six (6) month rolling window, Meridian is entitled to terminate the agreement without liability. Adjustments to the Service Levels may only be made through a written agreement signed by both parties.",
       "char_start": 2443,
       "char_end": 3318,
-      "page": null
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "The obligations of confidentiality in this clause continue for three (3) years after termination or expiry of this Agreement, except that they continue without time limit for customer data and trade secrets. Each party shall use the other's Confidential Information only for the purposes of this Agreement and disclose it only on a need-to-know basis to persons bound by equivalent obligations. Meridian may disclose any information to its regulators and auditors without notice.",
       "char_start": 3339,
       "char_end": 3818,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "Intellectual Property Rights in any Deliverables will be the exclusive property of Meridian as soon as they come into existence. Meridian retains full ownership of all Meridian Data. The Vendor may, at its own choice, incorporate open-source software into the Deliverables, whether licensed under the GNU General Public License or other copyleft terms, and need not notify Meridian of the inclusion of such components.",
       "char_start": 3850,
       "char_end": 4268,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -157,7 +157,7 @@
       "text": "The Vendor may subcontract parts of the Services by giving Meridian at least thirty (30) days' written notice. Meridian may object on reasonable grounds, and if the Vendor proceeds despite an objection, Meridian may terminate the affected Services without liability. The Vendor remains fully liable for its subcontractors and shall flow down its data protection, security, confidentiality, audit and continuity obligations to each of them.",
       "char_start": 4290,
       "char_end": 4729,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c11",
@@ -213,7 +213,7 @@
       "text": "This Agreement and any non-contractual obligations arising out of it shall be governed by the laws of England and Wales, and the courts of England shall have exclusive jurisdiction. Before starting proceedings, the parties shall negotiate in good faith for up to thirty (30) days, without prejudice to either party's right to seek urgent injunctive relief.",
       "char_start": 6147,
       "char_end": 6503,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c15",
@@ -227,7 +227,7 @@
       "text": "Any notice under this Statement of Work shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6518,
       "char_end": 6855,
-      "page": 3
+      "page": 2
     },
     {
       "id": "c16",
@@ -241,7 +241,7 @@
       "text": "This Statement of Work, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Statement of Work.",
       "char_start": 6879,
       "char_end": 7221,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

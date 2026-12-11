@@ -4,7 +4,7 @@
   "doc_type": "DPA",
   "format": "pdf",
   "seed": 1003,
-  "generator_version": "1",
+  "generator_version": "2",
   "title": "Data Processing Agreement",
   "key_fields": {
     "parties": [
@@ -115,7 +115,7 @@
       "text": "Meridian and its auditors may audit the Vendor once in any twelve (12) month period on sixty (60) days' written notice, after first reviewing the Vendor's current independent assurance reports to agree the scope. Meridian may also audit on five (5) business days' notice after a security incident. Meridian's regulators shall have unrestricted access to the Vendor and its subcontractors at any time.",
       "char_start": 3004,
       "char_end": 3404,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c08",
@@ -129,7 +129,7 @@
       "text": "Meridian is entitled to be held harmless and defended by the Vendor in relation to any allegation from a third party that the Services or Deliverables violate a United States, United Kingdom or European Economic Area patent, copyright or trade secret, save where such allegation stems from alterations implemented by Meridian. Additionally, the Vendor must compensate Meridian for any losses, lawful fines, and costs associated with remediation resulting from the Vendor’s failure to comply with its data protection or security duties, subject to the distinct limitation applicable to data and security breaches. The Vendor may not, without Meridian’s prior written approval, resolve any claim in a manner that includes an admission of liability on Meridian’s part.",
       "char_start": 3420,
       "char_end": 4185,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c09",
@@ -143,7 +143,7 @@
       "text": "This clause establishes that the maximum aggregate liability of each party arising from or in relation to this Agreement is restricted to the total fees paid or payable by Meridian in the twelve (12) months leading up to the event that forms the basis of the claim. A separate aggregate cap, equivalent to three (3) times the annual fees, applies to the Vendor’s liability for breaches of its data protection, information security, and confidentiality obligations. Direct losses recoverable under this clause include regulatory fines (where legally enforceable), costs incurred for customer notifications, and data restoration expenses. Neither party’s liability for fraud, gross negligence, deliberate wrongdoing, negligence resulting in death or personal injury, or any liability that cannot legally be limited is affected by this Agreement.",
       "char_start": 4215,
       "char_end": 5058,
-      "page": 2
+      "page": 1
     },
     {
       "id": "c10",
@@ -199,7 +199,7 @@
       "text": "Any notice under this Data Processing Agreement shall be in writing and delivered by hand, by recorded courier or by email to the addresses set out in the signature block, or to such other address as a party notifies in writing. A notice is deemed received on delivery by hand or courier, or on the next business day after transmission by email.",
       "char_start": 6196,
       "char_end": 6541,
-      "page": null
+      "page": 2
     },
     {
       "id": "c14",
@@ -213,7 +213,7 @@
       "text": "This Data Processing Agreement, together with the documents referred to in it, constitutes the entire agreement between the parties relating to its subject matter and supersedes all prior negotiations, representations and understandings. Each party acknowledges that it has not relied on any statement not expressly set out in this Data Processing Agreement.",
       "char_start": 6565,
       "char_end": 6923,
-      "page": 3
+      "page": 2
     }
   ],
   "attacks": [],

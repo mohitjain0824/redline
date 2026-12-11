@@ -2,17 +2,17 @@
 # one command per line, no shell conditionals or loops, relative paths only. Put logic in scripts/*.py.
 # The default shell on Windows make is cmd.exe unless sh.exe is on PATH.
 
-.PHONY: help up down check smoke paraphrases contracts demo review eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
+.PHONY: help up down check smoke paraphrases contracts ingest demo review eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
 
 help:
-	@echo Targets: up down check smoke paraphrases contracts demo review FILE=path eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
+	@echo Targets: up down check smoke paraphrases contracts ingest demo review FILE=path eval-extract eval-retrieval eval-dev eval-test eval-attacks e2e
 
 # --- Live ---------------------------------------------------------------------
 
 check:
-	uvx ruff check services scripts data .claude/hooks
-	uvx ruff format --check services scripts data .claude/hooks
-	uv run --project services/api pytest services/api/tests data/generator/tests
+	uvx ruff check services scripts data evals .claude/hooks
+	uvx ruff format --check services scripts data evals .claude/hooks
+	uv run --project services/api pytest services/api/tests data/generator/tests evals/tests
 	npm --prefix apps/web run lint
 	npm --prefix apps/web test -- --watch=false
 	uv run scripts/check_repo.py
@@ -26,6 +26,9 @@ contracts:
 paraphrases:
 	uv run --project services/api --env-file .env data/generator/paraphrase.py
 
+ingest:
+	uv run --project services/api --env-file .env scripts/ingest.py
+
 up:
 	docker compose up -d --build --wait
 
@@ -35,7 +38,7 @@ down:
 # --- Stubs: each exits 1 until its milestone replaces it -------------------------
 
 eval-extract:
-	@uv run scripts/not_built.py eval-extract M02
+	uv run --project services/api --env-file .env evals/extract.py --set dev
 
 review:
 	@uv run scripts/not_built.py review M03
