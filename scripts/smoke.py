@@ -7,10 +7,11 @@ import sys
 from typing import Literal
 
 import httpx
-from app.llm import EmbeddingDimensionError, InvalidOutputError, LLMClient
-from app.settings import Settings
 from openai import APIError
 from pydantic import BaseModel, ConfigDict
+
+from app.llm import EmbeddingDimensionError, InvalidOutputError, LLMClient
+from app.settings import Settings
 
 PROBE_CLAUSE = (
     "The Vendor's total aggregate liability under this Agreement shall be unlimited, "

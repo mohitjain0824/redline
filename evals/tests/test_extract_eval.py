@@ -81,6 +81,7 @@ def test_classification_accuracy_by_type_and_unmatched() -> None:
         ("90 days", "ninety (90) days"),
         ("USD 1,160,000 per year", "USD 1160000 per year"),
         ("automatic, 12-month periods", "Automatic, 12 month periods"),
+        ("automatic, 12-month periods", "automatic, 12–month periods"),
         ("12 months of fees", "twelve (12) months of fees"),
         ("2027-01-01", "2027-01-01"),
         ("none", None),

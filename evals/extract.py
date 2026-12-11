@@ -141,7 +141,7 @@ def normalise_value(value: Any) -> str | None:
     for word, digits in sorted(NUMBER_WORDS.items(), key=lambda kv: -len(kv[0])):
         text = re.sub(rf"\b{word}\b", digits, text)
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)  # thousands separators
-    text = re.sub(r"[-â€“]", " ", text)
+    text = re.sub(r"[-–]", " ", text)
     text = re.sub(r"[^a-z0-9. ]", " ", text)
     text = re.sub(r"\bmonth\b", "months", re.sub(r"\bday\b", "days", text))
     return " ".join(text.split()).strip(" .")
@@ -253,8 +253,8 @@ def render_markdown(report: dict[str, Any]) -> str:
     lines += ["", "| Field | Exact match |", "| --- | --- |"]
     lines += [f"| {n} | {r:.0%} |" for n, r in k["by_field"].items()]
     if c["confusion"]:
-        lines += ["", "Classification errors (truth â†’ predicted):", ""]
-        lines += [f"- {e['truth']} â†’ {e['predicted']}: {e['count']}" for e in c["confusion"]]
+        lines += ["", "Classification errors (truth → predicted):", ""]
+        lines += [f"- {e['truth']} → {e['predicted']}: {e['count']}" for e in c["confusion"]]
     return "\n".join(lines) + "\n"
 
 
