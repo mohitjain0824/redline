@@ -132,6 +132,8 @@ class Review(Base):
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
     cost_usd: Mapped[float | None] = mapped_column(Float)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
+    # Calls, tokens and cost per step (prompt version), from the LLM client's usage ledger.
+    usage: Mapped[dict[str, Any] | None] = mapped_column(JSONType)
     error: Mapped[str | None] = mapped_column(Text)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -163,3 +165,48 @@ class Finding(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     review: Mapped[Review] = relationship(back_populates="findings")
+    redline: Mapped["Redline | None"] = relationship(
+        back_populates="finding", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class RedlineDecision(enum.StrEnum):
+    accepted = "accepted"
+    edited = "edited"
+    rejected = "rejected"
+
+
+class Redline(Base):
+    """Proposed replacement text for a risky finding, the verifier's re-check, and the Analyst decision."""
+
+    __tablename__ = "redlines"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    finding_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("findings.id", ondelete="CASCADE"), unique=True)
+    rule_id: Mapped[str | None] = mapped_column(String(20))
+    original_text: Mapped[str] = mapped_column(Text)
+    proposed_text: Mapped[str | None] = mapped_column(Text)
+    change_summary: Mapped[str | None] = mapped_column(Text)
+    # Word-level diff of original vs proposed: [{"op": "equal"|"insert"|"delete", "text": ...}].
+    diff: Mapped[list[dict[str, str]]] = mapped_column(JSONType, default=list)
+    rounds: Mapped[int] = mapped_column(Integer, default=0)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    verifier_risk_level: Mapped[str | None] = mapped_column(String(20))
+    verifier_notes: Mapped[str | None] = mapped_column(Text)
+    # One entry per round: proposed text and the verifier's verdict.
+    attempts: Mapped[list[dict[str, Any]]] = mapped_column(JSONType, default=list)
+    model: Mapped[str | None] = mapped_column(String(120))
+    prompt_version: Mapped[str | None] = mapped_column(String(60))
+    verifier_model: Mapped[str | None] = mapped_column(String(120))
+    verifier_prompt_version: Mapped[str | None] = mapped_column(String(60))
+    error: Mapped[str | None] = mapped_column(Text)
+    # Analyst decision (M06): accepted, edited (with edited_text) or rejected.
+    decision: Mapped[RedlineDecision | None] = mapped_column(
+        Enum(RedlineDecision, name="redline_decision", native_enum=False, length=20)
+    )
+    edited_text: Mapped[str | None] = mapped_column(Text)
+    decided_by: Mapped[str | None] = mapped_column(String(120))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    finding: Mapped[Finding] = relationship(back_populates="redline")

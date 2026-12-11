@@ -5,6 +5,8 @@ from app.db.models import (
     ContractStatus,
     Document,
     Finding,
+    Redline,
+    RedlineDecision,
     Review,
     ReviewStatus,
 )
@@ -17,6 +19,8 @@ __all__ = [
     "ContractStatus",
     "Document",
     "Finding",
+    "Redline",
+    "RedlineDecision",
     "Review",
     "ReviewStatus",
     "make_engine",

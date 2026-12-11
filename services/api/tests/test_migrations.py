@@ -55,7 +55,7 @@ def test_upgrade_matches_models_and_downgrades(schema_url: str) -> None:
     engine = create_engine(schema_url)
     try:
         with engine.connect() as conn:
-            assert {"contracts", "documents", "clauses", "reviews", "findings"} <= set(
+            assert {"contracts", "documents", "clauses", "reviews", "findings", "redlines"} <= set(
                 inspect(conn).get_table_names()
             )
             diff = compare_metadata(

@@ -97,3 +97,43 @@ def test_review_with_findings_round_trip_and_cascade() -> None:
     s.commit()
     assert s.scalars(select(Review)).all() == []
     assert s.scalars(select(Finding)).all() == []
+
+
+def test_redline_round_trip_and_cascade() -> None:
+    from app.db import Finding, Redline, RedlineDecision, Review
+
+    s = _session()
+    c = _contract()
+    s.add(c)
+    s.commit()
+    review = Review(contract=c, usage={"compliance_v1": {"calls": 1, "cost_usd": 0.001}})
+    finding = Finding(clause_ordinal=1, risk_level="high", rule_id="LOL-01", rationale="r")
+    finding.redline = Redline(
+        rule_id="LOL-01",
+        original_text="capped at one month",
+        proposed_text="capped at twelve months",
+        diff=[{"op": "equal", "text": "capped at "}, {"op": "delete", "text": "one month"}],
+        rounds=2,
+        verified=True,
+        verifier_risk_level="low",
+        attempts=[{"round": 1, "passes": False}, {"round": 2, "passes": True}],
+    )
+    review.findings = [finding]
+    s.add(review)
+    s.commit()
+    s.expire_all()
+
+    loaded = s.get(Review, review.id)
+    assert loaded.usage["compliance_v1"]["calls"] == 1
+    r = loaded.findings[0].redline
+    assert (r.rounds, r.verified, r.decision) == (2, True, None)
+    assert r.diff[1] == {"op": "delete", "text": "one month"}
+    assert [a["passes"] for a in r.attempts] == [False, True]
+    r.decision = RedlineDecision.accepted
+    s.commit()
+    s.expire_all()
+    assert s.get(Redline, r.id).decision is RedlineDecision.accepted
+
+    s.delete(s.get(Review, review.id))
+    s.commit()
+    assert s.scalars(select(Redline)).all() == []
