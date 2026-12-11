@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["openai>=1.60", "pydantic>=2"]
+# dependencies = ["openai>=1.60", "pydantic>=2", "httpx"]
 # ///
 """Call every Foundry deployment once and check JSON-schema structured output on chat models.
 
@@ -11,7 +11,8 @@ import os
 import sys
 from typing import Literal
 
-from openai import APIError, BadRequestError, OpenAI
+import httpx
+from openai import APIError, BadRequestError, OpenAI, UnprocessableEntityError
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 REQUIRED_ENV = ("FOUNDRY_OPENAI_BASE_URL", "FOUNDRY_API_KEY", "MODEL_MAIN", "MODEL_CHEAP", "MODEL_EMBED")
@@ -51,7 +52,7 @@ def check_chat(client: OpenAI, role: str, deployment: str) -> bool:
         resp = client.chat.completions.create(
             model=deployment, messages=MESSAGES, temperature=0, response_format=strict_format
         )
-    except BadRequestError as err:
+    except (BadRequestError, UnprocessableEntityError) as err:
         return fallback_json_object(client, role, deployment, err)
     except APIError as err:
         print(f"FAIL {role} {deployment}: {short(err)}")
@@ -82,23 +83,49 @@ def fallback_json_object(client: OpenAI, role: str, deployment: str, strict_err:
     return False
 
 
+def embed_openai(client: OpenAI, deployment: str) -> tuple[list[float], str]:
+    resp = client.embeddings.create(model=deployment, input=[PROBE_CLAUSE])
+    return resp.data[0].embedding, resp.model
+
+
+def embed_cohere(deployment: str) -> tuple[list[float], str]:
+    root = os.environ["FOUNDRY_OPENAI_BASE_URL"].rstrip("/").removesuffix("/openai/v1")
+    resp = httpx.post(
+        f"{root}/providers/cohere/v2/embed",
+        headers={"api-key": os.environ["FOUNDRY_API_KEY"]},
+        json={
+            "model": deployment,
+            "texts": [PROBE_CLAUSE],
+            "input_type": "search_document",
+            "embedding_types": ["float"],
+        },
+        timeout=60,
+    )
+    resp.raise_for_status()
+    return resp.json()["embeddings"]["float"][0], deployment
+
+
 def check_embedding(client: OpenAI, deployment: str) -> bool:
+    api = os.environ.get("EMBED_API", "openai").strip() or "openai"
     try:
-        resp = client.embeddings.create(model=deployment, input=[PROBE_CLAUSE])
-    except APIError as err:
-        print(f"FAIL embed {deployment}: {short(err)}")
+        if api == "cohere":
+            vector, model = embed_cohere(deployment)
+        else:
+            vector, model = embed_openai(client, deployment)
+    except (APIError, httpx.HTTPError) as err:
+        print(f"FAIL embed {deployment} (EMBED_API={api}): {short(err)}")
         return False
 
-    length = len(resp.data[0].embedding)
+    length = len(vector)
     expected = os.environ.get("EMBED_DIMENSIONS", "").strip()
     if not expected:
-        print(f"OK embed {deployment} (model={resp.model}) dims={length}")
+        print(f"OK embed {deployment} (model={model}, EMBED_API={api}) dims={length}")
         print(f"   set EMBED_DIMENSIONS={length} in .env")
         return True
     if length != int(expected):
         print(f"FAIL embed {deployment}: got {length} dims, EMBED_DIMENSIONS={expected}")
         return False
-    print(f"OK embed {deployment} (model={resp.model}) dims={length}")
+    print(f"OK embed {deployment} (model={model}, EMBED_API={api}) dims={length}")
     return True
 
 

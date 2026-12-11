@@ -4,7 +4,7 @@
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
-| Day 0 setup | Fri 11 Dec | In progress | `make smoke`: pending (needs endpoint and key in `.env`) | GNU make must be installed (`winget install ezwinports.make`) |
+| Day 0 setup | Fri 11 Dec | In progress | `make smoke`: main OK (strict JSON schema), embed OK (Cohere API, 2048 dims), cheap FAIL (`mistral-small-2503` rejects `json_schema`; `json_object` only) | Pick a cheap model that supports JSON schema; set `EMBED_DIMENSIONS=2048` in `.env` |
 | M01 Foundation and corpus | Sat 12 Dec | Not started | | |
 | M02 Ingestion and extraction | Sun 13 Dec | Not started | | |
 | M03 Retrieval and compliance | Mon 14 Dec | Not started | | |
@@ -21,6 +21,11 @@
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
 
+- **Fri 11 Dec (Day 0, part 2):**
+  - Shipped: `.mcp.json` (Azure MCP read-only, Microsoft Learn MCP, Playwright MCP). Smoke now supports Cohere embeddings via `EMBED_API=cohere`. The lint hook now ignores files outside the repo.
+  - Numbers: smoke 2 of 3 OK. The Cohere deployment rejects every OpenAI-style embeddings route; only `/providers/cohere/v2/embed` works.
+  - Blocked: the cheap model choice. Quota exists for `gpt-5.4-mini` (DataZone Standard) and `gpt-oss-120b`; both are documented with structured outputs.
+
 - **Fri 11 Dec (Day 0):**
   - Shipped: `CLAUDE.md`, `Makefile` (check and smoke live, the rest stubbed), `docs/spec.md`, `docs/architecture.md`, `docs/milestones/M01`–`M10`, Claude settings and lint hook.
   - Numbers: `make check` green.
@@ -29,10 +34,8 @@ Newest first. Three lines per day: what shipped, the numbers, and what blocked.
 ## Next
 
 Finish Day 0:
-1. Close this session and move the repo to `C:\MJ\Projects\PersonalProjects\RedlineAIApp\redline` (no spaces). Reopen the session on the new path.
-2. Install make.
-3. Fill in `.env` and get three OK lines from `make smoke`.
-4. Add `.mcp.json` (Azure MCP, Microsoft Learn MCP, Playwright MCP).
-5. Push.
+1. Choose and deploy a cheap model that supports JSON schema, update `MODEL_CHEAP` in `.env`, and get three OK lines from `make smoke`.
+2. Push.
+3. Before M01: close the session and move the repo to `C:\MJ\Projects\PersonalProjects\RedlineAIApp\redline` (no spaces), then reopen it on the new path.
 
 Then M01, step A1.
