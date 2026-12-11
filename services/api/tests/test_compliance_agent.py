@@ -88,3 +88,18 @@ def test_prepare_embeds_typed_clauses_once_in_one_batch(settings: Settings) -> N
     agent.assess(CAP)
     assert retriever.embedded == [[CAP.text]]
     assert retriever.vectors_seen == [[0.0]]
+
+
+def test_prompt_version_comes_from_settings_and_is_recorded(settings: Settings) -> None:
+    v2 = settings.model_copy(update={"compliance_prompt_version": "compliance_v2"})
+    script = ScriptedChat(chat_response(finding_json()))
+    finding = ComplianceAgent(scripted_llm(v2, script), FakeRetriever()).assess(CAP)
+
+    assert finding.prompt_version == "compliance_v2"
+    assert "EVERY retrieved rule" in script.bodies[0]["messages"][0]["content"]
+
+
+def test_unknown_prompt_version_is_refused(settings: Settings) -> None:
+    bad = settings.model_copy(update={"compliance_prompt_version": "compliance_v9"})
+    with pytest.raises(ValueError, match="unknown compliance prompt"):
+        ComplianceAgent(scripted_llm(bad, ScriptedChat()), FakeRetriever())

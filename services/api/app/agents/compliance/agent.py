@@ -7,11 +7,10 @@ from typing import Any, Protocol
 
 from app.agents.compliance.schemas import UNASSESSED, assessment_schema
 from app.llm.client import CallStats, ChatRole, LLMClient
-from app.prompts import compliance_v1
+from app.prompts import compliance_prompt
 
 log = logging.getLogger("app.agents.compliance")
 
-PROMPT_VERSION = compliance_v1.PROMPT_VERSION
 NO_RULE_TYPES = {None, "", "other"}
 
 
@@ -40,7 +39,7 @@ class Finding:
     retrieved_rule_ids: list[str] = field(default_factory=list)
     citation_valid: bool = True
     model: str | None = None
-    prompt_version: str | None = PROMPT_VERSION
+    prompt_version: str | None = None
     error: str | None = None
     clause_id: uuid.UUID | None = None
     calls: list[CallStats] = field(default_factory=list)
@@ -77,6 +76,8 @@ class ComplianceAgent:
         self.llm = llm
         self.retriever = retriever
         self.role: ChatRole = role or llm.settings.compliance_role
+        self.prompt = compliance_prompt(llm.settings.compliance_prompt_version)
+        self.prompt_version: str = self.prompt.PROMPT_VERSION
         self._vectors: dict[str, list[float]] = {}
 
     def prepare(self, clauses: list[ClauseInput]) -> None:
@@ -110,9 +111,9 @@ class ComplianceAgent:
 
         result, stats = self.llm.chat_structured(
             self.role,
-            compliance_v1.build_messages(clause.heading, clause.text, rules),
+            self.prompt.build_messages(clause.heading, clause.text, rules),
             assessment_schema(ids),
-            prompt_version=PROMPT_VERSION,
+            prompt_version=self.prompt_version,
             temperature=0.0,
         )
         valid = result.rule_id in ids
@@ -127,7 +128,7 @@ class ComplianceAgent:
             retrieved_rule_ids=ids,
             citation_valid=valid,
             model=stats.model,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=self.prompt_version,
             clause_id=clause.clause_id,
             calls=[stats],
             rule=next((r for r in rules if r.rule_id == result.rule_id), None),

@@ -322,7 +322,7 @@ def evaluate(set_name: str, settings: Any, *, redlines: bool = True, keep_text: 
     from app.agents.extraction import ExtractionAgent
     from app.graph import build_reviewer, run_review
     from app.llm import LLMClient
-    from app.prompts import compliance_v1, redline_v1, verifier_v1
+    from app.prompts import redline_v1, verifier_v1
     from app.rag import Retriever, SearchClient
 
     llm = LLMClient(settings)
@@ -374,7 +374,7 @@ def evaluate(set_name: str, settings: Any, *, redlines: bool = True, keep_text: 
             flush=True,
         )
 
-    versions = [*prompts.values(), compliance_v1.PROMPT_VERSION]
+    versions = [*prompts.values(), settings.compliance_prompt_version]
     if redlines:
         versions += [redline_v1.PROMPT_VERSION, verifier_v1.PROMPT_VERSION]
     meta = {

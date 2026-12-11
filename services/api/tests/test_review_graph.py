@@ -18,6 +18,7 @@ def finding(clause: ClauseInput, risk: str = "low", rule: str | None = "TRM-01")
         rationale="r",
         retrieved_rule_ids=["TRM-01", "TRM-02", "TRM-03"],
         model="mistral-large-3",
+        prompt_version="compliance_v1",
     )
 
 

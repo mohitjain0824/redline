@@ -83,6 +83,8 @@ class Settings(BaseSettings):
     review_max_concurrency: int = 4
     # Which chat model runs each step (main or cheap); M04 compares them for compliance (ADR-003).
     compliance_role: Literal["main", "cheap"] = "main"
+    # Compliance prompt version (app/prompts); M04's tuning log records which one is the default.
+    compliance_prompt_version: str = "compliance_v1"
     redline_role: Literal["main", "cheap"] = "main"
     verifier_role: Literal["main", "cheap"] = "main"
     # Redline -> verify rounds per clause (spec: at most 2).
