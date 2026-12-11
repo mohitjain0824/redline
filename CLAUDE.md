@@ -4,7 +4,7 @@ Agentic workbench that reviews vendor contracts for a fictional bank, **Meridian
 
 ## Fixed decisions (do not revisit)
 
-- **Azure:** region East US 2, resource group `rg-redline-dev` only, Foundry project `mj-redline`. AI Search on the **Free** tier.
+- **Azure:** region East US 2, resource group `rg-redline-dev` only, Foundry project `mj-redline`. AI Search on the **Free** tier: `mj-redline-search` is the one exception to the region, in East US, because East US 2 had no search capacity (ADR-002).
 - **Models:**
   - Today: `mistral-large-3` (main: compliance, redlines, memo), `gpt-oss-120b` with `reasoning_effort=low` (cheap: classification, routing, Q&A), `cohere-embed-v5-pro` (embeddings).
   - `gpt-oss-120b` replaced `mistral-small-2503`, which rejects `json_schema` output. Its reasoning tokens are billed inside `completion_tokens`, so count them in cost.
@@ -51,6 +51,7 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make check` | Lint, format check, unit tests, repo checks. Must be green to finish a step | Day 0, grows each milestone |
 | `make smoke` | Call each Foundry deployment; JSON-schema output on main and cheap; prints OK per model | Day 0 |
 | `make ingest` | Parse all 50 contracts with Document Intelligence F0 (cached by file hash) and print pages, seconds per page and hidden-text flags | M02 |
+| `make index` | Rebuild the AI Search playbook index from `rules.json` (one chunk per rule). Re-run after the embedding model changes | M03 |
 | `make eval-extract` | Classification and key-field scorecard on dev | M02 |
 | `make review FILE=...` | Review one contract from the CLI and print findings | M03 |
 | `make eval-retrieval` | Hit@3 on 60 clause-to-rule cases | M03 |
