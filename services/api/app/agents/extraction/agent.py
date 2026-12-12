@@ -1,13 +1,14 @@
 """Extraction agent: segment clauses, classify them, pull key fields. Cheap model, temperature 0."""
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from sqlalchemy.orm import Session
 
 from app.agents.extraction.schemas import ClauseClassification, KeyFields
 from app.agents.extraction.segment import Segment, segment
 from app.db.models import Clause, Contract
+from app.guardrails.sanitize import flags_of, neutralise, neutralised_document
 from app.ingest.model import NormalisedDocument
 from app.llm.client import CallStats, LLMClient
 from app.prompts import classify_v1, keyfields_v1
@@ -65,8 +66,10 @@ class ExtractionAgent:
 
     def run(self, doc: NormalisedDocument) -> Extraction:
         segments = segment(doc)
-        labels, classify_stats = self.classify(segments)
-        fields, field_stats = self.key_fields(doc)
+        # The models read the clauses without flagged passages; the stored clauses keep everything.
+        flags = flags_of(doc)
+        labels, classify_stats = self.classify([replace(s, text=neutralise(s.text, flags)) for s in segments])
+        fields, field_stats = self.key_fields(neutralised_document(doc))
         calls = [s for s in (classify_stats, field_stats) if s is not None]
         return Extraction(
             clauses=[ExtractedClause(s, labels.get(f"c{s.ordinal}")) for s in segments],

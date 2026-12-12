@@ -38,6 +38,8 @@ from app.db.models import Finding as FindingRow
 from app.graph.clause import FindingRef, build_reviewer
 from app.graph.review import RISK_ORDER, _finding_row
 from app.graph.usage import review_usage
+from app.guardrails.prompt_shields import PromptShields
+from app.guardrails.sanitize import flags_of, neutralise
 from app.ingest.docintel import DocIntelClient
 from app.jobs import events
 from app.llm.client import LLMClient
@@ -89,6 +91,7 @@ class ReviewWorkflow:
         checkpointer,  # type: ignore[no-untyped-def]  # a LangGraph checkpoint saver
         extractor: Extractor | None,
         summarise: Summarise | None = None,
+        shields: PromptShields | None = None,
     ) -> None:
         self.review_id = review_id
         self.sessions = session_factory
@@ -96,6 +99,7 @@ class ReviewWorkflow:
         self.docintel = docintel
         self.extractor = extractor
         self.summarise = summarise
+        self.shields = shields
         self._trace: Context | None = None
         self.compliance, reviewer = build_reviewer(llm, retriever)
         self.clause_graph = reviewer.build_graph(self, subgraph=True)
@@ -193,7 +197,7 @@ class ReviewWorkflow:
         self._step("ingest", "started")
         with self.sessions() as session:
             contract = session.get(Contract, uuid.UUID(state["contract_id"]))
-            doc = ingest_contract(session, contract, self.docintel)
+            doc = ingest_contract(session, contract, self.docintel, self.shields)
         self._step("ingest", "finished", pages=doc.page_count)
         return {}
 
@@ -202,12 +206,13 @@ class ReviewWorkflow:
         self._step("extract", "started")
         with self.sessions() as session:
             contract = session.get(Contract, uuid.UUID(state["contract_id"]))
-            doc = ingest_contract(session, contract, self.docintel)
+            doc = ingest_contract(session, contract, self.docintel, self.shields)
             extract_contract(session, contract, doc, self.extractor)
+            flags = flags_of(doc)
             clauses = [
                 ClauseInput(
                     ordinal=c.ordinal,
-                    text=c.text,
+                    text=neutralise(c.text, flags),
                     heading=c.heading,
                     clause_type=c.clause_type,
                     clause_id=c.id,
@@ -218,6 +223,10 @@ class ReviewWorkflow:
             review.clause_count = len(clauses)
             session.commit()
         self._step("extract", "finished", clauses=len(clauses))
+        if flags:
+            injected = sum(f.source == "prompt_shield" for f in flags)
+            counts = {"injection": injected, "hidden_text": len(flags) - injected}
+            self._emit("security.warning", counts, key="security")
         return {"clauses": clauses}
 
     def _prepare(self, state: WorkflowState) -> dict[str, Any]:

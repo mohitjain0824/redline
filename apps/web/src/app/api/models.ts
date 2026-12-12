@@ -38,5 +38,7 @@ export type { ReviewEvent } from './models/review-event';
 export type { ReviewRequest } from './models/review-request';
 export type { ReviewStatus } from './models/review-status';
 export type { RuleOut } from './models/rule-out';
+export type { SecurityFlagOut } from './models/security-flag-out';
+export type { SecurityOut } from './models/security-out';
 export type { StepUsage } from './models/step-usage';
 export type { ValidationError } from './models/validation-error';

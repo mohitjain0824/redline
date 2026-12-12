@@ -16,6 +16,7 @@ from app.db.models import FINISHED_REVIEW_STATUSES, Job, JobKind, Review, Review
 from app.graph.checkpoint import make_serde
 from app.graph.usage import EventLedger
 from app.graph.workflow import ReviewWorkflow, Summarise
+from app.guardrails.prompt_shields import PromptShields, make_shields
 from app.ingest.docintel import DocIntelClient
 from app.ingest.pipeline import IngestError
 from app.jobs import events
@@ -58,6 +59,8 @@ class Services:
     # Extraction and summary through the review's own client (None: `extractor`, and no memo).
     review_extractor: Callable[[LLMClient], Extractor] | None = None
     summarise_factory: Callable[[LLMClient], Summarise] | None = None
+    # Screens document text for injected instructions (None: hidden-text flags only).
+    shields: PromptShields | None = None
     # A LangGraph checkpoint saver. In memory unless the worker gives it Postgres.
     checkpointer: Any = field(default_factory=lambda: InMemorySaver(serde=make_serde()))
 
@@ -65,6 +68,7 @@ class Services:
 def build_services(session_factory: sessionmaker[Session], settings: Settings, **overrides: Any) -> Services:
     http = httpx.Client(timeout=settings.llm_timeout_seconds)
     search = SearchClient(settings)
+    overrides.setdefault("shields", make_shields(settings))
     return Services(
         session_factory=session_factory,
         settings=settings,
@@ -83,7 +87,13 @@ def build_services(session_factory: sessionmaker[Session], settings: Settings, *
 def _prepare(services: Services, job: Job) -> None:
     with span("contract.prepare", attributes={"redline.contract_id": str(job.contract_id)}):
         try:
-            prepare_contract(services.session_factory, job.contract_id, services.docintel, services.extractor)
+            prepare_contract(
+                services.session_factory,
+                job.contract_id,
+                services.docintel,
+                services.extractor,
+                services.shields,
+            )
         except IngestError as err:  # the file itself is the problem: retrying cannot help
             mark_failed(services.session_factory, job.contract_id, describe_error(err))
 
@@ -105,6 +115,7 @@ def workflow_for(services: Services, review_id: uuid.UUID) -> ReviewWorkflow:
         checkpointer=services.checkpointer,
         extractor=services.review_extractor(llm) if services.review_extractor else services.extractor,
         summarise=services.summarise_factory(llm) if services.summarise_factory else None,
+        shields=services.shields,
     )
 
 

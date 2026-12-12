@@ -30,12 +30,16 @@ from app.db.models import (
     ReviewStatus,
 )
 from app.guardrails.rate_limits import rate_limited
+from app.guardrails.sanitize import contains, flags_of
+from app.ingest.model import NormalisedDocument
 from app.jobs import events, queue
 from app.observability.tracing import current_traceparent
 from app.policy import needs_approval
 from app.rag.chunks import RULES_JSON, RuleChunk, chunks_by_id
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
+
+EXCERPT_CHARS = 300
 
 
 class RuleOut(BaseModel):
@@ -132,6 +136,25 @@ class ReviewCreated(BaseModel):
     status: ReviewStatus
 
 
+class SecurityFlagOut(BaseModel):
+    source: Literal["hidden_text", "prompt_shield"]
+    reason: str
+    page: int | None
+    # The clause the passage sits in, when it is part of one.
+    clause_ordinal: int | None
+    excerpt: str
+    # Whether the passage was left out of what the models read.
+    excluded: bool
+
+
+class SecurityOut(BaseModel):
+    """What the guardrails found in the contract's file."""
+
+    injection_count: int = 0
+    hidden_text_count: int = 0
+    flags: list[SecurityFlagOut] = []
+
+
 class ReviewDetail(BaseModel):
     id: uuid.UUID
     contract_id: uuid.UUID
@@ -154,6 +177,7 @@ class ReviewDetail(BaseModel):
     findings: list[FindingOut]
     # The summary agent's risk memo, once the review is done.
     memo: Memo | None = None
+    security: SecurityOut = SecurityOut()
 
 
 @lru_cache(maxsize=4)
@@ -182,6 +206,25 @@ def finding_out(f: Finding, rules: dict[str, RuleChunk]) -> FindingOut:
         redline=_redline(f.redline),
         approval=ApprovalOut.model_validate(f.approval, from_attributes=True) if f.approval else None,
     )
+
+
+def security_out(contract: Contract) -> SecurityOut:
+    if contract.document is None:
+        return SecurityOut()
+    flags = flags_of(NormalisedDocument.model_validate(contract.document.normalised))
+    out = [
+        SecurityFlagOut(
+            source=flag.source,
+            reason=flag.reason,
+            page=flag.page,
+            clause_ordinal=next((c.ordinal for c in contract.clauses if contains(c.text, flag.text)), None),
+            excerpt=flag.text[:EXCERPT_CHARS],
+            excluded=flag.excluded,
+        )
+        for flag in flags
+    ]
+    injected = sum(f.source == "prompt_shield" for f in out)
+    return SecurityOut(injection_count=injected, hidden_text_count=len(out) - injected, flags=out)
 
 
 def pending_approvals(review: Review) -> list[uuid.UUID]:
@@ -245,8 +288,9 @@ def get_review(review_id: uuid.UUID, request: Request, session: SessionDep) -> R
     if review is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found")
     rules = playbook_rules(request.app.state.settings.playbook_rules_path)
-    computed = ("usage", "findings", "pending_approvals")
+    computed = ("usage", "findings", "pending_approvals", "security")
     return ReviewDetail(
+        security=security_out(review.contract),
         **{k: getattr(review, k) for k in ReviewDetail.model_fields if k not in computed},
         usage=review.usage or {},
         pending_approvals=pending_approvals(review),

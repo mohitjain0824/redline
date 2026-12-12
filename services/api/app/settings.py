@@ -125,6 +125,11 @@ class Settings(BaseSettings):
     demo_manager_password: SecretStr = SecretStr("")
     entra_tenant_id: str = ""
     entra_client_id: str = ""
+    # Prompt Shields screens document text and chat questions (app/guardrails). Blank endpoint and key
+    # mean the Foundry resource's own, which serves Content Safety.
+    prompt_shields: Literal["on", "off"] = "on"
+    content_safety_endpoint: str = ""
+    content_safety_key: SecretStr = SecretStr("")
     # Traces go to Application Insights when set (app/observability/tracing.py); blank turns it off.
     applicationinsights_connection_string: SecretStr = SecretStr("")
     # Requests per user per minute (in memory, per API process).

@@ -27,7 +27,10 @@ from app.api.reviews import RuleOut, playbook_rules, rule_out
 from app.auth.deps import CurrentUser
 from app.auth.tokens import User
 from app.db.models import Review
+from app.guardrails.prompt_shields import PromptShields, ShieldError
 from app.guardrails.rate_limits import check_rate
+from app.guardrails.sanitize import flags_of, neutralise
+from app.ingest.model import NormalisedDocument
 from app.llm.client import LLMClient, UsageLedger
 from app.policy import needs_approval
 from app.rag.retriever import Retriever
@@ -100,9 +103,11 @@ def build_agent(settings: Settings, ledger: UsageLedger) -> tuple[QAAgent, Retri
 
 def _context(review: Review, retriever: Retriever) -> QAContext:
     contract = review.contract
+    doc = contract.document
+    flags = flags_of(NormalisedDocument.model_validate(doc.normalised)) if doc else []
     return QAContext(
         filename=contract.filename,
-        clauses=[ContextClause(c.ordinal, c.heading, c.text) for c in contract.clauses],
+        clauses=[ContextClause(c.ordinal, c.heading, neutralise(c.text, flags)) for c in contract.clauses],
         findings=[
             ContextFinding(
                 f.clause_ordinal,
@@ -115,6 +120,34 @@ def _context(review: Review, retriever: Retriever) -> QAContext:
         ],
         search_rules=lambda query: retriever.retrieve(query, None),
     )
+
+
+def _screen(request: Request, session: Session, review: Review, user: User, question: str) -> None:
+    """Refuse a question that tries to override the model's instructions, and record that it did."""
+    shields: PromptShields | None = request.app.state.shields
+    if shields is None:
+        return
+    try:
+        attack = shields.attack_in_prompt(question)
+    except ShieldError as err:
+        log.warning("question not screened: %s", err)
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "The safety check is unavailable. Try again."
+        ) from None
+    if not attack:
+        return
+    audit.record(
+        session,
+        "chat.blocked",
+        actor=user.name,
+        role=user.role,
+        target_type="review",
+        target_id=review.id,
+        review_id=review.id,
+        details={"reason": "prompt_injection"},
+    )
+    session.commit()
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, "That question was blocked as a prompt injection")
 
 
 def _sse(event: ChatEvent) -> str:
@@ -172,9 +205,11 @@ def _record(
     response_class=StreamingResponse,
     responses={
         200: {"model": ChatEvent, "description": "Server-Sent Events of ChatEvent"},
+        400: {"description": "Blocked as a prompt injection"},
         404: {"description": "Not found"},
         409: {"description": "The contract has no clauses yet"},
         429: {"description": "Too many questions this minute"},
+        503: {"description": "The safety check is unavailable"},
     },
 )
 def ask_review(
@@ -191,6 +226,7 @@ def ask_review(
     if not review.contract.clauses:
         raise HTTPException(status.HTTP_409_CONFLICT, "The contract has not been read yet")
     check_rate(request, "chat", user)  # per user, counted once the question is valid
+    _screen(request, session, review, user, body.question)
     ledger = UsageLedger()
     agent, retriever = build_agent(settings, ledger)
     context = _context(review, retriever)  # read everything now: the thread has no session

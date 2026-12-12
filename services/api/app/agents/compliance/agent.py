@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from app.agents.compliance.schemas import UNASSESSED, assessment_schema
+from app.guardrails.citations import assess_citing_retrieved
+from app.guardrails.output import WITHHELD, leaks
 from app.llm.client import CallStats, ChatRole, LLMClient
 from app.prompts import compliance_prompt
 
@@ -92,6 +94,8 @@ class ComplianceAgent:
             self._vectors.update(zip(texts, self.retriever.embed_queries(texts), strict=True))
 
     def assess(self, clause: ClauseInput) -> Finding:
+        if not clause.text.strip():
+            return unassessed(clause, "the whole clause was excluded as a suspected injection")
         if clause.clause_type in NO_RULE_TYPES:
             return Finding(
                 clause_ordinal=clause.ordinal,
@@ -109,27 +113,40 @@ class ComplianceAgent:
         if not rules:
             return unassessed(clause, "no playbook rules retrieved")
 
-        result, stats = self.llm.chat_structured(
-            self.role,
-            self.prompt.build_messages(clause.heading, clause.text, rules),
-            assessment_schema(ids),
-            prompt_version=self.prompt_version,
-            temperature=0.0,
-        )
-        valid = result.rule_id in ids
+        schema = assessment_schema(ids)
+
+        def ask(messages):  # type: ignore[no-untyped-def]
+            return self.llm.chat_structured(
+                self.role, messages, schema, prompt_version=self.prompt_version, temperature=0.0
+            )
+
+        messages = self.prompt.build_messages(clause.heading, clause.text, rules)
+        result, calls, valid = assess_citing_retrieved(ask, messages, ids)
+        stats = calls[-1]
         if not valid:
-            log.warning("clause %s cites %s, not in retrieved %s", clause.ordinal, result.rule_id, ids)
+            rejected = unassessed(clause, f"cited {result.rule_id}, which was not retrieved", ids)
+            rejected.calls = calls
+            return rejected
+        rationale = result.rationale.strip()
+        texts = [f"{r.standard_position} {r.acceptable_fallback} {r.unacceptable_position}" for r in rules]
+        if leaks(rationale, texts):
+            result, stats = ask(messages)
+            calls.append(stats)
+            rationale = result.rationale.strip()
+            if result.rule_id not in ids or leaks(rationale, texts):
+                log.warning("clause %s rationale withheld: it repeated instructions", clause.ordinal)
+                rationale = WITHHELD
         return Finding(
             clause_ordinal=clause.ordinal,
             clause_type=clause.clause_type,
             risk_level=result.risk_level,
             rule_id=result.rule_id,
-            rationale=result.rationale.strip(),
+            rationale=rationale,
             retrieved_rule_ids=ids,
             citation_valid=valid,
             model=stats.model,
             prompt_version=self.prompt_version,
             clause_id=clause.clause_id,
-            calls=[stats],
+            calls=calls,
             rule=next((r for r in rules if r.rule_id == result.rule_id), None),
         )
