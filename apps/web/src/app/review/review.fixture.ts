@@ -219,6 +219,8 @@ export const REVIEW_FIXTURE: ReviewView = {
     },
     "started_at": "2026-12-11T19:17:34.095404",
     "finished_at": "2026-12-11T19:18:17.560064",
+    "error": null,
+    "pending_approvals": [],
     "findings": [
       {
         "id": "a7965275-0197-448f-b3e2-f49cd2b87f9b",

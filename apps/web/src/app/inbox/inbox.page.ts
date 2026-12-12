@@ -9,7 +9,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Api, listContracts } from '../api';
+import { Router } from '@angular/router';
+import { Api, createReview, listContracts } from '../api';
 import type { ContractStatus, ContractSummary } from '../api';
 import { ContractUpload } from './contract-upload';
 
@@ -34,6 +35,9 @@ const STATUS_LABELS: Record<ContractStatus, string> = {
     <h2>Contract inbox</h2>
     <app-contract-upload (uploaded)="onUploaded($event)" />
 
+    @if (reviewError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
     @if (loadError(); as message) {
       <p class="error" role="alert">{{ message }}</p>
     }
@@ -49,6 +53,7 @@ const STATUS_LABELS: Record<ContractStatus, string> = {
             <th scope="col">Type</th>
             <th scope="col">Status</th>
             <th scope="col">Uploaded</th>
+            <th scope="col">Review</th>
           </tr>
         </thead>
         <tbody>
@@ -65,6 +70,13 @@ const STATUS_LABELS: Record<ContractStatus, string> = {
                 }
               </td>
               <td>{{ c.created_at | date: 'd MMM y, HH:mm' }}</td>
+              <td>
+                @if (c.status === 'ready') {
+                  <button type="button" [disabled]="starting() !== null" (click)="startReview(c)">
+                    Start review
+                  </button>
+                }
+              </td>
             </tr>
           }
         </tbody>
@@ -152,6 +164,7 @@ const STATUS_LABELS: Record<ContractStatus, string> = {
 })
 export class InboxPage {
   private readonly api = inject(Api);
+  private readonly router = inject(Router);
   private readonly pollMs = inject(INBOX_POLL_MS);
   private readonly pendingTasks = inject(PendingTasks);
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -160,6 +173,8 @@ export class InboxPage {
   readonly contracts = signal<ContractSummary[]>([]);
   readonly loaded = signal(false);
   readonly loadError = signal<string | null>(null);
+  readonly starting = signal<string | null>(null);
+  readonly reviewError = signal<string | null>(null);
   readonly processing = computed(
     () => this.contracts().filter((c) => !TERMINAL.has(c.status)).length,
   );
@@ -179,6 +194,23 @@ export class InboxPage {
   onUploaded(created: ContractSummary): void {
     this.contracts.update((list) => [created, ...list.filter((c) => c.id !== created.id)]);
     this.refresh();
+  }
+
+  /** Queues a review and follows it; a contract already under review opens that review. */
+  async startReview(contract: ContractSummary): Promise<void> {
+    this.starting.set(contract.id);
+    this.reviewError.set(null);
+    try {
+      const review = await this.api.invoke(createReview, { body: { contract_id: contract.id } });
+      await this.router.navigate(['/review', review.id, 'activity']);
+    } catch (error) {
+      const { status, error: body } = error as { status?: number; error?: { detail?: string } };
+      const running = status === 409 ? /[0-9a-f-]{36}/.exec(body?.detail ?? '')?.[0] : undefined;
+      if (running) await this.router.navigate(['/review', running, 'activity']);
+      else this.reviewError.set(body?.detail ?? 'Could not start the review.');
+    } finally {
+      this.starting.set(null);
+    }
   }
 
   /** Loads the list; the request counts as pending work so the app is only stable once it lands. */

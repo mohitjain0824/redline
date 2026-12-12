@@ -23,5 +23,5 @@ RUN useradd --create-home --uid 1000 redline \
 USER redline
 
 EXPOSE 8000
-# Apply migrations, then serve. Until the M05 worker exists this is the only process touching the schema.
+# Apply migrations, then serve. The worker runs this image with another command and starts after the API.
 CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

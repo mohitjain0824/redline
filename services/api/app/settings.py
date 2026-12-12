@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     model_cheap_price_out_per_mtok: OptionalFloat = None
     model_embed_price_in_per_mtok: OptionalFloat = None
 
+    # A deployment's requests-per-minute quota; the wrapper paces calls under it. Blank = no pacing.
+    model_main_rpm: OptionalInt = None
+    model_cheap_rpm: OptionalInt = None
+    model_embed_rpm: OptionalInt = None
+
     embed_api: Literal["openai", "cohere"] = "openai"
     embed_dimensions: OptionalInt = None
 
@@ -87,6 +92,7 @@ class Settings(BaseSettings):
     compliance_prompt_version: str = "compliance_v3"
     redline_role: Literal["main", "cheap"] = "main"
     verifier_role: Literal["main", "cheap"] = "main"
+    summary_role: Literal["main", "cheap"] = "main"
     # Redline -> verify rounds per clause (spec: at most 2).
     redline_max_rounds: int = 2
 
@@ -94,6 +100,15 @@ class Settings(BaseSettings):
     storage_dir: str = "storage"
     # 4 MB is the Document Intelligence F0 per-file limit.
     max_upload_bytes: int = 4 * 1024 * 1024
+
+    # The worker (app/jobs): jobs run in parallel, and where parsed documents are cached.
+    worker_concurrency: int = 4
+    docintel_cache_dir: OptionalStr = None  # default: <storage_dir>/docintel-cache
+    # Where rules.json is when it is not at data/playbook/ in a checkout (the containers).
+    playbook_rules_path: OptionalStr = None
+
+    # Development only, until Entra ID (M07): take the user and role from X-Dev-User and X-Dev-Role.
+    dev_auth_enabled: bool = False
 
     cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
         default_factory=lambda: ["http://localhost:4200"]
@@ -116,6 +131,11 @@ class Settings(BaseSettings):
         return {"main": self.model_main_reasoning_effort, "cheap": self.model_cheap_reasoning_effort}.get(
             role
         )
+
+    def requests_per_minute(self, role: Role) -> int | None:
+        return {"main": self.model_main_rpm, "cheap": self.model_cheap_rpm, "embed": self.model_embed_rpm}[
+            role
+        ]
 
     def prices(self, role: Role) -> tuple[float | None, float | None]:
         """USD per million input and output tokens, or None when not configured."""

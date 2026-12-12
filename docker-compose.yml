@@ -27,15 +27,54 @@ services:
       POSTGRES_PORT: "5432"
       CORS_ORIGINS: http://localhost:4200
       STORAGE_DIR: /srv/storage
+      PLAYBOOK_RULES_PATH: /srv/playbook/rules.json
+      # Local stack only: the role comes from the X-Dev-Role header until Entra ID (M07).
+      DEV_AUTH_ENABLED: "true"
     volumes:
       - uploads:/srv/storage
+      - ./data/playbook:/srv/playbook:ro
     ports:
-      - "8000:8000"
+      # This machine only, because the dev role headers are on. Both loopbacks: "localhost" may be either.
+      - "127.0.0.1:8000:8000"
+      - "[::1]:8000:8000"
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker:
+    build: ./services/api
+    command: ["python", "-m", "app.jobs.worker"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      STORAGE_DIR: /srv/storage
+      PLAYBOOK_RULES_PATH: /srv/playbook/rules.json
+      # The worker runs reviews in parallel, so it paces calls to the deployments' request quotas.
+      MODEL_MAIN_RPM: ${MODEL_MAIN_RPM:-20}
+      MODEL_EMBED_RPM: ${MODEL_EMBED_RPM:-20}
+      # Parsed documents are shared with the CLI and evals, so a known file spends no F0 pages.
+      DOCINTEL_CACHE_DIR: /srv/docintel-cache
+    volumes:
+      - uploads:/srv/storage
+      - ./data/playbook:/srv/playbook:ro
+      - ./.cache/docintel:/srv/docintel-cache
+    depends_on:
+      api: # applies the migrations before it reports healthy
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,sys,time,tempfile; p=os.path.join(tempfile.gettempdir(),'redline-worker.alive'); sys.exit(time.time()-os.path.getmtime(p) > 30)"
       interval: 10s
       timeout: 3s
       retries: 5

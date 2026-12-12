@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { provideApiConfiguration } from '../api';
 import type { ContractStatus, ContractSummary } from '../api';
 import { INBOX_POLL_MS, InboxPage } from './inbox.page';
@@ -97,6 +98,36 @@ describe('InboxPage', () => {
     expect(fixture.nativeElement.querySelector('tbody td')?.textContent).toBe('new.pdf');
     http.expectOne(LIST).flush([contract('new', 'ready'), contract('a', 'ready')]);
     await fixture.whenStable();
+  });
+
+  it('starts a review of a ready contract and opens its activity', async () => {
+    const fixture = await render([contract('a', 'ready'), contract('b', 'failed')]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const buttons = fixture.nativeElement.querySelectorAll('tbody button');
+    expect(buttons).toHaveLength(1);
+
+    buttons[0].click();
+    const request = http.expectOne({ method: 'POST', url: 'http://api.test/reviews' });
+    expect(request.request.body).toEqual({ contract_id: 'a' });
+    request.flush({ id: 'r1', contract_id: 'a', status: 'queued' });
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledWith(['/review', 'r1', 'activity']);
+  });
+
+  it('opens the review that is already running', async () => {
+    const fixture = await render([contract('a', 'ready')]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const running = '0f8fad5b-d9cb-469f-a165-70867728950e';
+
+    const done = fixture.componentInstance.startReview(contract('a', 'ready'));
+    http
+      .expectOne('http://api.test/reviews')
+      .flush(
+        { detail: `Review ${running} of this contract is not finished` },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await done;
+    expect(navigate).toHaveBeenCalledWith(['/review', running, 'activity']);
   });
 
   it('says when the API cannot be reached', async () => {

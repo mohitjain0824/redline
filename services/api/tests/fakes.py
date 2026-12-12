@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+from app.db.models import Contract
 from app.ingest.docintel import AnalyzeStats, DocIntelClient, DocIntelError
 from app.settings import Settings
 
@@ -141,3 +142,18 @@ class FakeRetriever:
         self.vectors_seen.append(vector)
         hits = [c for c in self.chunks if c.clause_type == clause_type][: self.k]
         return [RetrievedRule.from_hit({**c.search_document(), "@search.score": 1.0}) for c in hits]
+
+
+def make_contract(session, **values) -> Contract:
+    """A stored contract row for queue, worker and workflow tests."""
+    contract = Contract(
+        filename=values.pop("filename", "contract.pdf"),
+        content_type="application/pdf",
+        sha256="0" * 64,
+        size_bytes=1,
+        storage_path=values.pop("storage_path", "contract.pdf"),
+        **values,
+    )
+    session.add(contract)
+    session.commit()
+    return contract

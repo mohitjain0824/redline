@@ -1,7 +1,8 @@
-"""Process an uploaded contract: ingest, then extract. Status moves uploaded → ingesting → extracting → ready.
+"""Prepare an uploaded contract: ingest, then extract. Status moves uploaded → ingesting → extracting → ready.
 
-Temporary until M05: this runs in FastAPI BackgroundTasks inside the API process. M05 moves it to the
-Postgres job queue and the worker, which make it durable across restarts.
+Run by the worker (the `prepare_contract` job, and the first two steps of a review). Re-running is
+safe: a stage that already finished is skipped. Errors propagate, so the job queue can retry;
+`mark_failed` records the final one on the contract.
 """
 
 import logging
@@ -23,55 +24,30 @@ log = logging.getLogger("app.processing")
 Extractor = Callable[[Session, Contract, NormalisedDocument], None]
 
 
-ContractProcessor = Callable[[uuid.UUID], None]
-ProcessorFactory = Callable[[sessionmaker[Session], Settings], ContractProcessor]
+def make_docintel(settings: Settings) -> DocIntelClient:
+    cache = settings.docintel_cache_dir or str(Path(settings.storage_dir) / "docintel-cache")
+    return DocIntelClient(settings, cache_dir=Path(cache))
 
 
-def default_processor(session_factory: sessionmaker[Session], settings: Settings) -> ContractProcessor:
-    docintel = DocIntelClient(settings, cache_dir=Path(settings.storage_dir) / "docintel-cache")
-    return make_processor(session_factory, docintel, extractor=_lazy_extractor(settings))
-
-
-def _lazy_extractor(settings: Settings) -> Extractor:
-    """Build the LLM client on first use, so the API starts without model settings."""
-    built: list[Extractor] = []
+def lazy_extractor(settings: Settings, llm_factory: Callable[[], object] | None = None) -> Extractor:
+    """Build the LLM client on first use, so a worker starts without model settings."""
 
     def extract(session: Session, contract: Contract, doc: NormalisedDocument) -> None:
-        if not built:
-            from app.agents.extraction import make_extractor
-            from app.llm import LLMClient
+        from app.agents.extraction import make_extractor
+        from app.llm import LLMClient
 
-            built.append(make_extractor(LLMClient(settings)))
-        built[0](session, contract, doc)
+        llm = llm_factory() if llm_factory else LLMClient(settings)
+        make_extractor(llm)(session, contract, doc)
 
     return extract
 
 
-def make_processor(
-    session_factory: sessionmaker[Session],
-    docintel: DocIntelClient,
-    extractor: Extractor | None,
-) -> Callable[[uuid.UUID], None]:
-    def process(contract_id: uuid.UUID) -> None:
-        with session_factory() as session:
-            contract = session.get(Contract, contract_id)
-            if contract is None:
-                return
-            try:
-                _run(session, contract, docintel, extractor)
-            except Exception as err:  # noqa: BLE001 (any failure must land on the contract row)
-                session.rollback()
-                contract = session.get(Contract, contract_id)
-                contract.status = ContractStatus.failed
-                contract.error = str(err) if isinstance(err, IngestError) else f"{type(err).__name__}: {err}"
-                session.commit()
-                log.warning("contract %s failed: %s", contract_id, contract.error)
-
-    return process
-
-
-def _run(session: Session, contract: Contract, docintel: DocIntelClient, extractor: Extractor | None) -> None:
+def ingest_contract(session: Session, contract: Contract, docintel: DocIntelClient) -> NormalisedDocument:
+    """The normalised document, parsing the file only when the contract does not have one yet."""
+    if contract.document is not None:
+        return NormalisedDocument.model_validate(contract.document.normalised)
     contract.status = ContractStatus.ingesting
+    contract.error = None
     session.commit()
 
     doc = ingest_bytes(Path(contract.storage_path).read_bytes(), contract.filename, docintel)
@@ -85,8 +61,45 @@ def _run(session: Session, contract: Contract, docintel: DocIntelClient, extract
     )
     contract.status = ContractStatus.extracting
     session.commit()
+    return doc
 
-    if extractor is not None:
-        extractor(session, contract, doc)
-        contract.status = ContractStatus.ready
+
+def extract_contract(
+    session: Session, contract: Contract, doc: NormalisedDocument, extractor: Extractor | None
+) -> None:
+    """Clauses and key fields, stored together with the `ready` status (all or nothing)."""
+    if contract.status == ContractStatus.ready or extractor is None:
+        return
+    extractor(session, contract, doc)
+    contract.status = ContractStatus.ready
+    contract.error = None
+    session.commit()
+
+
+def prepare_contract(
+    session_factory: sessionmaker[Session],
+    contract_id: uuid.UUID,
+    docintel: DocIntelClient,
+    extractor: Extractor | None,
+) -> None:
+    with session_factory() as session:
+        contract = session.get(Contract, contract_id)
+        if contract is None or contract.status == ContractStatus.ready:
+            return
+        doc = ingest_contract(session, contract, docintel)
+        extract_contract(session, contract, doc, extractor)
+
+
+def describe_error(err: Exception) -> str:
+    return str(err) if isinstance(err, IngestError) else f"{type(err).__name__}: {err}"
+
+
+def mark_failed(session_factory: sessionmaker[Session], contract_id: uuid.UUID, error: str) -> None:
+    with session_factory() as session:
+        contract = session.get(Contract, contract_id)
+        if contract is None or contract.status == ContractStatus.ready:
+            return
+        contract.status = ContractStatus.failed
+        contract.error = error
         session.commit()
+    log.warning("contract %s failed: %s", contract_id, error)

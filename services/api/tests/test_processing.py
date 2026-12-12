@@ -1,13 +1,14 @@
-"""Upload → background ingest (and extraction) → status, with fake Document Intelligence."""
+"""Upload → the worker's prepare job (ingest, extraction) → status, with fake Document Intelligence."""
 
 import json
 
 from fakes import CONTRACTS, FakeDocIntel, result_from_labels
 from fastapi.testclient import TestClient
 
-from app.db.models import Base, Clause, Contract, Document
+from app.db.models import Base, Clause, Contract, Document, Job
+from app.jobs.handlers import Services
+from app.jobs.worker import Worker
 from app.main import create_app
-from app.processing import make_processor
 from app.settings import Settings
 
 
@@ -16,12 +17,24 @@ def dev(name: str) -> tuple[dict, bytes]:
     return labels, (CONTRACTS / "dev" / f"{name}.{labels['format']}").read_bytes()
 
 
-def app_with(settings: Settings, docintel: FakeDocIntel, extractor=None) -> TestClient:
-    app = create_app(
-        settings, processor_factory=lambda sf, _s: make_processor(sf, docintel, extractor=extractor)
-    )
+class Processed(TestClient):
+    """A client whose uploads are prepared by a worker before the response is handed back."""
+
+    def __init__(self, app, worker: Worker) -> None:  # type: ignore[no-untyped-def]
+        super().__init__(app)
+        self.worker = worker
+
+    def post(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        response = super().post(*args, **kwargs)
+        self.worker.run_until_idle()
+        return response
+
+
+def app_with(settings: Settings, docintel: FakeDocIntel, extractor=None) -> Processed:
+    app = create_app(settings)
     Base.metadata.create_all(app.state.engine)
-    return TestClient(app)
+    services = Services(app.state.session_factory, settings, docintel, extractor)
+    return Processed(app, Worker(services, worker_id="test", retry_delay_seconds=0))
 
 
 def test_upload_is_ingested_into_documents(settings: Settings) -> None:
@@ -78,3 +91,26 @@ def test_extractor_error_marks_failed(settings: Settings) -> None:
     created = client.post("/contracts", files={"file": ("c1.pdf", data, "application/pdf")}).json()
     detail = client.get(f"/contracts/{created['id']}").json()
     assert detail["status"] == "failed" and detail["error"] == "RuntimeError: model unavailable"
+
+
+def test_a_transient_error_is_retried_without_parsing_again(settings: Settings) -> None:
+    labels, data = dev("contract-01")
+    docintel = FakeDocIntel(settings)
+    docintel.add(data, result_from_labels(labels))
+    attempts: list[int] = []
+
+    def flaky(session, contract: Contract, doc) -> None:
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise RuntimeError("429")
+        contract.clauses.append(Clause(ordinal=1, text=doc.content[:20], clause_type="other"))
+
+    client = app_with(settings, docintel, flaky)
+    created = client.post("/contracts", files={"file": ("c1.pdf", data, "application/pdf")}).json()
+
+    detail = client.get(f"/contracts/{created['id']}").json()
+    assert (detail["status"], detail["error"], len(attempts)) == ("ready", None, 2)
+    with client.app.state.session_factory() as s:
+        job = s.query(Job).one()
+        assert (job.state, job.attempts) == ("done", 2)
+        assert s.query(Document).count() == 1

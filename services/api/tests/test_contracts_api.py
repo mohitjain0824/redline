@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.db.models import Base, Contract
+from app.db.models import Base, Contract, Job, JobKind
 from app.main import create_app
 from app.settings import Settings
 
@@ -62,15 +62,14 @@ def test_rejects_wrong_magic_bytes(client: TestClient) -> None:
 
 
 def test_rejects_files_over_limit(settings: Settings) -> None:
-    app = create_app(settings.model_copy(update={"max_upload_bytes": 100}), processor_factory=None)
+    app = create_app(settings.model_copy(update={"max_upload_bytes": 100}))
     Base.metadata.create_all(app.state.engine)
     resp = upload(TestClient(app), "big.pdf", PDF + b"x" * 200)
     assert resp.status_code == 413
 
 
-def test_processor_runs_after_upload(settings: Settings) -> None:
-    seen: list[uuid.UUID] = []
-    app = create_app(settings, processor_factory=lambda _sf, _s: seen.append)
-    Base.metadata.create_all(app.state.engine)
-    body = upload(TestClient(app), "a.pdf", PDF).json()
-    assert seen == [uuid.UUID(body["id"])]
+def test_upload_queues_a_prepare_job(client: TestClient) -> None:
+    body = upload(client, "a.pdf", PDF).json()
+    with client.app.state.session_factory() as s:
+        job = s.query(Job).one()
+        assert (job.kind, job.state, str(job.contract_id)) == (JobKind.prepare_contract, "queued", body["id"])
