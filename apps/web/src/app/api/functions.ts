@@ -21,8 +21,12 @@ export type { ListReviewEvents$Params as ListReviewEvents$Params } from './fn/re
 export { listReviewEvents as listReviewEvents } from './fn/reviews/list-review-events';
 export type { StreamReviewEvents$Params as StreamReviewEvents$Params } from './fn/reviews/stream-review-events';
 export { streamReviewEvents as streamReviewEvents } from './fn/reviews/stream-review-events';
+export type { DecideRedline$Params as DecideRedline$Params } from './fn/reviews/decide-redline';
+export { decideRedline as decideRedline } from './fn/reviews/decide-redline';
 export type { ExportReviewDocx$Params as ExportReviewDocx$Params } from './fn/reviews/export-review-docx';
 export { exportReviewDocx as exportReviewDocx } from './fn/reviews/export-review-docx';
+export type { AskReview$Params as AskReview$Params } from './fn/reviews/ask-review';
+export { askReview as askReview } from './fn/reviews/ask-review';
 export type { ListApprovals$Params as ListApprovals$Params } from './fn/approvals/list-approvals';
 export { listApprovals as listApprovals } from './fn/approvals/list-approvals';
 export type { DecideFinding$Params as DecideFinding$Params } from './fn/approvals/decide-finding';

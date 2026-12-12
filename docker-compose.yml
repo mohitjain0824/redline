@@ -30,6 +30,8 @@ services:
       PLAYBOOK_RULES_PATH: /srv/playbook/rules.json
       # Local stack only: the role comes from the X-Dev-Role header until Entra ID (M07).
       DEV_AUTH_ENABLED: "true"
+      # Contract chat embeds its playbook searches, against the same quota as the worker.
+      MODEL_EMBED_RPM: ${MODEL_EMBED_RPM:-20}
     volumes:
       - uploads:/srv/storage
       - ./data/playbook:/srv/playbook:ro

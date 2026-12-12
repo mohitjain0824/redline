@@ -18,3 +18,7 @@ v1:
   retrieval_hit_at_3: 0.90
   # Redlines passing the verifier re-check (make eval-dev; reported in M04, not part of its gate).
   redline_recheck: 0.90
+
+  # make eval-qa (M06): mean judge score of 5, and every answer cited (or declined when it should be).
+  qa_groundedness: 4.0
+  qa_citation_present: 1.0

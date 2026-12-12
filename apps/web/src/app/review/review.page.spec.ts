@@ -1,5 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideApiConfiguration } from '../api';
 import type { ClauseOut, FindingOut, RedlineOut, RuleOut } from '../api';
+import { EVENT_SOURCE } from '../core/sse.service';
+import { FakeStreams, event } from '../core/event-stream.fake';
 import { REVIEW_FIXTURE } from './review.fixture';
 import type { ReviewView } from './review.model';
 import { ReviewPage } from './review.page';
@@ -43,6 +49,8 @@ const REDLINE: RedlineOut = {
   error: null,
   decision: null,
   edited_text: null,
+  decided_by: null,
+  decided_at: null,
 };
 
 function finding(
@@ -92,13 +100,33 @@ const REVIEW: ReviewView = {
   },
 };
 
-function render() {
+function render(review: ReviewView | null = REVIEW) {
+  const streams = new FakeStreams();
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter([]),
+      provideApiConfiguration('http://api.test'),
+      { provide: EVENT_SOURCE, useValue: streams.create },
+    ],
+  });
   const fixture = TestBed.createComponent(ReviewPage);
   fixture.componentRef.setInput('id', 'r1');
-  fixture.componentInstance.review.set(REVIEW);
   fixture.detectChanges();
+  if (review) {
+    fixture.componentInstance.review.set(review);
+    fixture.detectChanges();
+  }
   const el = fixture.nativeElement as HTMLElement;
-  return { fixture, el };
+  const backend = TestBed.inject(HttpTestingController);
+  return { fixture, el, backend, streams };
+}
+
+/** Let the store's promises run, then render. */
+async function settle(fixture: { detectChanges(): void }) {
+  await new Promise((resolve) => setTimeout(resolve));
+  fixture.detectChanges();
 }
 
 const text = (nodes: NodeListOf<Element>) => Array.from(nodes, (n) => n.textContent?.trim() ?? '');
@@ -196,6 +224,139 @@ describe('ReviewPage', () => {
     const second = el.querySelector('.finding[data-ordinal="3"] .redline') as HTMLElement;
     expect(second.querySelector('.verdict')?.textContent).toContain('no redline');
     expect(second.querySelector('app-redline-diff')).toBeNull();
+  });
+
+  const MEDIUM: ReviewView = {
+    ...REVIEW,
+    detail: {
+      ...REVIEW.detail,
+      status: 'awaiting_approval',
+      findings: [finding(4, 'medium', 'PAY-01', { redline: REDLINE })],
+    },
+  };
+  const URL = 'http://api.test/reviews/r1/findings/f4/redline';
+  const button = (el: HTMLElement, name: string) =>
+    el.querySelector<HTMLButtonElement>(`app-redline-actions .${name}`)!;
+
+  it('loads the review and its contract, then follows the event stream until it is done', async () => {
+    const { fixture, el, backend, streams } = render(null);
+    const detail = { ...REVIEW.detail, contract_id: 'k1', status: 'running' as const };
+    backend.expectOne('http://api.test/reviews/r1').flush(detail);
+    await settle(fixture);
+    backend.expectOne('http://api.test/contracts/k1').flush(REVIEW.contract);
+    await settle(fixture);
+    expect(el.querySelector('h2')?.textContent).toBe('sample.pdf');
+    expect(el.querySelector('.metrics')?.textContent).toContain('running');
+
+    streams.last.send(event(1, 'llm.call'), event(2, 'review.done'));
+    await settle(fixture);
+    backend.expectOne('http://api.test/reviews/r1').flush({ ...detail, status: 'done' });
+    await settle(fixture);
+    expect(el.querySelector('.metrics .status')?.textContent).toBe('done');
+    expect(streams.last.closed).toBe(true);
+  });
+
+  it('says so when there is no such review', async () => {
+    const { fixture, el, backend } = render(null);
+    backend.expectOne('http://api.test/reviews/r1').flush({}, { status: 404, statusText: 'no' });
+    await settle(fixture);
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('no review');
+  });
+
+  it('offers decisions only on findings the Analyst decides', () => {
+    const { el } = render({
+      ...MEDIUM,
+      detail: {
+        ...MEDIUM.detail,
+        findings: [
+          finding(2, 'high', 'LOL-01', { redline: REDLINE }),
+          finding(4, 'medium', 'PAY-01', { redline: REDLINE }),
+        ],
+      },
+    });
+    expect(el.querySelectorAll('app-redline-actions').length).toBe(1);
+    expect(el.querySelector('.finding[data-ordinal="2"] .approval')?.textContent).toContain(
+      'Waiting for a Manager',
+    );
+  });
+
+  it('shows a decision at once and keeps it when the server agrees', async () => {
+    const { fixture, el, backend } = render(MEDIUM);
+    button(el, 'accept').click();
+    fixture.detectChanges();
+    expect(el.querySelector('.decided')?.textContent).toContain('Accepted');
+
+    const request = backend.expectOne(URL);
+    expect(request.request.body).toEqual({
+      decision: 'accepted',
+      edited_text: null,
+      expected_decided_at: null,
+    });
+    const redline = { ...REDLINE, decision: 'accepted' as const, decided_by: 'arun' };
+    request.flush({ ...MEDIUM.detail.findings[0], redline });
+    await settle(fixture);
+    expect(el.querySelector('.decided')?.textContent).toContain('Accepted by arun');
+  });
+
+  it('sends edited wording and shows it as the diff', async () => {
+    const { fixture, el, backend } = render(MEDIUM);
+    button(el, 'edit').click();
+    fixture.detectChanges();
+    const box = el.querySelector('textarea')!;
+    expect(box.value).toBe('cap of twelve months');
+    box.value = 'cap of eighteen months';
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    (el.querySelector('app-redline-actions button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(backend.expectOne(URL).request.body.edited_text).toBe('cap of eighteen months');
+    expect(el.querySelector('.redline ins')?.textContent).toContain('eighteen');
+  });
+
+  it("on a conflict shows the other person's decision and says what happened", async () => {
+    const { fixture, el, backend } = render(MEDIUM);
+    button(el, 'accept').click();
+    const theirs = {
+      ...REDLINE,
+      decision: 'rejected' as const,
+      decided_by: 'meera',
+      decided_at: '2026-12-18T10:00:00Z',
+    };
+    backend
+      .expectOne(URL)
+      .flush(
+        { detail: 'meera has changed this decision', redline: theirs },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await settle(fixture);
+    expect(el.querySelector('.decided')?.textContent).toContain('Rejected by meera');
+    expect(el.querySelector('.notice')?.textContent).toContain('meera has changed');
+
+    button(el, 'accept').click();
+    expect(backend.expectOne(URL).request.body.expected_decided_at).toBe(theirs.decided_at);
+  });
+
+  it('rolls a decision back when it cannot be saved', async () => {
+    const { fixture, el, backend } = render(MEDIUM);
+    button(el, 'reject').click();
+    backend.expectOne(URL).error(new ProgressEvent('offline'));
+    await settle(fixture);
+    expect(el.querySelector('.decided')).toBeNull();
+    expect(el.querySelector('.notice')?.textContent).toContain('Nothing was changed');
+  });
+
+  it('moves between findings with the keyboard', () => {
+    const { fixture, el } = render();
+    const press = (key: string) => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      fixture.detectChanges();
+      return el.querySelector('.finding.selected')?.getAttribute('data-ordinal') ?? null;
+    };
+    expect(press('j')).toBe('3');
+    expect(press('ArrowDown')).toBe('2');
+    expect(press('k')).toBe('3');
+    expect(press('Escape')).toBeNull();
   });
 
   it('ships a fixture from a real dev review: rule text for every risky finding, verified redlines', () => {

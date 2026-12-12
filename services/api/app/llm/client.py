@@ -94,6 +94,21 @@ class CallStats(BaseModel):
 
 
 @dataclass
+class ToolCall:
+    """One tool the model asked for. `arguments` is the raw JSON text it sent."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass
+class ToolTurn:
+    content: str
+    tool_calls: list[ToolCall]
+
+
+@dataclass
 class UsageLedger:
     """Running totals for one run (a review, an eval, a build script)."""
 
@@ -177,7 +192,7 @@ class LLMClient:
     def chat_structured[T: BaseModel](
         self,
         role: ChatRole,
-        messages: list[dict[str, str]],
+        messages: list[dict[str, Any]],
         schema: type[T],
         *,
         prompt_version: str,
@@ -242,6 +257,45 @@ class LLMClient:
             f"{role} ({deployment}) returned invalid {schema.__name__} after "
             f"{self.settings.llm_max_invalid_retries + 1} attempts: {last_error}"
         )
+
+    def chat_tools(
+        self,
+        role: ChatRole,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        *,
+        prompt_version: str,
+        temperature: float = 0.0,
+    ) -> tuple[ToolTurn, CallStats]:
+        """One turn of a tool-calling conversation: the model's text, or the tools it wants run."""
+        deployment = self.settings.deployment(role)
+        extra: dict[str, Any] = {}
+        if effort := self.settings.reasoning_effort(role):
+            extra["reasoning_effort"] = effort
+
+        stats = CallStats(role=role, model=deployment, prompt_version=prompt_version)
+        started = time.perf_counter()
+        resp = self._rate_limited(
+            role,
+            lambda: self._openai.chat.completions.create(
+                model=deployment,
+                messages=messages,  # type: ignore[arg-type]
+                tools=tools,  # type: ignore[arg-type]
+                temperature=temperature,
+                **extra,
+            ),
+        )
+        if resp.usage:
+            stats.prompt_tokens = resp.usage.prompt_tokens
+            stats.completion_tokens = resp.usage.completion_tokens
+        stats.model = resp.model or deployment
+        message = resp.choices[0].message
+        calls = [
+            ToolCall(id=c.id, name=c.function.name, arguments=c.function.arguments or "{}")
+            for c in message.tool_calls or []
+            if c.type == "function"
+        ]
+        return ToolTurn(content=message.content or "", tool_calls=calls), self._finish(stats, started)
 
     def _throttle(self, role: Role) -> None:
         """Wait for this request's turn when the deployment has a MODEL_<ROLE>_RPM limit."""

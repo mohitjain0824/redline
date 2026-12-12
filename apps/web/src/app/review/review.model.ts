@@ -2,8 +2,8 @@ import type { ContractDetail, ReviewDetail } from '../api';
 
 /**
  * What the review page shows: the contract with its clauses and the review with its findings, both
- * generated API types. M06 loads them from GET /contracts/{id} and GET /reviews/{id}; until then the
- * page uses a fixture of the same shape.
+ * generated API types, loaded from GET /contracts/{id} and GET /reviews/{id}. The fixture of the same
+ * shape is used by the tests.
  */
 export interface ReviewView {
   contract: ContractDetail;

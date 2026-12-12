@@ -1,7 +1,6 @@
 """Reviews: queue one, and read its state, findings (with the cited rule's text) and redlines.
 
-POST only queues a job; the worker (app/jobs) runs the workflow. M06 adds the review list per contract
-and the Analyst decisions.
+POST only queues a job; the worker (app/jobs) runs the workflow. Analyst decisions are in redlines.py.
 """
 
 import uuid
@@ -70,6 +69,8 @@ class RedlineOut(BaseModel):
     error: str | None
     decision: RedlineDecision | None
     edited_text: str | None
+    decided_by: str | None
+    decided_at: datetime | None
 
 
 class ApprovalOut(BaseModel):
@@ -162,7 +163,7 @@ def playbook_rules(path: str | None = None) -> dict[str, RuleChunk]:
         return {}
 
 
-def _rule(rule_id: str | None, rules: dict[str, RuleChunk]) -> RuleOut | None:
+def rule_out(rule_id: str | None, rules: dict[str, RuleChunk]) -> RuleOut | None:
     chunk = rules.get(rule_id or "")
     return RuleOut.model_validate(chunk, from_attributes=True) if chunk else None
 
@@ -175,7 +176,7 @@ def finding_out(f: Finding, rules: dict[str, RuleChunk]) -> FindingOut:
     computed = ("rule", "redline", "approval")
     return FindingOut(
         **{k: getattr(f, k) for k in FindingOut.model_fields if k not in computed},
-        rule=_rule(f.rule_id, rules),
+        rule=rule_out(f.rule_id, rules),
         redline=_redline(f.redline),
         approval=ApprovalOut.model_validate(f.approval, from_attributes=True) if f.approval else None,
     )

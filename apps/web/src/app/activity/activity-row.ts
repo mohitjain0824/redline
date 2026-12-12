@@ -61,6 +61,8 @@ function describe(type: string, data: ReviewEvent['data']): Text {
         step: `clause ${data['clause']}: ${data['decision']}, ${items(data['remaining'])} left`,
         tone: 'ok',
       };
+    case 'redline.decided':
+      return { agent: 'analyst', step: `Clause ${data['clause']}: redline ${data['decision']}` };
     case 'review.resumed':
       return { agent: 'workflow', step: 'review resumed' };
     case 'summary.done':

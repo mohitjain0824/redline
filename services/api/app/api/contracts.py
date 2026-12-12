@@ -10,9 +10,9 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.db.models import Clause, Contract, ContractStatus, JobKind
+from app.db.models import Clause, Contract, ContractStatus, JobKind, ReviewStatus
 from app.jobs import queue
 
 router = APIRouter(prefix="/contracts", tags=["contracts"])
@@ -34,6 +34,9 @@ class ContractSummary(BaseModel):
     uploaded_by: str
     created_at: datetime
     updated_at: datetime
+    # The newest review of this contract, so a list can link to it.
+    latest_review_id: uuid.UUID | None = None
+    latest_review_status: ReviewStatus | None = None
 
 
 class ClauseOut(BaseModel):
@@ -63,7 +66,10 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 
 def _summary(c: Contract) -> ContractSummary:
-    return ContractSummary.model_validate(c, from_attributes=True)
+    out = ContractSummary.model_validate(c, from_attributes=True)
+    if c.reviews:  # ordered by started_at
+        out.latest_review_id, out.latest_review_status = c.reviews[-1].id, c.reviews[-1].status
+    return out
 
 
 @router.post(
@@ -116,7 +122,9 @@ def upload_contract(
 
 @router.get("", operation_id="listContracts")
 def list_contracts(session: SessionDep) -> list[ContractSummary]:
-    rows = session.scalars(select(Contract).order_by(Contract.created_at.desc())).all()
+    rows = session.scalars(
+        select(Contract).options(selectinload(Contract.reviews)).order_by(Contract.created_at.desc())
+    ).all()
     return [_summary(c) for c in rows]
 
 

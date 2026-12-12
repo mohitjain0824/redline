@@ -3,6 +3,7 @@
 
 import { ClauseOut } from '../models/clause-out';
 import { ContractStatus } from '../models/contract-status';
+import { ReviewStatus } from '../models/review-status';
 export interface ContractDetail {
   clauses: Array<ClauseOut>;
   created_at: string;
@@ -18,6 +19,8 @@ export interface ContractDetail {
   key_fields: ({
 [key: string]: any;
 } | null);
+  latest_review_id?: (string | null);
+  latest_review_status?: (ReviewStatus | null);
   page_count: (number | null);
   size_bytes: number;
   status: ContractStatus;

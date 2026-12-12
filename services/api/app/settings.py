@@ -93,6 +93,7 @@ class Settings(BaseSettings):
     redline_role: Literal["main", "cheap"] = "main"
     verifier_role: Literal["main", "cheap"] = "main"
     summary_role: Literal["main", "cheap"] = "main"
+    qa_role: Literal["main", "cheap"] = "cheap"
     # Redline -> verify rounds per clause (spec: at most 2).
     redline_max_rounds: int = 2
 
