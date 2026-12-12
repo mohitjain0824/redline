@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** M04 done (merged, PR #4): the quality gate passed on the test set. M05 done (merged, PR #5). M06 done (merged, PR #6).
+**Status:** M04 done (merged, PR #4): the quality gate passed on the test set. M05 done (merged, PR #5). M06 done (merged, PR #6). M07 done on branch `m07`, not pushed: the feature-complete gate passed.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
@@ -11,7 +11,7 @@
 | M04 Redlines and quality gate | Tue 15 Dec | Done (merged, PR #4) | `make eval-dev`: high+critical recall 100%, risky precision 98.3%, rule cited 93.2%, redlines passing re-check 95.0% (57/60), 1.18 rounds, USD 0.0093 and 38 s per contract. **`make eval-test` (once): high+critical recall 98.7%, risky precision 96.8%, rule cited 88.8%: PASS** (gates 90 / 75 / 85); redlines passing re-check 94.3% (117/124); USD 0.0097 and 41 s per contract. `make check`: 196 pytest + 32 Vitest | Compliance runs are not deterministic at temperature 0 (about +-5 points per run); critical vs high severity on the cheap model; test rule-cited 88.8% is below dev 93.2% |
 | M05 Workflow (parts 1 and 2) | Wed 16 to Thu 17 Dec | Done (merged, PR #5) | `make demo`: pauses on 4 high-risk items, completes after approvals with memo and DOCX, 48 s including approvals, USD 0.0077. `make load`: 10 of 10 reviews, 7.5 min, error rate 0.00% (0 of 196), 0 lost events over 15 reconnects, 0 redline errors, 0 unassessed, USD 0.086. `make check`: 237 pytest + 44 Vitest, backend coverage 95% | Request pacing slows a single review; review cost excludes extraction; DOCX does not keep the vendor's layout; no approvals UI yet (M06) |
 | M06 Workbench end to end | Fri 18 Dec | Done (merged, PR #6) | `make eval-qa`: groundedness 4.95 of 5 (gate 4.0), citations present 100% (20 of 20), expected source cited 100%, about USD 0.02 a run. `make demo`: green, USD 0.0079, 49 s. `make check`: 258 pytest (6 need the local Postgres) + 61 Vitest; backend coverage 96% | Dashboard not built (cut first); the memo is not rewritten after a later redline decision; chat is not paced against the worker |
-| M07 Auth and governance | Sat 19 Dec | Not started | | |
+| M07 Auth and governance | Sat 19 Dec | Done (on `m07`, not pushed) | **`make eval-test` (m07 gate, once): high+critical recall 96.1%, risky precision 96.7%, rule cited 90.4%: PASS** (gates 90 / 75 / 85); full eval suite 11.7 min (limit 15): PASS; redlines passing re-check 92.5% (111/120); USD 0.0084 per contract. Bypass tests: 0 of 10 succeed. `make e2e`: 3 of 3 flows (1.2 min). `make demo`: green, USD 0.0077, 47 s. `make check`: 284 pytest (6 need the local Postgres) + 72 Vitest; backend coverage 96% | Entra ID deferred (demo-login fallback); eval-qa 0.95 citations inside the gate run (one question); verifier moved to the cheap model |
 | M08 Safety, MCP, tracing | Sun 20 Dec | Not started | | |
 | M09 Deploy | Mon 21 Dec | Not started | | |
 | M10 Harden and ship | Tue 22 Dec | Not started | | |
@@ -20,6 +20,12 @@
 ## Log
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
+
+- **Sat 19 Dec (M07, branch `m07`):**
+  - Shipped: `app/auth` (RS256-only validator for Entra-shaped tokens with a `roles` claim; demo issuer with a persisted signing key and JWKS; two seeded demo users, scrypt, no default passwords; entra mode on the tenant JWKS, unit-tested only); `POST /auth/login` with a failure limit, `GET /auth/me`; every router needs a token; approvals list and decisions Manager-only; only a Manager cancels a paused review; audit actor and role from the token; per-user chat limit (6 a minute); dev headers and `DEV_AUTH_ENABLED` removed; 10 approval-bypass tests (ADR-005); web: sign-in page, `Auth` service, interceptor, `authGuard`/`managerGuard`, the review event stream on `fetch` with the bearer token, no Approvals link for an Analyst; `make e2e` (Playwright, 3 flows); `make demo`/`make load` sign in; parallel contracts in `eval-dev`; the `m07` gate runs and times the whole suite in one process; `VERIFIER_ROLE=cheap` (ADR-003 addendum); ADR-005.
+  - Numbers: in the milestone table. Deployment capacity could not be raised: Mistral-Large-3 Global Standard quota is 20 of 20 in use. The verifier on the cheap model held the dev re-check (94.8% vs 95.0%, 1.12 vs 1.18 rounds, USD 0.0080 vs 0.0093 per contract), which brought the suite from about 22 min (estimated) to 11.7 min. In the gate run the suite evals were extract 51 s, retrieval 151 s, dev 446 s, qa 701 s (exit 1, see open issues), test 682 s, all in parallel. Gate cost: test USD 0.168 (20 contracts); the whole run about USD 0.27.
+  - Manual checks, in the browser pane on localhost: as the Analyst, `/approvals` redirects to the inbox, and a paused review shows "Waiting for a Manager" with no queue link or approve action; as the Manager, the queue lists the open items with Decide buttons; no console errors. The Manager's decision itself was checked by `make e2e` (approve with a comment, then "Manager: approve by priya" on the review). Not done: a real Entra ID sign-in (deferred); the consent step in M07.md does not apply to the demo login.
+  - Blocked: Entra ID moved to the buffer days (owner's choice of the documented fallback).
 
 - **Fri 18 Dec (M06, branch `m06`):**
   - Shipped: Analyst redline decisions (`PUT /reviews/{id}/findings/{fid}/redline`, a `decided_at` version check with 409 on conflict, audit entry; the memo's rules and the DOCX follow the decision); latest review on each contract; `chat_tools` in the LLM wrapper; contract Q&A agent (`qa_v1`, cheap model, `search_contract`, `search_playbook`, `get_findings`, citations limited to what the tools returned); streaming `POST /reviews/{id}/chat`; `make eval-qa` (20 questions on 4 dev contracts, judge `qa_judge_v1` on the main model); web: live split-screen review with keyboard navigation, redline accept/edit/reject with optimistic updates, approval queue and decision dialog, memo panel with DOCX download, chat panel, demo user switch.
@@ -123,4 +129,15 @@ Open issues from M06:
 - **Old local rows:** one contract in the local database has been `uploaded` since 11 Dec (before the job queue), so the inbox keeps polling. Local data only.
 - **Files outside M06's list:** `app/llm/client.py`, `app/settings.py` (`qa_role`), `app/prompts/qa_v1.py` and `qa_judge_v1.py`, `app/agents/summary/resolution.py`, `app/main.py`, `docker-compose.yml`, `CLAUDE.md` (eval-qa row), and in `apps/web` the generated client. All needed by M06 steps.
 
-Next first task: M07 (`docs/milestones/M07.md`); M06 is done (merged, PR #6).
+Open issues from M07:
+- **Entra ID not live:** demo login (seeded `arun` / `priya`) is the M07 fallback. Entra mode is built and unit-tested against a fake JWKS; the app registration, test users and MSAL Angular are for the buffer days (steps in ADR-005). M09 must not deploy demo mode with the local default passwords.
+- **eval-qa inside the gate run: citations present 0.95 (19 of 20), threshold 1.0.** Q16 (contract-01, payment terms) answered "The contract does not say" with no citation, and the judge still scored it 5. In M06 the same set was 20 of 20: this is run-to-run drift of `qa_v1` on the cheap model plus a lenient judge. Not tuned in M07. Not part of the M07 gate (m04 thresholds on test plus time), but it is a v1 target: re-check in M08/M10.
+- **Verifier on the cheap model** (ADR-003 addendum): test re-check 92.5% (111/120) vs 94.3% at M04 with the main verifier. The v1 target is 90%. The redline drafter stays on the main model.
+- **Rate limits are per process and in memory:** the login failure limit and the chat limit reset on an API restart.
+- **Tokens are not revoked:** signing out drops the tab's copy; the token stays valid until it expires (60 minutes).
+- **Gate output interleaves:** the m07 gate runs five evals in parallel threads, so their console output mixes. The record (`evals/gates/m07.json`) is what counts.
+- **Old local rows:** the local database holds e2e contracts named `e2e-<time>-contract-02.pdf` and paused reviews from earlier runs; their approval items stay in the queue. Local data only.
+- **Files outside M07's list, needed by its steps:** `app/settings.py`, `app/main.py`, `services/api/Dockerfile` (`/srv/auth`), `pyproject.toml`/`uv.lock` (PyJWT), `docker-compose.yml`, `.env.example`, `scripts/demo.py`, `scripts/load.py`, `evals/dev.py`, `evals/gate.py`, `evals/thresholds.yaml`, `evals/tests/test_gate.py`, `docs/adr/ADR-003-model-choice.md` (addendum), `CLAUDE.md` (eval-test and e2e rows), `apps/web/package.json` (`@playwright/test`), `apps/web/playwright.config.ts`, and the generated client.
+- `infra/entra/` is not created (Entra deferred).
+
+Next first task: M08 (`docs/milestones/M08.md`), after the M07 pull request is opened and merged.
