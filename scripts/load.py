@@ -1,16 +1,16 @@
-"""make load: 10 concurrent reviews through the API and worker, with 5 SSE reconnect tests.
+"""make load, second half: 5 SSE reconnect tests (the first half is k6, scripts/k6.py).
 
-It uploads the dev contracts, starts their reviews at once, follows every event stream, approves each
-paused review as a Manager and waits for all of them to finish. On five of the streams it drops the
-connection a few times, then reconnects with Last-Event-ID, and finally compares what it received with
-the server's event log. It exits non-zero at an error rate of 1% or more, or on any lost event.
+It starts 5 reviews, follows their event streams, approves each paused review as a Manager, drops every
+connection a few times, reconnects with Last-Event-ID, and compares what it received with the server's
+event log. It also times the first streamed event. It exits non-zero at an error rate of 1% or more, on
+any lost event, or when the median first event takes 2 s or more.
 
-Needs the stack up (make up). About 10 minutes, paced by the main deployment's 20 requests a minute,
-and about USD 0.10 in model calls.
+Needs the stack up (make up). About 5 minutes and USD 0.05 in model calls.
 """
 
 import argparse
 import json
+import statistics
 import sys
 import threading
 import time
@@ -24,6 +24,7 @@ from demo import ANALYST, ENDED, MANAGER, ROOT, sign_in
 
 CONTRACTS = ROOT / "data" / "contracts" / "dev"
 RECONNECT_TESTS = 5
+MAX_FIRST_EVENT_SECONDS = 2.0
 # Where the tested streams drop: after this many events, again after this many, and once more.
 DROPS = ((2, 10, 30), (5, 25, 45), (8, 15, 40), (3, 35, 55), (12, 20, 50))
 OFFLINE_SECONDS = 3.0  # long enough for events to pile up while disconnected
@@ -82,6 +83,8 @@ class Run:
     findings: int = 0
     seconds: float = 0.0
     cost_usd: float = 0.0
+    begun: float = 0.0
+    first_event: float | None = None
 
 
 def say(started: float, message: str) -> None:
@@ -131,6 +134,8 @@ def follow(api: Api, run: Run, started: float, deadline: float) -> None:
                     if not line.startswith("data: "):
                         continue
                     event = json.loads(line.removeprefix("data: "))
+                    if run.first_event is None:
+                        run.first_event = time.monotonic() - run.begun
                     seen = event["seq"]
                     run.received.append(seen)
                     if event["type"] == "review.paused":
@@ -160,7 +165,7 @@ def server_seqs(api: Api, review_id: str) -> list[int]:
 
 
 def review(api: Api, run: Run, contract_id: str, started: float, deadline: float) -> None:
-    begun = time.monotonic()
+    begun = run.begun = time.monotonic()
     try:
         run.review_id = api.call("POST", "/reviews", json={"contract_id": contract_id}, headers=ANALYST)["id"]
         follow(api, run, started, deadline)
@@ -208,11 +213,19 @@ def report(runs: list[Run], tally: Tally, seconds: float) -> int:
         f"lost events {lost}, repeated {sum(r.repeated for r in runs)}, "
         f"{reconnected}/{len(tested)} reconnect tests ran ({sum(r.reconnects for r in tested)} reconnects)"
     )
+    firsts = [r.first_event for r in runs if r.first_event is not None]
+    first = statistics.median(firsts) if firsts else float("inf")
+    print(f"first streamed event p50 {first:.2f} s, max {max(firsts, default=float('inf')):.2f} s")
     print(
         f"redline errors {sum(r.redline_errors for r in runs)}, "
         f"unassessed clauses {sum(r.unassessed for r in runs)}"
     )
-    passed = rate < MAX_ERROR_RATE and lost == 0 and reconnected == len(tested) == RECONNECT_TESTS
+    passed = (
+        rate < MAX_ERROR_RATE
+        and lost == 0
+        and reconnected == len(tested) == RECONNECT_TESTS
+        and first < MAX_FIRST_EVENT_SECONDS
+    )
     print("PASS" if passed else "FAIL")
     return 0 if passed else 1
 
@@ -225,7 +238,8 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     paths = sorted(p for p in CONTRACTS.iterdir() if p.suffix in TYPES)
-    runs = [Run(name=p.name, drops=DROPS[i] if i < RECONNECT_TESTS else ()) for i, p in enumerate(paths)]
+    paths = paths[:RECONNECT_TESTS]
+    runs = [Run(name=p.name, drops=DROPS[i]) for i, p in enumerate(paths)]
     started = time.monotonic()
     deadline = started + TIMEOUT_SECONDS
     tally = Tally()
