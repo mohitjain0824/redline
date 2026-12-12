@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** M04 done (merged, PR #4): the quality gate passed on the test set. M05 done (merged, PR #5). M06 done on branch `m06`, not pushed.
+**Status:** M04 done (merged, PR #4): the quality gate passed on the test set. M05 done (merged, PR #5). M06 done (merged, PR #6).
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
@@ -10,7 +10,7 @@
 | M03 Retrieval and compliance | Mon 14 Dec | Done (merged, PR #3) | `make index`: 60 rules, 2048 dims. `make eval-retrieval`: golden hit@3 98.3% in all 3 configs; dev hit@3 92.9% with `hybrid_filter` (82.8% without the filter). `make eval-dev` baseline: high+critical recall 97.4%, risky precision 100%, rule cited 88.1%, 25.6 s per contract, USD 0.056 for 10. `make check`: 163 pytest + 22 Vitest, backend coverage 95% | AI Search in East US (no East US 2 capacity); main and embed deployments at 20 requests a minute; medium recall 76% |
 | M04 Redlines and quality gate | Tue 15 Dec | Done (merged, PR #4) | `make eval-dev`: high+critical recall 100%, risky precision 98.3%, rule cited 93.2%, redlines passing re-check 95.0% (57/60), 1.18 rounds, USD 0.0093 and 38 s per contract. **`make eval-test` (once): high+critical recall 98.7%, risky precision 96.8%, rule cited 88.8%: PASS** (gates 90 / 75 / 85); redlines passing re-check 94.3% (117/124); USD 0.0097 and 41 s per contract. `make check`: 196 pytest + 32 Vitest | Compliance runs are not deterministic at temperature 0 (about +-5 points per run); critical vs high severity on the cheap model; test rule-cited 88.8% is below dev 93.2% |
 | M05 Workflow (parts 1 and 2) | Wed 16 to Thu 17 Dec | Done (merged, PR #5) | `make demo`: pauses on 4 high-risk items, completes after approvals with memo and DOCX, 48 s including approvals, USD 0.0077. `make load`: 10 of 10 reviews, 7.5 min, error rate 0.00% (0 of 196), 0 lost events over 15 reconnects, 0 redline errors, 0 unassessed, USD 0.086. `make check`: 237 pytest + 44 Vitest, backend coverage 95% | Request pacing slows a single review; review cost excludes extraction; DOCX does not keep the vendor's layout; no approvals UI yet (M06) |
-| M06 Workbench end to end | Fri 18 Dec | Done (on `m06`, not pushed) | `make eval-qa`: groundedness 4.95 of 5 (gate 4.0), citations present 100% (20 of 20), expected source cited 100%, about USD 0.02 a run. `make demo`: green, USD 0.0079, 49 s. `make check`: 258 pytest (6 need the local Postgres) + 61 Vitest; backend coverage 96% | Dashboard not built (cut first); the memo is not rewritten after a later redline decision; chat is not paced against the worker |
+| M06 Workbench end to end | Fri 18 Dec | Done (merged, PR #6) | `make eval-qa`: groundedness 4.95 of 5 (gate 4.0), citations present 100% (20 of 20), expected source cited 100%, about USD 0.02 a run. `make demo`: green, USD 0.0079, 49 s. `make check`: 258 pytest (6 need the local Postgres) + 61 Vitest; backend coverage 96% | Dashboard not built (cut first); the memo is not rewritten after a later redline decision; chat is not paced against the worker |
 | M07 Auth and governance | Sat 19 Dec | Not started | | |
 | M08 Safety, MCP, tracing | Sun 20 Dec | Not started | | |
 | M09 Deploy | Mon 21 Dec | Not started | | |
@@ -123,4 +123,4 @@ Open issues from M06:
 - **Old local rows:** one contract in the local database has been `uploaded` since 11 Dec (before the job queue), so the inbox keeps polling. Local data only.
 - **Files outside M06's list:** `app/llm/client.py`, `app/settings.py` (`qa_role`), `app/prompts/qa_v1.py` and `qa_judge_v1.py`, `app/agents/summary/resolution.py`, `app/main.py`, `docker-compose.yml`, `CLAUDE.md` (eval-qa row), and in `apps/web` the generated client. All needed by M06 steps.
 
-Next first task: M07 (`docs/milestones/M07.md`), after the M06 pull request is opened and merged.
+Next first task: M07 (`docs/milestones/M07.md`); M06 is done (merged, PR #6).
