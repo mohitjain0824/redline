@@ -9,9 +9,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app import audit
-from app.api.auth import CurrentUser
 from app.api.contracts import SessionDep
 from app.api.reviews import FindingOut, finding_out, playbook_rules
+from app.auth.deps import ManagerUser
 from app.db.models import Approval, ApprovalDecision, Contract, Finding, JobKind, Review, ReviewStatus
 from app.jobs import events, queue
 from app.policy import needs_approval
@@ -58,9 +58,9 @@ def _pending(review: Review) -> list[Finding]:
     return [f for f in review.findings if needs_approval(f.risk_level) and f.approval is None]
 
 
-@router.get("/approvals", operation_id="listApprovals")
-def list_approvals(request: Request, session: SessionDep) -> list[ApprovalItem]:
-    """Every high-risk item waiting for a decision, oldest review first."""
+@router.get("/approvals", operation_id="listApprovals", responses={403: {"description": "Manager only"}})
+def list_approvals(request: Request, session: SessionDep, _: ManagerUser) -> list[ApprovalItem]:
+    """Every high-risk item waiting for a decision, oldest review first. Manager only."""
     rules = playbook_rules(request.app.state.settings.playbook_rules_path)
     reviews = session.execute(
         select(Review, Contract.filename)
@@ -97,9 +97,9 @@ def decide_finding(
     finding_id: uuid.UUID,
     body: ApprovalRequest,
     session: SessionDep,
-    user: CurrentUser,
+    user: ManagerUser,
 ) -> ApprovalResult:
-    if user.role != "manager":
+    if user.role != "manager":  # ManagerUser checks already; kept so a refactor cannot drop it
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a Manager can decide a high-risk item")
     review = session.get(Review, review_id, with_for_update=True)  # one decision at a time per review
     finding = session.get(Finding, finding_id)

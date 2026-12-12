@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 from app.db.models import Contract
 from app.ingest.docintel import AnalyzeStats, DocIntelClient, DocIntelError
@@ -157,3 +159,18 @@ def make_contract(session, **values) -> Contract:
     session.add(contract)
     session.commit()
     return contract
+
+
+DEMO_NAMES = {"analyst": "arun", "manager": "priya"}
+
+
+def bearer(app: FastAPI, role: str = "analyst", name: str | None = None) -> dict[str, str]:
+    """An Authorization header with a token from the app's demo issuer."""
+    name = name or DEMO_NAMES[role]
+    token, _ = app.state.auth.issuer.mint(f"demo:{name}", name, role)
+    return {"Authorization": f"Bearer {token}"}
+
+
+def signed_in(app: FastAPI, role: str = "analyst") -> TestClient:
+    """A test client that sends a demo token on every request."""
+    return TestClient(app, headers=bearer(app, role))

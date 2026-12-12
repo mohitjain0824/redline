@@ -27,6 +27,86 @@
         }
       }
     },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login",
+        "description": "Demo mode: sign in as one of the two seeded users and get a bearer token.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong username or password"
+          },
+          "404": {
+            "description": "Not in demo mode"
+          },
+          "429": {
+            "description": "Too many failed attempts"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Me",
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/contracts": {
       "get": {
         "tags": [
@@ -49,7 +129,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -94,7 +179,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/contracts/{contract_id}": {
@@ -104,6 +194,11 @@
         ],
         "summary": "Get Contract",
         "operationId": "getContract",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "contract_id",
@@ -187,7 +282,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/reviews/{review_id}": {
@@ -197,6 +297,11 @@
         ],
         "summary": "Get Review",
         "operationId": "getReview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -244,6 +349,11 @@
         "summary": "Cancel Review",
         "description": "Stop a review. A running job notices at its next step and stops.",
         "operationId": "cancelReview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -266,6 +376,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Only a Manager cancels a review waiting for approval"
           },
           "404": {
             "description": "Not found"
@@ -293,6 +406,11 @@
         ],
         "summary": "List Review Audit",
         "operationId": "listReviewAudit",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -344,6 +462,11 @@
         "summary": "List Review Events",
         "description": "Events after `after`, oldest first, at most 500 per call.",
         "operationId": "listReviewEvents",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -405,6 +528,11 @@
         "summary": "Stream Review Events",
         "description": "Events as they happen; the stream ends after the review's final event.",
         "operationId": "streamReviewEvents",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -459,7 +587,7 @@
           "approvals"
         ],
         "summary": "List Approvals",
-        "description": "Every high-risk item waiting for a decision, oldest review first.",
+        "description": "Every high-risk item waiting for a decision, oldest review first. Manager only.",
         "operationId": "listApprovals",
         "responses": {
           "200": {
@@ -475,8 +603,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Manager only"
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/reviews/{review_id}/findings/{finding_id}/approval": {
@@ -486,6 +622,11 @@
         ],
         "summary": "Decide Finding",
         "operationId": "decideFinding",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -558,6 +699,11 @@
         ],
         "summary": "Decide Redline",
         "operationId": "decideRedline",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -634,6 +780,11 @@
         ],
         "summary": "Export Docx",
         "operationId": "exportReviewDocx",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -684,6 +835,11 @@
         ],
         "summary": "Ask Review",
         "operationId": "askReview",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "review_id",
@@ -722,6 +878,9 @@
           },
           "409": {
             "description": "The contract has no clauses yet"
+          },
+          "429": {
+            "description": "Too many questions this minute"
           },
           "422": {
             "description": "Validation Error",
@@ -1816,6 +1975,79 @@
         ],
         "title": "KeyRisk"
       },
+      "LoginRequest": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "LoginResult": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Me"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_at",
+          "user"
+        ],
+        "title": "LoginResult"
+      },
+      "Me": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "analyst",
+              "manager"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "role"
+        ],
+        "title": "Me"
+      },
       "Memo": {
         "properties": {
           "headline": {
@@ -2534,6 +2766,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "An access token from POST /auth/login",
+        "scheme": "bearer"
       }
     }
   }

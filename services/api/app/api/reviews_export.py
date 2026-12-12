@@ -7,8 +7,8 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Response, status
 
 from app import audit
-from app.api.auth import CurrentUser
 from app.api.contracts import SessionDep
+from app.auth.deps import CurrentUser
 from app.db.models import Review, ReviewStatus
 from app.export import build_docx
 
