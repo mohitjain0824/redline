@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     model_cheap_price_out_per_mtok: OptionalFloat = None
     model_embed_price_in_per_mtok: OptionalFloat = None
 
+    # Answers a `main` chat call that still fails (429, 5xx, timeout) after retries. Blank = no fallback.
+    model_fallback: OptionalStr = None
+    model_fallback_reasoning_effort: OptionalStr = None
+    model_fallback_price_in_per_mtok: OptionalFloat = None
+    model_fallback_price_out_per_mtok: OptionalFloat = None
+
     # A deployment's requests-per-minute quota; the wrapper paces calls under it. Blank = no pacing.
     model_main_rpm: OptionalInt = None
     model_cheap_rpm: OptionalInt = None
@@ -54,6 +60,7 @@ class Settings(BaseSettings):
     embed_dimensions: OptionalInt = None
 
     llm_timeout_seconds: float = 60.0
+    llm_connect_timeout_seconds: float = 10.0
     llm_max_retries: int = 3
     llm_max_invalid_retries: int = 2
     # Extra waits on 429 after the SDK's own retries (deployments here allow 20 requests a minute).
@@ -184,6 +191,9 @@ class Settings(BaseSettings):
         return {"main": self.model_main_rpm, "cheap": self.model_cheap_rpm, "embed": self.model_embed_rpm}[
             role
         ]
+
+    def fallback_prices(self) -> tuple[float | None, float | None]:
+        return self.model_fallback_price_in_per_mtok, self.model_fallback_price_out_per_mtok
 
     def prices(self, role: Role) -> tuple[float | None, float | None]:
         """USD per million input and output tokens, or None when not configured."""

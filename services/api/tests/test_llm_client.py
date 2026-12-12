@@ -307,3 +307,92 @@ def test_a_tool_turn_returns_the_calls_and_is_accounted_for(settings: Settings) 
     assert "response_format" not in rec.body()
     assert (stats.prompt_tokens, stats.prompt_version) == (100, "qa_v1")
     assert client.ledger.summary()["calls"] == 1
+
+
+FALLBACK = {
+    "model_fallback": "fallback-deployment",
+    "model_fallback_reasoning_effort": "low",
+    "model_fallback_price_in_per_mtok": 0.1,
+    "model_fallback_price_out_per_mtok": 0.2,
+    "llm_max_retries": 0,
+    "llm_rate_limit_retries": 0,
+}
+
+
+def error_reply(status: int) -> httpx.Response:
+    return httpx.Response(status, headers={"retry-after-ms": "1"}, json={"error": {"message": "no"}})
+
+
+def test_a_chat_503_is_retried_by_the_sdk(settings: Settings) -> None:
+    rec = Recorder(error_reply(503), chat_reply(VALID))
+    client = make_client(settings, rec, llm_max_retries=1)
+    _, stats = client.chat_structured("main", MESSAGES, Probe, prompt_version="v1")
+    assert len(rec.requests) == 2 and not stats.fallback
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_a_failing_main_model_is_answered_by_the_fallback(settings: Settings, status: int) -> None:
+    rec = Recorder(error_reply(status), chat_reply(VALID))
+    client = make_client(settings, rec, **FALLBACK)
+
+    _, stats = client.chat_structured("main", MESSAGES, Probe, prompt_version="v1")
+
+    assert rec.body(1)["model"] == "fallback-deployment"
+    assert rec.body(1)["reasoning_effort"] == "low"
+    assert rec.body(1)["response_format"]["type"] == "json_schema"
+    assert stats.fallback
+    assert stats.cost_usd == pytest.approx(100 * 0.1 / 1e6 + 20 * 0.2 / 1e6)
+
+
+def test_a_timeout_falls_back_and_later_attempts_stay_there(settings: Settings) -> None:
+    models: list[str] = []
+    replies = ["not json", VALID]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        models.append(json.loads(request.content)["model"])
+        if models[-1] == "main-deployment":
+            raise httpx.ReadTimeout("slow", request=request)
+        return chat_reply(replies.pop(0))
+
+    client = make_client(settings, handler, **FALLBACK)
+    _, stats = client.chat_structured("main", MESSAGES, Probe, prompt_version="v1")
+
+    assert models == ["main-deployment", "fallback-deployment", "fallback-deployment"]
+    assert stats.fallback and stats.invalid_retries == 1
+
+
+def test_no_fallback_for_the_cheap_role_or_without_a_setting(settings: Settings) -> None:
+    from openai import InternalServerError
+
+    for role, overrides in (("cheap", FALLBACK), ("main", {"llm_max_retries": 0})):
+        rec = Recorder(error_reply(500))
+        client = make_client(settings, rec, **overrides)
+        with pytest.raises(InternalServerError):
+            client.chat_structured(role, MESSAGES, Probe, prompt_version="v1")
+        assert len(rec.requests) == 1
+
+
+def test_a_bad_request_never_falls_back(settings: Settings) -> None:
+    from openai import BadRequestError
+
+    rec = Recorder(error_reply(400))
+    client = make_client(settings, rec, **FALLBACK)
+    with pytest.raises(BadRequestError):
+        client.chat_structured("main", MESSAGES, Probe, prompt_version="v1")
+    assert len(rec.requests) == 1
+
+
+def test_embeddings_never_fall_back(settings: Settings) -> None:
+    rec = Recorder(error_reply(503))
+    client = make_client(settings, rec, embed_api="cohere", **FALLBACK)
+    with pytest.raises(httpx.HTTPStatusError):
+        client.embed(["clause"])
+    assert len(rec.requests) == 1
+
+
+def test_connect_and_read_timeouts_are_set(settings: Settings) -> None:
+    rec = Recorder(chat_reply(VALID))
+    client = make_client(settings, rec, llm_timeout_seconds=30.0, llm_connect_timeout_seconds=4.0)
+    client.chat_structured("main", MESSAGES, Probe, prompt_version="v1")
+    timeout = rec.requests[0].extensions["timeout"]
+    assert (timeout["connect"], timeout["read"]) == (4.0, 30.0)

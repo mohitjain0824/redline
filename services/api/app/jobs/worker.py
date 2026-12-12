@@ -7,6 +7,7 @@ over a dead one's jobs when their leases expire.
 
 import logging
 import os
+import random
 import signal
 import socket
 import tempfile
@@ -89,7 +90,8 @@ class Worker:
                 give_up(self.services, job.contract_id, job.review_id, error)
                 self._update(queue.fail, job.id, error)
             else:
-                delay = self.retry_delay_seconds * 2 ** (job.attempts - 1)
+                # Jitter, so jobs that failed together do not all come back together.
+                delay = self.retry_delay_seconds * 2 ** (job.attempts - 1) * (1 + random.random() / 2)
                 self._update(queue.retry, job.id, error, delay_seconds=delay)
             return
         self._update(queue.complete, job.id)
