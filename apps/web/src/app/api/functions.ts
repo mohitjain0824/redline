@@ -35,3 +35,5 @@ export type { ListApprovals$Params as ListApprovals$Params } from './fn/approval
 export { listApprovals as listApprovals } from './fn/approvals/list-approvals';
 export type { DecideFinding$Params as DecideFinding$Params } from './fn/approvals/decide-finding';
 export { decideFinding as decideFinding } from './fn/approvals/decide-finding';
+export type { SearchPlaybook$Params as SearchPlaybook$Params } from './fn/playbook/search-playbook';
+export { searchPlaybook as searchPlaybook } from './fn/playbook/search-playbook';

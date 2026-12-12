@@ -906,6 +906,83 @@
           }
         }
       }
+    },
+    "/playbook/search": {
+      "get": {
+        "tags": [
+          "playbook"
+        ],
+        "summary": "Search Playbook",
+        "description": "The rules closest to a question or a piece of clause text, best first.",
+        "operationId": "searchPlaybook",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 1000,
+              "title": "Query"
+            }
+          },
+          {
+            "name": "clause_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z_]{1,60}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Clause Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuleOut"
+                  },
+                  "title": "Response Searchplaybook"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many searches this minute"
+          },
+          "503": {
+            "description": "The playbook index is unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2710,7 +2787,8 @@
             "type": "string",
             "enum": [
               "hidden_text",
-              "prompt_shield"
+              "prompt_shield",
+              "model_screen"
             ],
             "title": "Source"
           },

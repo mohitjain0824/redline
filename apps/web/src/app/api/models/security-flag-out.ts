@@ -7,5 +7,5 @@ export interface SecurityFlagOut {
   excluded: boolean;
   page: number | null;
   reason: string;
-  source: 'hidden_text' | 'prompt_shield';
+  source: 'hidden_text' | 'prompt_shield' | 'model_screen';
 }

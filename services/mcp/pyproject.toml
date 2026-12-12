@@ -1,0 +1,23 @@
+[project]
+name = "redline-mcp"
+version = "0.1.0"
+description = "MCP server for Redline: review a contract, read its findings, search the playbook"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mcp>=1.12,<2",
+    "httpx>=0.27",
+    "azure-monitor-opentelemetry>=1.6",
+    "opentelemetry-instrumentation-httpx",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+addopts = "-q"
+pythonpath = ["."]

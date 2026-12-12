@@ -15,6 +15,7 @@ def small_limits(client: TestClient, clock=lambda: 0.0) -> None:
         upload=RateLimiter(2, 60.0, clock),
         review=RateLimiter(1, 60.0, clock),
         chat=RateLimiter(6, 60.0, clock),
+        search=RateLimiter(6, 60.0, clock),
     )
 
 

@@ -19,6 +19,7 @@ MESSAGES = {
     "upload": "Too many uploads this minute",
     "review": "Too many reviews started this minute",
     "chat": "Too many questions this minute",
+    "search": "Too many searches this minute",
 }
 
 
@@ -27,6 +28,7 @@ class RateLimits:
     upload: RateLimiter
     review: RateLimiter
     chat: RateLimiter
+    search: RateLimiter
 
 
 def build_limits(settings: Settings) -> RateLimits:
@@ -34,6 +36,7 @@ def build_limits(settings: Settings) -> RateLimits:
         upload=RateLimiter(settings.upload_rate_per_minute, WINDOW_SECONDS),
         review=RateLimiter(settings.review_rate_per_minute, WINDOW_SECONDS),
         chat=RateLimiter(settings.chat_rate_per_minute, WINDOW_SECONDS),
+        search=RateLimiter(settings.search_rate_per_minute, WINDOW_SECONDS),
     )
 
 
