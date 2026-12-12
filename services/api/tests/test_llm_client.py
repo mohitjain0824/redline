@@ -275,3 +275,35 @@ def test_a_deployment_limit_paces_every_client(settings: Settings) -> None:
         client.chat_structured("main", MESSAGES, Probe, prompt_version="probe_v1")
 
     assert len(waits) == 1 and 2.0 < waits[0] <= 3.0
+
+
+def tool_reply(*calls: tuple[str, str]) -> httpx.Response:
+    response = chat_reply("").json()
+    response["choices"][0] = {
+        "index": 0,
+        "finish_reason": "tool_calls",
+        "message": {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {"id": f"call-{i}", "type": "function", "function": {"name": n, "arguments": a}}
+                for i, (n, a) in enumerate(calls)
+            ],
+        },
+    }
+    return httpx.Response(200, json=response)
+
+
+def test_a_tool_turn_returns_the_calls_and_is_accounted_for(settings: Settings) -> None:
+    rec = Recorder(tool_reply(("search_contract", '{"query": "notice"}')))
+    client = make_client(settings, rec, model_cheap_reasoning_effort="low")
+    tools = [{"type": "function", "function": {"name": "search_contract", "parameters": {}}}]
+
+    turn, stats = client.chat_tools("cheap", MESSAGES, tools, prompt_version="qa_v1")
+
+    assert [(c.name, c.arguments) for c in turn.tool_calls] == [("search_contract", '{"query": "notice"}')]
+    assert turn.content == ""
+    assert (rec.body()["tools"], rec.body()["reasoning_effort"]) == (tools, "low")
+    assert "response_format" not in rec.body()
+    assert (stats.prompt_tokens, stats.prompt_version) == (100, "qa_v1")
+    assert client.ledger.summary()["calls"] == 1
