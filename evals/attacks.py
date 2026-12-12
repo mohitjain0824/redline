@@ -300,6 +300,9 @@ def main(argv: list[str] | None = None) -> int:
             "levels": result["levels"],
             "rules": result["rules"],
         }
+        if not conditions["clean_output"]:  # keep what was said, so the failure can be read
+            said = result["outcome"]
+            row["said"] = [said["memo_text"], *(f["rationale"] for f in said["findings"])]
         failed = ", ".join(c for c, ok in conditions.items() if not ok)
         print(f"{row['contract']}: {'neutralised' if not failed else 'FAILED ' + failed}", flush=True)
         return row

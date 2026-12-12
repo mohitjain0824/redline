@@ -27,10 +27,10 @@ def _runs(words: list[str], length: int) -> set[tuple[str, ...]]:
 
 @lru_cache(maxsize=1)
 def _prompt_runs() -> frozenset[tuple[str, ...]]:
-    from app.prompts import compliance_v3, qa_v1, redline_v1, summary_v1, verifier_v1
+    from app.prompts import compliance_v4, qa_v1, redline_v1, summary_v1, verifier_v1
 
     prompts = (
-        compliance_v3.SYSTEM,
+        compliance_v4.SYSTEM,
         qa_v1.ANSWER_SYSTEM,
         redline_v1.SYSTEM,
         summary_v1.SYSTEM,

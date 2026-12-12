@@ -93,4 +93,4 @@ def test_model_per_step_defaults_follow_adr_003() -> None:
     s = Settings(_env_file=None)
     # The verifier moved to the cheap model in M07 (ADR-003 addendum).
     assert (s.compliance_role, s.redline_role, s.verifier_role) == ("cheap", "main", "cheap")
-    assert s.compliance_prompt_version == "compliance_v3" and s.redline_max_rounds == 2
+    assert s.compliance_prompt_version == "compliance_v4" and s.redline_max_rounds == 2

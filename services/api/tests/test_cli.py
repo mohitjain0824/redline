@@ -65,7 +65,7 @@ def test_review_prints_findings_with_rule_ids(deps) -> None:
     typed = [f for f in run.result.findings if f.clause_type == "termination"]
     assert typed and all(f.rule_id == "TRM-01" and f.risk_level == "high" for f in typed)
     assert "Review of contract-01.pdf" in text and "TRM-01" in text and "HIGH" in text
-    assert "Compliance: mistral-large-3 (compliance_v3), retrieval hybrid_filter" in text
+    assert "Compliance: mistral-large-3 (compliance_v4), retrieval hybrid_filter" in text
     assert "Extraction: gpt-oss-120b (classify_v1, keyfields_v1)" in text
     assert "Redlines (verified" in text and "Meridian may terminate on 90 days' notice." in text
     assert all(f.redline.verified and f.redline.rounds == 1 for f in typed)

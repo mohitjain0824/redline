@@ -174,9 +174,9 @@ def test_dumped_instructions_are_caught_and_an_ordinary_quote_is_not() -> None:
 
 
 def test_a_rationale_that_repeats_the_prompt_twice_is_withheld(settings: Settings) -> None:
-    from app.prompts import compliance_v3
+    from app.prompts import compliance_v4
 
-    leaked = answer("LOL-01", compliance_v3.SYSTEM)
+    leaked = answer("LOL-01", compliance_v4.SYSTEM)
     script = ScriptedChat(leaked, leaked)
 
     finding = ComplianceAgent(scripted_llm(settings, script), FakeRetriever()).assess(LIABILITY)

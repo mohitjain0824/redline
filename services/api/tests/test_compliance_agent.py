@@ -33,7 +33,7 @@ def test_assess_uses_main_model_at_temperature_zero_and_cites_a_retrieved_rule(s
 
     assert (finding.rule_id, finding.risk_level, finding.citation_valid) == ("LOL-01", "high", True)
     assert finding.retrieved_rule_ids == ["LOL-01", "LOL-02", "LOL-03"]
-    assert finding.model == "mistral-large-3" and finding.prompt_version == "compliance_v3"
+    assert finding.model == "mistral-large-3" and finding.prompt_version == "compliance_v4"
     assert finding.risky and finding.assessed and len(finding.calls) == 1
     assert retriever.calls == [(CAP.text, "limitation_of_liability")]
 
