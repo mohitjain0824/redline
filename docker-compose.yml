@@ -18,7 +18,9 @@ services:
       retries: 10
 
   api:
-    build: ./services/api
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
     env_file:
       - path: .env
         required: false
@@ -27,7 +29,6 @@ services:
       POSTGRES_PORT: "5432"
       CORS_ORIGINS: http://localhost:4200
       STORAGE_DIR: /srv/storage
-      PLAYBOOK_RULES_PATH: /srv/playbook/rules.json
       # Demo sign-in (ADR-005): two seeded users. The defaults are for this local stack only;
       # set DEMO_ANALYST_PASSWORD and DEMO_MANAGER_PASSWORD in .env to change them.
       AUTH_MODE: demo
@@ -39,7 +40,6 @@ services:
     volumes:
       - uploads:/srv/storage
       - auth-keys:/srv/auth
-      - ./data/playbook:/srv/playbook:ro
     ports:
       # This machine only: the demo passwords are local defaults. Both loopbacks: "localhost" may be either.
       - "127.0.0.1:8000:8000"
@@ -54,7 +54,9 @@ services:
       retries: 5
 
   worker:
-    build: ./services/api
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
     command: ["python", "-m", "app.jobs.worker"]
     env_file:
       - path: .env
@@ -63,7 +65,6 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       STORAGE_DIR: /srv/storage
-      PLAYBOOK_RULES_PATH: /srv/playbook/rules.json
       # The worker runs reviews in parallel, so it paces calls to the deployments' request quotas.
       MODEL_MAIN_RPM: ${MODEL_MAIN_RPM:-20}
       MODEL_EMBED_RPM: ${MODEL_EMBED_RPM:-20}
@@ -71,7 +72,6 @@ services:
       DOCINTEL_CACHE_DIR: /srv/docintel-cache
     volumes:
       - uploads:/srv/storage
-      - ./data/playbook:/srv/playbook:ro
       - ./.cache/docintel:/srv/docintel-cache
     depends_on:
       api: # applies the migrations before it reports healthy

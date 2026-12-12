@@ -1,0 +1,10 @@
+# For the API image, whose build context is the repo root. Everything is ignored except what
+# services/api/Dockerfile copies, so .env, .cache and the contracts can never enter an image.
+*
+!services/api/pyproject.toml
+!services/api/uv.lock
+!services/api/alembic.ini
+!services/api/app
+!services/api/migrations
+!data/playbook/rules.json
+**/__pycache__

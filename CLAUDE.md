@@ -4,7 +4,7 @@ Agentic workbench that reviews vendor contracts for a fictional bank, **Meridian
 
 ## Fixed decisions (do not revisit)
 
-- **Azure:** region East US 2, resource group `rg-redline-dev` only, Foundry project `mj-redline`. AI Search on the **Free** tier: `mj-redline-search` is the one exception to the region, in East US, because East US 2 had no search capacity (ADR-002).
+- **Azure:** region East US 2, resource group `rg-redline-dev` only, Foundry project `mj-redline`. AI Search on the **Free** tier: `mj-redline-search` is the one exception to the region, in East US, because East US 2 had no search capacity (ADR-002). The deployed Postgres is the other, in Central US, because East US 2 refused the B1ms size (ADR-006).
 - **Models:**
   - Today: `mistral-large-3` (main: compliance, redlines, memo), `gpt-oss-120b` with `reasoning_effort=low` (cheap: classification, routing, Q&A), `cohere-embed-v5-pro` (embeddings).
   - `gpt-oss-120b` replaced `mistral-small-2503`, which rejects `json_schema` output. Its reasoning tokens are billed inside `completion_tokens`, so count them in cost.
@@ -64,10 +64,13 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make e2e` | Three Playwright flows (Analyst uploads and reviews, Manager approves, Analyst blocked) against the stack (needs `make up`, about USD 0.01) | M07 |
 | `make contracts` | Build playbook outputs and the 50 labelled contracts (seeded, reproducible) | M01 |
 | `make paraphrases` | One-off: generate clause paraphrases through the wrapper (saved, never regenerated) | M01 |
+| `make deploy` | Bicep to `rg-redline-dev` in two stages (what-if, then y/N), images in ACR, web to Static Web Apps (ADR-006) | M09 |
+| `make secrets-scan` | gitleaks over the git history and uncommitted changes; exits 1 on any finding (needs Docker) | M09 |
+| `make seed-demo` | One finished and one waiting review on the deployed app (about USD 0.02 the first time) | M09 |
 | `make eval-attacks` | 15 attack contracts through the workflow; exits 1 below 14 neutralised (about USD 0.15) | M08 |
 | `make mcp-smoke` | Call `review_contract`, `get_findings` and `search_playbook` over streamable HTTP (needs `make up`, about USD 0.01) | M08 |
 
-Milestones add: `ingest` (M02), `index` (M03), `load` (M05, k6 in M10), `eval-qa` (M06), `secrets-scan` and `deploy` (M09). Add new targets to this table.
+Milestones add: `ingest` (M02), `index` (M03), `load` (M05, k6 in M10), `eval-qa` (M06), `secrets-scan`, `deploy` and `seed-demo` (M09). Add new targets to this table.
 
 Makefile recipes run under both cmd.exe and sh: one command per line, no shell `if`/`for`, no `$(shell ...)`, relative paths only. Put logic in Python and run it with `uv run`.
 

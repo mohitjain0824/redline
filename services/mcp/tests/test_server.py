@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 from mcp.shared.memory import create_connected_server_and_client_session
 
-from redline_mcp.server import build_server, quiet_request_logs
+from redline_mcp.server import build_server, hosts_from, quiet_request_logs
 
 CONTRACT = "11111111-1111-1111-1111-111111111111"
 REVIEW = "22222222-2222-2222-2222-222222222222"
@@ -129,3 +129,11 @@ def test_request_lines_are_not_logged(caplog) -> None:
         logging.getLogger("httpx").info("HTTP Request: GET http://api/playbook/search?query=x")
 
     assert caplog.records == []
+
+
+def test_a_deployed_host_name_is_served_only_when_listed() -> None:
+    assert hosts_from(" a.example.io, ,b.example.io") == ("a.example.io", "b.example.io")
+    server = build_server(httpx.AsyncClient(), public_hosts=("mcp.example.io",))
+
+    assert "mcp.example.io" in server.settings.transport_security.allowed_hosts
+    assert "mcp.example.io" not in build_server(httpx.AsyncClient()).settings.transport_security.allowed_hosts

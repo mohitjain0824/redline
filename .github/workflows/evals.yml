@@ -1,0 +1,93 @@
+# Model evals against the Foundry deployments (ADR-006). Dev and attack sets only: the test set runs
+# at the gates, by hand. The keys are read from Key Vault into the eval process; nothing is stored.
+name: evals
+
+on:
+  pull_request:
+    paths:
+      - services/api/app/prompts/**
+      - services/api/app/agents/**
+      - evals/**
+  schedule:
+    - cron: "30 20 * * *" # 02:00 IST, when the demo is quiet: the deployments' quotas are shared
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: evals-${{ github.event.pull_request.number || 'nightly' }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    # Forks get no OIDC token; the job is also skipped until the repository variables are set.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.AZURE_EVALS_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_EVALS_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # Parsed contracts: after the first run CI spends no Document Intelligence F0 pages.
+      - uses: actions/cache@v4
+        with:
+          path: .cache/docintel
+          key: docintel-${{ hashFiles('data/contracts/dev/**', 'data/contracts/attack/**') }}
+
+      - name: Run the quick dev evals
+        run: uv run --project services/api evals/ci.py --suite pr --from-azure ${{ vars.AZURE_VAULT_NAME }}
+
+      - name: Comment the table on the pull request
+        if: always() && hashFiles('evals/runs/ci-summary.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file evals/runs/ci-summary.md --edit-last --create-if-none
+
+  nightly:
+    if: github.event_name != 'pull_request' && vars.AZURE_EVALS_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_EVALS_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: actions/cache@v4
+        with:
+          path: .cache/docintel
+          key: docintel-${{ hashFiles('data/contracts/dev/**', 'data/contracts/attack/**') }}
+
+      - name: Run the dev and attack evals
+        run: uv run --project services/api evals/ci.py --suite nightly --from-azure ${{ vars.AZURE_VAULT_NAME }}
+
+      - name: Keep the table with the run
+        if: always() && hashFiles('evals/runs/ci-summary.md') != ''
+        run: cat evals/runs/ci-summary.md >> "$GITHUB_STEP_SUMMARY"

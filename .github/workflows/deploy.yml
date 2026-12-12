@@ -1,0 +1,52 @@
+# New images and a new web build on the existing Azure resources, signed in with OIDC (ADR-006).
+# It cannot change infrastructure: that is make deploy, run and confirmed by a person.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - services/**
+      - apps/web/**
+      - data/playbook/rules.json
+      - scripts/deploy.py
+      - .github/workflows/deploy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Skipped until the repository variables are set, so main stays green before the first make deploy.
+    if: ${{ vars.AZURE_CLIENT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build images and web, update the apps
+        run: uv run scripts/deploy.py --apps-only --yes

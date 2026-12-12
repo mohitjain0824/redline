@@ -47,3 +47,18 @@ jobs:
 
       - name: make check
         run: make check
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the scan reads the whole history
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: make secrets-scan
+        run: make secrets-scan

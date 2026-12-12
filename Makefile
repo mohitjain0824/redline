@@ -2,17 +2,18 @@
 # one command per line, no shell conditionals or loops, relative paths only. Put logic in scripts/*.py.
 # The default shell on Windows make is cmd.exe unless sh.exe is on PATH.
 
-.PHONY: help up down check smoke paraphrases contracts ingest index demo load graph review eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke
+.PHONY: help up down check smoke paraphrases contracts ingest index demo load graph review eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke deploy secrets-scan seed-demo
 
 help:
-	@echo Targets: up down check smoke paraphrases contracts ingest index demo load graph review FILE=path eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke
+	@echo Targets: up down check smoke paraphrases contracts ingest index demo load graph review FILE=path eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke deploy secrets-scan seed-demo
 
 # --- Live ---------------------------------------------------------------------
 
 check:
-	uvx ruff check services scripts data evals .claude/hooks
-	uvx ruff format --check services scripts data evals .claude/hooks
-	uv run --project services/api pytest services/api/tests data/generator/tests evals/tests
+	uvx ruff check services scripts data evals infra .claude/hooks
+	uvx ruff format --check services scripts data evals infra .claude/hooks
+	uvx --from actionlint-py==1.7.12.25 actionlint
+	uv run --project services/api pytest services/api/tests data/generator/tests evals/tests infra/tests scripts/tests
 	uv run --directory services/mcp pytest
 	npm --prefix apps/web run lint
 	npm --prefix apps/web test -- --watch=false
@@ -83,3 +84,15 @@ mcp-smoke:
 # 15 attack contracts through the workflow; exits 1 below 14 neutralised (about USD 0.15).
 eval-attacks:
 	uv run --project services/api --env-file .env evals/attacks.py
+
+# Provision and deploy to rg-redline-dev (ADR-006): what-if, then asks before creating anything.
+deploy:
+	uv run scripts/deploy.py
+
+# gitleaks over the git history and uncommitted changes (needs Docker); exits 1 on any finding.
+secrets-scan:
+	uv run scripts/secrets_scan.py
+
+# Two reviewed dev contracts on the deployed app (after make deploy); about USD 0.02 the first time.
+seed-demo:
+	uv run scripts/seed_demo.py
