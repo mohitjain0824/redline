@@ -57,7 +57,9 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make eval-retrieval` | Hit@3 on 60 clause-to-rule cases | M03 |
 | `make eval-dev` | Risk recall, precision, rule cited, redline re-check, cost on dev | M03 |
 | `make eval-test` | Same on the held-out test set, **gates only**: one run per gate, refuses a second (`evals/gates/m04.json`), prints no clause text | M04 |
-| `make demo` | One end-to-end review through the API and worker | M05 |
+| `make demo` | One end-to-end review through the API and worker: pause, approvals, memo and DOCX (needs `make up`, about USD 0.01) | M05 |
+| `make load` | 10 concurrent reviews and 5 SSE reconnect tests; fails at 1% errors or any lost event (needs `make up`, about 10 min; k6 in M10) | M05 |
+| `make graph` | Redraw `docs/graph.mmd` and `docs/graph.png` from the workflow (the PNG is rendered by mermaid.ink) | M05 |
 | `make e2e` | Playwright flows | M07 |
 | `make contracts` | Build playbook outputs and the 50 labelled contracts (seeded, reproducible) | M01 |
 | `make paraphrases` | One-off: generate clause paraphrases through the wrapper (saved, never regenerated) | M01 |
