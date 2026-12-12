@@ -7,6 +7,7 @@ decides each item as a Manager, follows the stream to the end and saves the memo
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -19,8 +20,14 @@ CONTRACT = ROOT / "data" / "contracts" / "dev" / "contract-01.pdf"
 OUTPUT = ROOT / ".cache" / "demo"
 TIMEOUT_SECONDS = 15 * 60
 ENDED = ("review.done", "review.failed", "review.cancelled")
-ANALYST = {"X-Dev-User": "demo-analyst", "X-Dev-Role": "analyst"}
-MANAGER = {"X-Dev-User": "demo-manager", "X-Dev-Role": "manager"}
+# Authorization headers for the two seeded demo users, filled by sign_in().
+ANALYST: dict[str, str] = {}
+MANAGER: dict[str, str] = {}
+# The stack's local-only defaults (docker-compose.yml); set the same variables to override both.
+PASSWORDS = {
+    "arun": ("DEMO_ANALYST_PASSWORD", "analyst-local-only"),
+    "priya": ("DEMO_MANAGER_PASSWORD", "manager-local-only"),
+}
 EXTRA_WORDING = " Any change to this clause needs Meridian's written consent."
 
 
@@ -34,6 +41,17 @@ def check(response: httpx.Response) -> Any:
         request = response.request
         raise DemoError(f"{request.method} {request.url.path}: {response.status_code} {response.text[:300]}")
     return response.json()
+
+
+def sign_in(api: httpx.Client) -> None:
+    """Sign in as both demo users; the Analyst's token becomes the client's default."""
+    for username, headers in (("arun", ANALYST), ("priya", MANAGER)):
+        variable, default = PASSWORDS[username]
+        body = {"username": username, "password": os.environ.get(variable) or default}
+        token = check(api.post("/auth/login", json=body))["access_token"]
+        headers.clear()
+        headers["Authorization"] = f"Bearer {token}"
+    api.headers.update(ANALYST)
 
 
 def upload(api: httpx.Client, path: Path) -> str:
@@ -242,6 +260,7 @@ def main() -> int:
     with httpx.Client(base_url=args.api, timeout=30.0) as api:
         try:
             check(api.get("/health"))
+            sign_in(api)
             return run(api, args.file, not args.no_approve)
         except httpx.TransportError as err:
             print(f"FAIL no API at {args.api} ({type(err).__name__}): run make up first")
