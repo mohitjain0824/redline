@@ -7,6 +7,12 @@ export { RequestBuilder } from './request-builder';
 export type { StrictHttpResponse } from './strict-http-response';
 export { Api } from './api';
 
+export type { ApprovalDecision } from './models/approval-decision';
+export type { ApprovalItem } from './models/approval-item';
+export type { ApprovalOut } from './models/approval-out';
+export type { ApprovalRequest } from './models/approval-request';
+export type { ApprovalResult } from './models/approval-result';
+export type { AuditOut } from './models/audit-out';
 export type { BodyUploadContract } from './models/body-upload-contract';
 export type { ClauseOut } from './models/clause-out';
 export type { ContractDetail } from './models/contract-detail';
@@ -41,7 +47,13 @@ export type { GetReview$Params as GetReview$Params } from './fn/reviews/get-revi
 export { getReview as getReview } from './fn/reviews/get-review';
 export type { CancelReview$Params as CancelReview$Params } from './fn/reviews/cancel-review';
 export { cancelReview as cancelReview } from './fn/reviews/cancel-review';
+export type { ListReviewAudit$Params as ListReviewAudit$Params } from './fn/reviews/list-review-audit';
+export { listReviewAudit as listReviewAudit } from './fn/reviews/list-review-audit';
 export type { ListReviewEvents$Params as ListReviewEvents$Params } from './fn/reviews/list-review-events';
 export { listReviewEvents as listReviewEvents } from './fn/reviews/list-review-events';
 export type { StreamReviewEvents$Params as StreamReviewEvents$Params } from './fn/reviews/stream-review-events';
 export { streamReviewEvents as streamReviewEvents } from './fn/reviews/stream-review-events';
+export type { ListApprovals$Params as ListApprovals$Params } from './fn/approvals/list-approvals';
+export { listApprovals as listApprovals } from './fn/approvals/list-approvals';
+export type { DecideFinding$Params as DecideFinding$Params } from './fn/approvals/decide-finding';
+export { decideFinding as decideFinding } from './fn/approvals/decide-finding';

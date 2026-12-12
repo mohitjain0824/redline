@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from app.api.approvals import router as approvals_router
 from app.api.contracts import router as contracts_router
 from app.api.reviews import router as reviews_router
 from app.api.reviews_events import router as reviews_events_router
@@ -40,6 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(contracts_router)
     app.include_router(reviews_router)
     app.include_router(reviews_events_router)
+    app.include_router(approvals_router)
     return app
 
 

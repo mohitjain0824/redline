@@ -193,6 +193,7 @@ class Finding(Base):
     redline: Mapped["Redline | None"] = relationship(
         back_populates="finding", cascade="all, delete-orphan", uselist=False
     )
+    approval: Mapped["Approval | None"] = relationship(cascade="all, delete-orphan", uselist=False)
 
 
 class RedlineDecision(enum.StrEnum):

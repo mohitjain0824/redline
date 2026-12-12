@@ -8,7 +8,7 @@ import uuid
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel
@@ -19,6 +19,7 @@ from app.api.auth import CurrentUser
 from app.api.contracts import SessionDep
 from app.db.models import (
     FINISHED_REVIEW_STATUSES,
+    ApprovalDecision,
     Contract,
     ContractStatus,
     Finding,
@@ -70,6 +71,26 @@ class RedlineOut(BaseModel):
     edited_text: str | None
 
 
+class ApprovalOut(BaseModel):
+    decision: ApprovalDecision
+    edited_text: str | None
+    comment: str | None
+    decided_by: str
+    decided_at: datetime
+
+
+class AuditOut(BaseModel):
+    actor: str
+    role: str
+    action: str
+    target_type: str
+    target_id: str
+    model: str | None
+    prompt_version: str | None
+    details: dict[str, Any]
+    at: datetime
+
+
 class FindingOut(BaseModel):
     id: uuid.UUID
     clause_id: uuid.UUID | None
@@ -85,6 +106,8 @@ class FindingOut(BaseModel):
     prompt_version: str | None
     rule: RuleOut | None
     redline: RedlineOut | None
+    # The Manager's decision on a high or critical item.
+    approval: ApprovalOut | None = None
 
 
 class StepUsage(BaseModel):
@@ -145,18 +168,20 @@ def _redline(r: Redline | None) -> RedlineOut | None:
     return RedlineOut.model_validate(r, from_attributes=True) if r else None
 
 
-def _finding(f: Finding, rules: dict[str, RuleChunk]) -> FindingOut:
+def finding_out(f: Finding, rules: dict[str, RuleChunk]) -> FindingOut:
+    computed = ("rule", "redline", "approval")
     return FindingOut(
-        **{k: getattr(f, k) for k in FindingOut.model_fields if k not in ("rule", "redline")},
+        **{k: getattr(f, k) for k in FindingOut.model_fields if k not in computed},
         rule=_rule(f.rule_id, rules),
         redline=_redline(f.redline),
+        approval=ApprovalOut.model_validate(f.approval, from_attributes=True) if f.approval else None,
     )
 
 
 def pending_approvals(review: Review) -> list[uuid.UUID]:
     if review.status != ReviewStatus.awaiting_approval:
         return []
-    return [f.id for f in review.findings if needs_approval(f.risk_level)]
+    return [f.id for f in review.findings if needs_approval(f.risk_level) and f.approval is None]
 
 
 @router.post(
@@ -209,7 +234,7 @@ def get_review(review_id: uuid.UUID, request: Request, session: SessionDep) -> R
         **{k: getattr(review, k) for k in ReviewDetail.model_fields if k not in computed},
         usage=review.usage or {},
         pending_approvals=pending_approvals(review),
-        findings=[_finding(f, rules) for f in review.findings],
+        findings=[finding_out(f, rules) for f in review.findings],
     )
 
 
@@ -240,3 +265,12 @@ def cancel_review(review_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
     events.append(session, review.id, "review.cancelled", {"by": user.name}, key="cancelled")
     session.commit()
     return ReviewCreated(id=review.id, contract_id=review.contract_id, status=review.status)
+
+
+@router.get(
+    "/{review_id}/audit", operation_id="listReviewAudit", responses={404: {"description": "Not found"}}
+)
+def list_review_audit(review_id: uuid.UUID, session: SessionDep) -> list[AuditOut]:
+    if session.get(Review, review_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found")
+    return [AuditOut.model_validate(e, from_attributes=True) for e in audit.for_review(session, review_id)]
