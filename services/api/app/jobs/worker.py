@@ -21,6 +21,7 @@ from app.graph.checkpoint import postgres_checkpointer
 from app.jobs import queue
 from app.jobs.handlers import HANDLERS, Services, build_services
 from app.observability.logging import configure_logging
+from app.observability.tracing import configure_tracing, shutdown_tracing
 from app.processing import describe_error
 from app.settings import Settings
 
@@ -166,6 +167,7 @@ def serve(worker: Worker, stop: threading.Event) -> None:
 def main() -> None:
     configure_logging()
     settings = Settings()
+    configure_tracing("redline-worker", settings)
     concurrency = settings.worker_concurrency
     # Each job holds a lock connection and opens short sessions from the clause threads.
     threads = concurrency * settings.review_max_concurrency
@@ -178,6 +180,7 @@ def main() -> None:
     with postgres_checkpointer(settings.database_url, max_size=concurrency + threads) as saver:
         services = build_services(make_session_factory(engine), settings, checkpointer=saver)
         serve(Worker(services, worker_id=socket.gethostname(), concurrency=concurrency), stop)
+        shutdown_tracing()
         logging.shutdown()
         os._exit(0)  # job threads may sit in a model call; their checkpoints are already saved
 

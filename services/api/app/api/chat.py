@@ -4,6 +4,7 @@ A POST with a Server-Sent Events response, so the browser reads it with fetch (n
 `data:` line is one ChatEvent. The agent is synchronous and runs in its own thread.
 """
 
+import contextvars
 import logging
 import queue
 import threading
@@ -218,7 +219,9 @@ def ask_review(
                 events.put(None)
 
     def stream() -> Iterator[str]:
-        threading.Thread(target=work, daemon=True, name="chat").start()
+        # The thread keeps the request's trace context.
+        context = contextvars.copy_context()
+        threading.Thread(target=context.run, args=(work,), daemon=True, name="chat").start()
         while (event := events.get()) is not None:
             yield _sse(event)
 

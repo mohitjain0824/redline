@@ -31,6 +31,7 @@ from app.db.models import (
 )
 from app.guardrails.rate_limits import rate_limited
 from app.jobs import events, queue
+from app.observability.tracing import current_traceparent
 from app.policy import needs_approval
 from app.rag.chunks import RULES_JSON, RuleChunk, chunks_by_id
 
@@ -214,7 +215,12 @@ def create_review(body: ReviewRequest, session: SessionDep, user: CurrentUser) -
     if active is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Review {active} of this contract is not finished")
 
-    review = Review(contract_id=contract.id, status=ReviewStatus.queued, requested_by=user.name)
+    review = Review(
+        contract_id=contract.id,
+        status=ReviewStatus.queued,
+        requested_by=user.name,
+        trace_context=current_traceparent(),
+    )
     session.add(review)
     session.flush()
     queue.enqueue(session, JobKind.review, contract.id, review_id=review.id, commit=False)

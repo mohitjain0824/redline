@@ -12,12 +12,14 @@ import operator
 import uuid
 from collections import Counter
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Send, interrupt
+from opentelemetry.context import Context
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -39,6 +41,7 @@ from app.graph.usage import review_usage
 from app.ingest.docintel import DocIntelClient
 from app.jobs import events
 from app.llm.client import LLMClient
+from app.observability import tracing
 from app.policy import needs_approval
 from app.processing import Extractor, extract_contract, ingest_contract
 from app.settings import Settings
@@ -93,6 +96,7 @@ class ReviewWorkflow:
         self.docintel = docintel
         self.extractor = extractor
         self.summarise = summarise
+        self._trace: Context | None = None
         self.compliance, reviewer = build_reviewer(llm, retriever)
         self.clause_graph = reviewer.build_graph(self, subgraph=True)
         self.graph = self._build().compile(checkpointer=checkpointer)
@@ -120,6 +124,18 @@ class ReviewWorkflow:
             return [str(f.id) for f in pending_findings(session, self.review_id)]
 
     # --- clause hooks (app.graph.clause.ClauseHooks) ---------------------------------------
+
+    def span(self, name: str, clause: ClauseInput | None = None) -> AbstractContextManager[Any]:
+        """`graph.<name>` under the run's span: clause nodes run on LangGraph's own threads."""
+        attributes = {"redline.clause": clause.ordinal} if clause else None
+        return tracing.span(f"graph.{name}", parent=self._trace, attributes=attributes)
+
+    def _node(self, name: str, step: Callable[[WorkflowState], Any]) -> Callable[[WorkflowState], Any]:
+        def run(state: WorkflowState) -> Any:
+            with self.span(name):
+                return step(state)
+
+        return run
 
     def check(self) -> None:
         with self.sessions() as session:
@@ -295,14 +311,14 @@ class ReviewWorkflow:
 
     def _build(self) -> StateGraph:
         graph = StateGraph(WorkflowState)
-        graph.add_node("ingest", self._ingest)
-        graph.add_node("extract", self._extract)
-        graph.add_node("prepare", self._prepare)
+        graph.add_node("ingest", self._node("ingest", self._ingest))
+        graph.add_node("extract", self._node("extract", self._extract))
+        graph.add_node("prepare", self._node("prepare", self._prepare))
         graph.add_node("clause", self.clause_graph)
-        graph.add_node("collect", self._collect)
-        graph.add_node("approval_gate", self._approval_gate)
-        graph.add_node("summary", self._summary)
-        graph.add_node("finalize", self._finalize)
+        graph.add_node("collect", self._node("collect", self._collect))
+        graph.add_node("approval_gate", self._node("approval_gate", self._approval_gate))
+        graph.add_node("summary", self._node("summary", self._summary))
+        graph.add_node("finalize", self._node("finalize", self._finalize))
         graph.add_edge(START, "ingest")
         graph.add_edge("ingest", "extract")
         graph.add_edge("extract", "prepare")
@@ -318,6 +334,7 @@ class ReviewWorkflow:
 
     def run(self) -> None:
         """Start the review, carry it on after a crash, or resume it after a decision."""
+        self._trace = tracing.current_context()
         with self.sessions() as session:
             review = session.get(Review, self.review_id)
             if review is None or review.status in FINISHED_REVIEW_STATUSES:

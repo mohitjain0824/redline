@@ -15,6 +15,7 @@ from app.auth.deps import current_user
 from app.db.session import make_engine, make_session_factory
 from app.guardrails.rate_limits import build_limits
 from app.observability.logging import configure_logging
+from app.observability.tracing import configure_tracing
 from app.settings import Settings, get_settings
 
 
@@ -62,6 +63,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         chat_router,
     ):
         app.include_router(router, dependencies=signed_in)
+    if configure_tracing("redline-api", settings, app):
+        configure_logging()  # covers any handler the exporter added
     return app
 
 

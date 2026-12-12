@@ -10,6 +10,8 @@ progress and survive restarts.
 
 import logging
 import operator
+from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from typing import Annotated, Any, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -60,6 +62,8 @@ class ClauseHooks(Protocol):
     def verified(self, clause: ClauseInput, redline: RedlineResult) -> None: ...
 
     def persist(self, finding: Finding) -> FindingRef: ...
+
+    def span(self, name: str, clause: ClauseInput | None = None) -> AbstractContextManager[Any]: ...
 
 
 class ClauseState(TypedDict, total=False):
@@ -202,9 +206,17 @@ class ClauseReviewer:
             graph = StateGraph(ClauseState, input_schema=ClauseInputState, output_schema=ClauseOutputState)
         else:
             graph = StateGraph(ClauseState)
-        graph.add_node("assess", lambda state: self._assess(state, hooks))
-        graph.add_node("redline", lambda state: self._redline(state, hooks))
-        graph.add_node("verify", lambda state: self._verify(state, hooks))
+
+        def node(name: str, step: Callable[..., dict[str, Any]]) -> Callable[[ClauseState], dict[str, Any]]:
+            def run(state: ClauseState) -> dict[str, Any]:
+                with hooks.span(name, state["clause"]) if hooks else nullcontext():
+                    return step(state, hooks)
+
+            return run
+
+        graph.add_node("assess", node("assess", self._assess))
+        graph.add_node("redline", node("redline", self._redline))
+        graph.add_node("verify", node("verify", self._verify))
         graph.add_edge(START, "assess")
         ends = ["redline", END]
         if hooks:

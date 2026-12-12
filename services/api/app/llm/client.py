@@ -14,8 +14,10 @@ from typing import Any, Literal
 
 import httpx
 from openai import OpenAI, RateLimitError
+from opentelemetry import trace
 from pydantic import BaseModel, ValidationError
 
+from app.observability.tracing import traced
 from app.settings import Role, Settings
 
 log = logging.getLogger("app.llm")
@@ -167,6 +169,21 @@ def response_format_for(schema: type[BaseModel]) -> dict[str, Any]:
     }
 
 
+def _annotate(span: trace.Span, stats: CallStats, deployment: str) -> None:
+    """Model, tokens and cost on the call's span; never the messages."""
+    attributes = {
+        "gen_ai.request.model": deployment,
+        "gen_ai.response.model": stats.model,
+        "gen_ai.usage.input_tokens": stats.prompt_tokens,
+        "gen_ai.usage.output_tokens": stats.completion_tokens,
+        "redline.role": stats.role,
+        "redline.prompt_version": stats.prompt_version,
+        "redline.invalid_retries": stats.invalid_retries,
+        "redline.cost_usd": stats.cost_usd,
+    }
+    span.set_attributes({k: v for k, v in attributes.items() if v is not None})
+
+
 class LLMClient:
     def __init__(
         self,
@@ -189,6 +206,7 @@ class LLMClient:
 
     # --- chat ----------------------------------------------------------------------------------
 
+    @traced("llm.chat")
     def chat_structured[T: BaseModel](
         self,
         role: ChatRole,
@@ -258,6 +276,7 @@ class LLMClient:
             f"{self.settings.llm_max_invalid_retries + 1} attempts: {last_error}"
         )
 
+    @traced("llm.chat")
     def chat_tools(
         self,
         role: ChatRole,
@@ -313,6 +332,7 @@ class LLMClient:
                 if attempt == self.settings.llm_rate_limit_retries:
                     raise
                 wait = self._rate_limit_wait(attempt, retry_after_seconds(err.response.headers))
+                trace.get_current_span().add_event("rate_limited", {"wait_seconds": round(wait, 1)})
                 log.warning("rate limited by %s, waiting %.1f s (attempt %d)", deployment, wait, attempt + 1)
                 self._sleep(wait)
         raise AssertionError("unreachable")
@@ -325,6 +345,7 @@ class LLMClient:
 
     # --- embeddings ----------------------------------------------------------------------------
 
+    @traced("llm.embed")
     def embed(
         self, texts: list[str], *, input_type: EmbedInputType = "search_document"
     ) -> tuple[list[list[float]], CallStats]:
@@ -402,6 +423,7 @@ class LLMClient:
         stats.latency_ms = int((time.perf_counter() - started) * 1000)
         stats.cost_usd = self._cost(stats)
         self.ledger.add(stats)
+        _annotate(trace.get_current_span(), stats, self.settings.deployment(stats.role))
         return stats
 
     def _cost(self, stats: CallStats) -> float | None:

@@ -125,6 +125,8 @@ class Settings(BaseSettings):
     demo_manager_password: SecretStr = SecretStr("")
     entra_tenant_id: str = ""
     entra_client_id: str = ""
+    # Traces go to Application Insights when set (app/observability/tracing.py); blank turns it off.
+    applicationinsights_connection_string: SecretStr = SecretStr("")
     # Requests per user per minute (in memory, per API process).
     chat_rate_per_minute: int = 6
     upload_rate_per_minute: int = 20
