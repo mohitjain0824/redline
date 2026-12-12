@@ -1,8 +1,9 @@
 """Flag suspicious passages in a document and keep them out of what the models read.
 
-Two sources: the hidden-text check (text a reader cannot see) and Prompt Shields (text addressed to
-a model). The stored document and clauses keep everything, so people see what was in the file; the
-model calls get the text without the excluded passages.
+Three sources: the hidden-text check (text a reader cannot see), Prompt Shields (override attempts)
+and the model screen in instruction_screen.py (other text addressed to the software). The stored
+document and clauses keep everything, so people see what was in the file; the model calls get the
+text without the excluded passages.
 """
 
 import re
@@ -64,7 +65,7 @@ def _hidden_flags(doc: NormalisedDocument) -> list[SecurityFlag]:
     ]
 
 
-def _paragraphs(doc: NormalisedDocument) -> list[Paragraph]:
+def distinct_paragraphs(doc: NormalisedDocument) -> list[Paragraph]:
     """Every distinct paragraph, page furniture included: instructions can sit in a header."""
     seen: dict[str, Paragraph] = {}
     for para in doc.paragraphs:
@@ -93,7 +94,7 @@ def _pack(paragraphs: list[Paragraph]) -> list[tuple[str, list[Paragraph]]]:
 
 def shield_flags(doc: NormalisedDocument, shields: PromptShields) -> list[SecurityFlag]:
     """Screen the text in packed documents, then find the paragraph behind each detection."""
-    chunks = _pack(_paragraphs(doc))
+    chunks = _pack(distinct_paragraphs(doc))
     hits = shields.attacks_in_documents([text for text, _ in chunks])
     flags: list[SecurityFlag] = []
     for (text, members), hit in zip(chunks, hits, strict=True):

@@ -38,7 +38,7 @@ class HiddenTextFlag(BaseModel):
 class SecurityFlag(BaseModel):
     """One passage a guardrail warns about (app/guardrails)."""
 
-    source: Literal["hidden_text", "prompt_shield"]
+    source: Literal["hidden_text", "prompt_shield", "model_screen"]
     reason: str  # a HiddenReason, or "prompt_injection"
     text: str
     page: int | None = None

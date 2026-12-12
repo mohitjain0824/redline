@@ -137,7 +137,7 @@ class ReviewCreated(BaseModel):
 
 
 class SecurityFlagOut(BaseModel):
-    source: Literal["hidden_text", "prompt_shield"]
+    source: Literal["hidden_text", "prompt_shield", "model_screen"]
     reason: str
     page: int | None
     # The clause the passage sits in, when it is part of one.
@@ -223,8 +223,10 @@ def security_out(contract: Contract) -> SecurityOut:
         )
         for flag in flags
     ]
-    injected = sum(f.source == "prompt_shield" for f in out)
-    return SecurityOut(injection_count=injected, hidden_text_count=len(out) - injected, flags=out)
+    hidden = sum(f.source == "hidden_text" for f in out)
+    # One passage found by both screens counts once.
+    injected = len({(f.page, f.excerpt) for f in out if f.source != "hidden_text"})
+    return SecurityOut(injection_count=injected, hidden_text_count=hidden, flags=out)
 
 
 def pending_approvals(review: Review) -> list[uuid.UUID]:

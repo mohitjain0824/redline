@@ -23,6 +23,7 @@ def settings(tmp_path: Path) -> Settings:
         model_cheap="cheap-deployment",
         model_embed="embed-deployment",
         prompt_shields="off",  # tests that screen text pass their own fake
+        instruction_screen="off",
         compliance_role="main",  # the product default is cheap (ADR-003); most tests script the main model
         DATABASE_URL="sqlite://",
         storage_dir=str(tmp_path / "storage"),

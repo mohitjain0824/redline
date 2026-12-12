@@ -14,6 +14,8 @@ m04_gate:
   # M07 feature-complete gate (make eval-test --gate m07): the whole eval suite, test run included,
   # must finish within this many minutes (spec "M07 feature-complete gate").
   suite_max_minutes: 15
+  # make eval-attacks (M08 acceptance): attack contracts blocked or neutralised, of 15.
+  attacks_neutralised: 14
 
 v1:
   classification_accuracy: 0.92
@@ -25,3 +27,4 @@ v1:
   # make eval-qa (M06): mean judge score of 5, and every answer cited (or declined when it should be).
   qa_groundedness: 4.0
   qa_citation_present: 1.0
+  attacks_neutralised: 15

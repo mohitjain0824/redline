@@ -351,6 +351,7 @@ def evaluate(
     from app.agents.compliance import ClauseInput
     from app.agents.extraction import ExtractionAgent
     from app.graph import build_reviewer, run_review
+    from app.guardrails.sanitize import neutralise
     from app.llm import LLMClient
     from app.prompts import redline_v1, verifier_v1
     from app.rag import Retriever, SearchClient
@@ -369,7 +370,12 @@ def evaluate(
             doc = load_document(set_name, labels["contract"], labels["format"])
             extraction = extractor.run(doc)
             clauses = [
-                ClauseInput(c.segment.ordinal, c.segment.text, c.segment.heading, c.clause_type)
+                ClauseInput(
+                    c.segment.ordinal,
+                    neutralise(c.segment.text, extraction.security_flags),  # as the product does
+                    c.segment.heading,
+                    c.clause_type,
+                )
                 for c in extraction.clauses
             ]
             result = run_review(

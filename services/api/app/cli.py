@@ -105,7 +105,7 @@ def review_file(
     clauses = [
         ClauseInput(
             ordinal=c.segment.ordinal,
-            text=neutralise(c.segment.text, doc.security_flags),
+            text=neutralise(c.segment.text, extraction.security_flags),
             heading=c.segment.heading,
             clause_type=c.clause_type,
             clause_id=clause_ids.get(c.segment.ordinal),  # type: ignore[arg-type]

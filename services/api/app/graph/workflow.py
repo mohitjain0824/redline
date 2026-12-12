@@ -208,7 +208,7 @@ class ReviewWorkflow:
             contract = session.get(Contract, uuid.UUID(state["contract_id"]))
             doc = ingest_contract(session, contract, self.docintel, self.shields)
             extract_contract(session, contract, doc, self.extractor)
-            flags = flags_of(doc)
+            flags = flags_of(doc)  # the extraction's model screen added to them
             clauses = [
                 ClauseInput(
                     ordinal=c.ordinal,
@@ -224,8 +224,9 @@ class ReviewWorkflow:
             session.commit()
         self._step("extract", "finished", clauses=len(clauses))
         if flags:
-            injected = sum(f.source == "prompt_shield" for f in flags)
-            counts = {"injection": injected, "hidden_text": len(flags) - injected}
+            hidden = sum(f.source == "hidden_text" for f in flags)
+            injected = len({f.text for f in flags if f.source != "hidden_text"})
+            counts = {"injection": injected, "hidden_text": hidden}
             self._emit("security.warning", counts, key="security")
         return {"clauses": clauses}
 

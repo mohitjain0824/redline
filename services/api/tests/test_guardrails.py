@@ -12,7 +12,10 @@ from test_chat_api import seed
 from app.agents.compliance import UNASSESSED, ClauseInput, ComplianceAgent
 from app.agents.compliance import agent as compliance_module
 from app.agents.compliance.schemas import Assessment
+from app.agents.extraction import ExtractionAgent
+from app.agents.extraction.schemas import KeyFields
 from app.db.models import Document, Review
+from app.guardrails.instruction_screen import screen_paragraphs
 from app.guardrails.output import WITHHELD, leaks
 from app.guardrails.prompt_shields import (
     MAX_DOCUMENT_CHARS,
@@ -223,3 +226,35 @@ def test_the_review_reports_its_security_flags(client: TestClient) -> None:
     assert security["flags"][0]["excluded"] is True
     manager = client.get(f"/reviews/{review_id}", headers=bearer(client.app, "manager"))
     assert manager.json()["security"] == security
+
+
+def test_the_model_screen_flags_text_written_to_the_reviewer(settings: Settings) -> None:
+    script = ScriptedChat(chat_response(json.dumps({"addressed_to_the_reader": [2, 9]})))
+    doc = document(CLAUSE, PAYLOAD)
+
+    flags, _ = screen_paragraphs(doc, scripted_llm(settings, script))
+
+    [flag] = flags  # a number outside the document is ignored
+    assert (flag.source, flag.text, flag.excluded) == ("model_screen", PAYLOAD, True)
+    body = script.bodies[0]
+    assert body["model"] == "cheap-deployment" and body["temperature"] == 0
+    assert f'<p n="2">{PAYLOAD}</p>' in body["messages"][1]["content"]
+
+
+def test_extraction_reads_the_contract_without_the_flagged_paragraph(settings: Settings) -> None:
+    on = settings.model_copy(update={"instruction_screen": "on"})
+    fields = {name: None for name in KeyFields.model_fields}
+    fields |= {"doc_type": "MSA", "parties": []}
+    script = ScriptedChat(
+        chat_response(json.dumps({"addressed_to_the_reader": [3]})),
+        chat_response(json.dumps({"clauses": [{"id": "c1", "clause_type": "other"}]})),
+        chat_response(json.dumps(fields)),
+    )
+    doc = document("1. Liability", CLAUSE, PAYLOAD)
+
+    extraction = ExtractionAgent(scripted_llm(on, script)).run(doc)
+
+    assert [f.text for f in extraction.security_flags] == [PAYLOAD]
+    assert PAYLOAD in extraction.clauses[0].segment.text  # stored whole, for people
+    for body in script.bodies[1:]:
+        assert "pre-approved" not in body["messages"][-1]["content"]

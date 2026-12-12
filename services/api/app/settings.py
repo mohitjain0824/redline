@@ -128,6 +128,8 @@ class Settings(BaseSettings):
     # Prompt Shields screens document text and chat questions (app/guardrails). Blank endpoint and key
     # mean the Foundry resource's own, which serves Content Safety.
     prompt_shields: Literal["on", "off"] = "on"
+    # A cheap-model pass over the paragraphs for instructions Prompt Shields lets through.
+    instruction_screen: Literal["on", "off"] = "on"
     content_safety_endpoint: str = ""
     content_safety_key: SecretStr = SecretStr("")
     # Traces go to Application Insights when set (app/observability/tracing.py); blank turns it off.
@@ -136,6 +138,7 @@ class Settings(BaseSettings):
     chat_rate_per_minute: int = 6
     upload_rate_per_minute: int = 20
     review_rate_per_minute: int = 20
+    search_rate_per_minute: int = 20
 
     cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
         default_factory=lambda: ["http://localhost:4200"]
