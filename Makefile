@@ -70,8 +70,9 @@ demo:
 load:
 	uv run --project services/api scripts/load.py
 
+# Three Playwright flows against the running stack (make up); about USD 0.01 a run.
 e2e:
-	@uv run scripts/not_built.py e2e M07
+	npm --prefix apps/web run e2e
 
 eval-attacks:
 	@uv run scripts/not_built.py eval-attacks M08
