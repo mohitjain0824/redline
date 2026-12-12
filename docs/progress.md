@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** M04 done (merged, PR #4): the quality gate passed on the test set. M05 done (merged, PR #5).
+**Status:** M04 done (merged, PR #4): the quality gate passed on the test set. M05 done (merged, PR #5). M06 done on branch `m06`, not pushed.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
@@ -10,7 +10,7 @@
 | M03 Retrieval and compliance | Mon 14 Dec | Done (merged, PR #3) | `make index`: 60 rules, 2048 dims. `make eval-retrieval`: golden hit@3 98.3% in all 3 configs; dev hit@3 92.9% with `hybrid_filter` (82.8% without the filter). `make eval-dev` baseline: high+critical recall 97.4%, risky precision 100%, rule cited 88.1%, 25.6 s per contract, USD 0.056 for 10. `make check`: 163 pytest + 22 Vitest, backend coverage 95% | AI Search in East US (no East US 2 capacity); main and embed deployments at 20 requests a minute; medium recall 76% |
 | M04 Redlines and quality gate | Tue 15 Dec | Done (merged, PR #4) | `make eval-dev`: high+critical recall 100%, risky precision 98.3%, rule cited 93.2%, redlines passing re-check 95.0% (57/60), 1.18 rounds, USD 0.0093 and 38 s per contract. **`make eval-test` (once): high+critical recall 98.7%, risky precision 96.8%, rule cited 88.8%: PASS** (gates 90 / 75 / 85); redlines passing re-check 94.3% (117/124); USD 0.0097 and 41 s per contract. `make check`: 196 pytest + 32 Vitest | Compliance runs are not deterministic at temperature 0 (about +-5 points per run); critical vs high severity on the cheap model; test rule-cited 88.8% is below dev 93.2% |
 | M05 Workflow (parts 1 and 2) | Wed 16 to Thu 17 Dec | Done (merged, PR #5) | `make demo`: pauses on 4 high-risk items, completes after approvals with memo and DOCX, 48 s including approvals, USD 0.0077. `make load`: 10 of 10 reviews, 7.5 min, error rate 0.00% (0 of 196), 0 lost events over 15 reconnects, 0 redline errors, 0 unassessed, USD 0.086. `make check`: 237 pytest + 44 Vitest, backend coverage 95% | Request pacing slows a single review; review cost excludes extraction; DOCX does not keep the vendor's layout; no approvals UI yet (M06) |
-| M06 Workbench end to end | Fri 18 Dec | Not started | | |
+| M06 Workbench end to end | Fri 18 Dec | Done (on `m06`, not pushed) | `make eval-qa`: groundedness 4.95 of 5 (gate 4.0), citations present 100% (20 of 20), expected source cited 100%, about USD 0.02 a run. `make demo`: green, USD 0.0079, 49 s. `make check`: 258 pytest (6 need the local Postgres) + 61 Vitest; backend coverage 96% | Dashboard not built (cut first); the memo is not rewritten after a later redline decision; chat is not paced against the worker |
 | M07 Auth and governance | Sat 19 Dec | Not started | | |
 | M08 Safety, MCP, tracing | Sun 20 Dec | Not started | | |
 | M09 Deploy | Mon 21 Dec | Not started | | |
@@ -20,6 +20,12 @@
 ## Log
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
+
+- **Fri 18 Dec (M06, branch `m06`):**
+  - Shipped: Analyst redline decisions (`PUT /reviews/{id}/findings/{fid}/redline`, a `decided_at` version check with 409 on conflict, audit entry; the memo's rules and the DOCX follow the decision); latest review on each contract; `chat_tools` in the LLM wrapper; contract Q&A agent (`qa_v1`, cheap model, `search_contract`, `search_playbook`, `get_findings`, citations limited to what the tools returned); streaming `POST /reviews/{id}/chat`; `make eval-qa` (20 questions on 4 dev contracts, judge `qa_judge_v1` on the main model); web: live split-screen review with keyboard navigation, redline accept/edit/reject with optimistic updates, approval queue and decision dialog, memo panel with DOCX download, chat panel, demo user switch.
+  - Numbers: in the milestone table. The first eval run passed (4.95) but its judge scored a wrong answer 5 ("Yes, the vendor is responsible" where the clause says it is not); the judge now compares yes/no, party and figures before scoring (it scores that answer 2), and `qa_v1` was adjusted twice on dev. One question stays at 4: it cites GOV-03 instead of GOV-01.
+  - Manual checks, in a Playwright browser against the local stack: uploaded contract-02 and watched it pause (36 s, USD 0.0061); accepted one redline and edited another (that review has two medium findings, so reject was checked on the demo review); approved all three high and critical items as Manager; downloaded the DOCX (34 insertions, the edited wording among them); "What is the termination notice period?" answered 30 days citing clause 12. No console errors. Not done: the downloaded DOCX was not opened in Word.
+  - Blocked: nothing.
 
 - **Wed 16 to Thu 17 Dec (M05, branch `m05`):**
   - Shipped: Postgres job queue (`FOR UPDATE SKIP LOCKED`, leases, heartbeat, retries, one job per contract) and `worker` service; upload queues ingest and extraction, `POST /reviews` queues the review; full LangGraph workflow with a Postgres checkpointer and `interrupt()` on high, critical and unassessed findings (`docs/graph.png`, ADR-004); gap-free per-review `events` log with SSE resume by `Last-Event-ID`, cancel; approvals API with dev-only role headers and an append-only `audit_log` (Postgres trigger); summary memo (`summary_v1`, the signing position is decided by code from the open items); DOCX export with tracked changes and comments; live activity stream at `review/:id/activity` and a Start review button in the inbox; `make demo`, `make load`, `make graph`; a per-deployment requests-per-minute pacer in the LLM wrapper. Fixed on the way: the API image had crashed on start since M04 (`app/rag/chunks.py`).
@@ -107,4 +113,14 @@ Open issues from M05:
 - No approvals or DOCX download screen yet: both go through the API (M06).
 - **Files outside M05's list:** `app/db/`, `app/settings.py`, `app/llm/client.py`, `app/api/{contracts,auth}.py`, `app/main.py`, `app/processing.py`, `app/audit.py`, `app/policy.py`, `app/rag/chunks.py`, `app/prompts/summary_v1.py`, `services/api/Dockerfile`, `pyproject.toml`/`uv.lock`, `.env.example`, `CLAUDE.md`, `scripts/{demo,load,graph,check_repo}.py`, and in `apps/web` the routes, inbox and generated client. All needed by M05 steps.
 
-Next first task: M06 (`docs/milestones/M06.md`); M05 is done (merged, PR #5).
+Open issues from M06:
+- **Dashboard not built** (optional, first in the cut order). Tokens, cost and latency show in the review page's header.
+- **The memo is written once:** a redline decision made after the review is done changes the DOCX and the audit log, not the memo (the panel says so).
+- **Chat pacing:** the `api` service paces its embed calls on its own, so chat and the worker together can exceed 20 requests a minute; the wrapper then waits on the 429. Chat has no per-user rate limit (M07/M08).
+- **Prompt injection:** contract text reaches the Q&A agent; the prompt treats it as data and citations are checked, but there are no Prompt Shields yet (M08).
+- **eval-qa is small and on dev:** 20 questions, one judge; `qa_v1` was adjusted against them. Findings are cached in `.cache/qa/`.
+- **Scroll sync is by selection:** picking a finding or clause scrolls the other into view; free scrolling does not move the other side.
+- **Old local rows:** one contract in the local database has been `uploaded` since 11 Dec (before the job queue), so the inbox keeps polling. Local data only.
+- **Files outside M06's list:** `app/llm/client.py`, `app/settings.py` (`qa_role`), `app/prompts/qa_v1.py` and `qa_judge_v1.py`, `app/agents/summary/resolution.py`, `app/main.py`, `docker-compose.yml`, `CLAUDE.md` (eval-qa row), and in `apps/web` the generated client. All needed by M06 steps.
+
+Next first task: M07 (`docs/milestones/M07.md`), after the M06 pull request is opened and merged.
