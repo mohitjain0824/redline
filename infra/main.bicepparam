@@ -3,6 +3,7 @@
 using 'main.bicep'
 
 param deployerObjectId = readEnvironmentVariable('REDLINE_DEPLOYER_ID', '')
+param budgetEmail = readEnvironmentVariable('REDLINE_BUDGET_EMAIL', '')
 param deployApps = bool(readEnvironmentVariable('REDLINE_DEPLOY_APPS', 'false'))
 param apiImage = readEnvironmentVariable('REDLINE_API_IMAGE', '')
 param mcpImage = readEnvironmentVariable('REDLINE_MCP_IMAGE', '')

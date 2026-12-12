@@ -11,6 +11,9 @@ param location string = resourceGroup().location
 param postgresLocation string
 param deployApps bool = false
 
+@description('Where the resource group budget alerts go; blank leaves the budget out.')
+param budgetEmail string = ''
+
 @description('Object ID of the person running make deploy; may write the generated secrets.')
 param deployerObjectId string
 
@@ -43,6 +46,12 @@ resource search 'Microsoft.Search/searchServices@2023-11-01' existing = {
 }
 resource appInsights 'Microsoft.Insights/components@2020-02-02' existing = {
   name: appInsightsName
+}
+
+module budget 'modules/budget.bicep' = if (!empty(budgetEmail)) {
+  params: {
+    contactEmail: budgetEmail
+  }
 }
 
 module identity 'modules/identity.bicep' = {

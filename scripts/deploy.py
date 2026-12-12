@@ -201,6 +201,12 @@ def register_providers() -> None:
         az("provider", "register", "-n", name, "--wait")
 
 
+def budget_email(override: str, signed_in: str) -> str:
+    """REDLINE_BUDGET_EMAIL, else the signed-in account when it is an address, else no budget."""
+    address = override.strip() or signed_in.strip()
+    return address if "@" in address and "#" not in address else ""
+
+
 def bicep_stage(group: str, name: str, env: dict[str, str], ask: Callable[[str], str] = input) -> dict:
     """what-if, ask, create. Returns the deployment's outputs."""
     template = ["--resource-group", group, "--parameters", str(ROOT / "infra" / "main.bicepparam")]
@@ -350,7 +356,15 @@ def deploy_apps_only(group: str) -> None:
 def deploy_all(group: str) -> None:
     register_providers()
     deployer = az("ad", "signed-in-user", "show", "--query", "id", "-o", "tsv").stdout.strip()
-    env = {"REDLINE_DEPLOYER_ID": deployer, "REDLINE_DEPLOY_APPS": "false"}
+    account = az("account", "show", "--query", "user.name", "-o", "tsv").stdout
+    email = budget_email(os.environ.get("REDLINE_BUDGET_EMAIL", ""), account)
+    if not email:
+        print("No budget alert address: set REDLINE_BUDGET_EMAIL to deploy the budget.")
+    env = {
+        "REDLINE_DEPLOYER_ID": deployer,
+        "REDLINE_DEPLOY_APPS": "false",
+        "REDLINE_BUDGET_EMAIL": email,
+    }
     foundation = bicep_stage(group, "redline-foundation", env)
     ensure_secrets(foundation["vaultName"])
     images = build_images(foundation["registryName"], foundation["registryServer"], current_tag())

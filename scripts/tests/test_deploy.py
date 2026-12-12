@@ -104,3 +104,16 @@ def test_generated_secrets_differ_and_are_long() -> None:
     assert made["demo-analyst-password"]() != made["demo-analyst-password"]()
     assert len(made["postgres-password"]()) >= 32
     assert "BEGIN " + "PRIVATE KEY" in made["demo-signing-key"]()
+
+
+@pytest.mark.parametrize(
+    ("override", "signed_in", "expected"),
+    [
+        ("alerts@example.com", "me@example.com", "alerts@example.com"),
+        ("", "me@example.com\n", "me@example.com"),
+        ("", "me_example.com#EXT#@tenant.onmicrosoft.com", ""),
+        ("", "b1946ac9", ""),
+    ],
+)
+def test_the_budget_address(override: str, signed_in: str, expected: str) -> None:
+    assert deploy.budget_email(override, signed_in) == expected
