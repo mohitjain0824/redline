@@ -7,21 +7,21 @@ import { ReviewStatus } from '../models/review-status';
 export interface ContractDetail {
   clauses: Array<ClauseOut>;
   created_at: string;
-  doc_type: (string | null);
-  error: (string | null);
-  extraction_model: (string | null);
-  extraction_prompt_versions: ({
-[key: string]: string;
-} | null);
+  doc_type: string | null;
+  error: string | null;
+  extraction_model: string | null;
+  extraction_prompt_versions: {
+    [key: string]: string;
+  } | null;
   filename: string;
   hidden_text_flag_count: number;
   id: string;
-  key_fields: ({
-[key: string]: any;
-} | null);
-  latest_review_id?: (string | null);
-  latest_review_status?: (ReviewStatus | null);
-  page_count: (number | null);
+  key_fields: {
+    [key: string]: any;
+  } | null;
+  latest_review_id?: string | null;
+  latest_review_status?: ReviewStatus | null;
+  page_count: number | null;
   size_bytes: number;
   status: ContractStatus;
   updated_at: string;

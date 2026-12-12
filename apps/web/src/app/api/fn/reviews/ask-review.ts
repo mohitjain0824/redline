@@ -12,23 +12,26 @@ import { ChatRequest } from '../../models/chat-request';
 
 export interface AskReview$Params {
   review_id: string;
-      body: ChatRequest
+  body: ChatRequest;
 }
 
-export function askReview(http: HttpClient, rootUrl: string, params: AskReview$Params, context?: HttpContext): Observable<StrictHttpResponse<ChatEvent>> {
+export function askReview(
+  http: HttpClient,
+  rootUrl: string,
+  params: AskReview$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<ChatEvent>> {
   const rb = new RequestBuilder(rootUrl, askReview.PATH, 'post');
   if (params) {
     rb.path('review_id', params.review_id, {});
     rb.body(params.body, 'application/json');
   }
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<ChatEvent>;
-    })
+    }),
   );
 }
 

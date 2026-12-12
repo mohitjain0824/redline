@@ -4,8 +4,8 @@
 export interface ReviewEvent {
   at: string;
   data: {
-[key: string]: any;
-};
+    [key: string]: any;
+  };
   seq: number;
   type: string;
 }

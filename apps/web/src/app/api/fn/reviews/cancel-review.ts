@@ -13,19 +13,22 @@ export interface CancelReview$Params {
   review_id: string;
 }
 
-export function cancelReview(http: HttpClient, rootUrl: string, params: CancelReview$Params, context?: HttpContext): Observable<StrictHttpResponse<ReviewCreated>> {
+export function cancelReview(
+  http: HttpClient,
+  rootUrl: string,
+  params: CancelReview$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<ReviewCreated>> {
   const rb = new RequestBuilder(rootUrl, cancelReview.PATH, 'post');
   if (params) {
     rb.path('review_id', params.review_id, {});
   }
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<ReviewCreated>;
-    })
+    }),
   );
 }
 

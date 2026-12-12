@@ -1,4 +1,13 @@
-import { DestroyRef, Injectable, PendingTasks, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  PendingTasks,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Api, decideRedline, getContract, getReview } from '../api';
 import type { FindingOut, RedlineDecision, RedlineOut } from '../api';
 import { ReviewEventsStore } from '../core/sse-review.store';

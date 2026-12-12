@@ -9,21 +9,23 @@ import { RequestBuilder } from '../../request-builder';
 
 import { ContractSummary } from '../../models/contract-summary';
 
-export interface ListContracts$Params {
-}
+export interface ListContracts$Params {}
 
-export function listContracts(http: HttpClient, rootUrl: string, params?: ListContracts$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ContractSummary>>> {
+export function listContracts(
+  http: HttpClient,
+  rootUrl: string,
+  params?: ListContracts$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<Array<ContractSummary>>> {
   const rb = new RequestBuilder(rootUrl, listContracts.PATH, 'get');
   if (params) {
   }
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<Array<ContractSummary>>;
-    })
+    }),
   );
 }
 

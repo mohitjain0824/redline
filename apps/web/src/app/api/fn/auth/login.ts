@@ -11,22 +11,25 @@ import { LoginRequest } from '../../models/login-request';
 import { LoginResult } from '../../models/login-result';
 
 export interface Login$Params {
-      body: LoginRequest
+  body: LoginRequest;
 }
 
-export function login(http: HttpClient, rootUrl: string, params: Login$Params, context?: HttpContext): Observable<StrictHttpResponse<LoginResult>> {
+export function login(
+  http: HttpClient,
+  rootUrl: string,
+  params: Login$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<LoginResult>> {
   const rb = new RequestBuilder(rootUrl, login.PATH, 'post');
   if (params) {
     rb.body(params.body, 'application/json');
   }
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<LoginResult>;
-    })
+    }),
   );
 }
 

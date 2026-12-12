@@ -8,10 +8,10 @@ export interface RedlineDecisionRequest {
   /**
    * Required to edit
    */
-  edited_text?: (string | null);
+  edited_text?: string | null;
 
   /**
    * decided_at of the decision the client last saw; null for none
    */
-  expected_decided_at?: (string | null);
+  expected_decided_at?: string | null;
 }

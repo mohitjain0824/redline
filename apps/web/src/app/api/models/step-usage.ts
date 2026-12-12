@@ -4,7 +4,7 @@
 export interface StepUsage {
   calls: number;
   completion_tokens: number;
-  cost_usd: (number | null);
+  cost_usd: number | null;
   models: Array<string>;
   prompt_tokens: number;
 }

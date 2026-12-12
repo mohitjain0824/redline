@@ -6,9 +6,9 @@ export interface Memo {
   headline: string;
   highest_risk: string;
   key_risks: Array<KeyRisk>;
-  model: (string | null);
+  model: string | null;
   open_items: Array<string>;
-  prompt_version: (string | null);
+  prompt_version: string | null;
   ready_to_sign: boolean;
   recommendation: string;
   summary: string;

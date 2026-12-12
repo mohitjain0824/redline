@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideApiConfiguration } from '../api';
 import type { ChatEvent } from '../api';
+import { signInAs } from '../auth/testing';
 import { FETCH } from '../core/chat-stream';
 import { ChatPanel } from './chat-panel';
 
@@ -45,6 +46,7 @@ function render(...responses: Response[]) {
       },
     ],
   });
+  signInAs('analyst');
   const fixture = TestBed.createComponent(ChatPanel);
   fixture.componentRef.setInput('reviewId', 'r1');
   const clauses: number[] = [];
@@ -78,7 +80,9 @@ describe('ChatPanel', () => {
       question: 'And for the vendor?',
       history: [{ question: 'What is the termination notice period?', answer: 'Ninety days.' }],
     });
-    expect((sent[1].headers as Record<string, string>)['X-Dev-Role']).toBeDefined();
+    expect((sent[1].headers as Record<string, string>)['Authorization']).toBe(
+      'Bearer test-analyst',
+    );
   });
 
   it('says so when the answer fails', async () => {

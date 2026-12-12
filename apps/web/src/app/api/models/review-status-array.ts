@@ -12,5 +12,5 @@ export const REVIEW_STATUS: ReviewStatus[] = [
   'awaiting_approval',
   'done',
   'failed',
-  'cancelled'
+  'cancelled',
 ];

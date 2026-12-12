@@ -3,9 +3,9 @@
 
 import { ApprovalDecision } from '../models/approval-decision';
 export interface ApprovalOut {
-  comment: (string | null);
+  comment: string | null;
   decided_at: string;
   decided_by: string;
   decision: ApprovalDecision;
-  edited_text: (string | null);
+  edited_text: string | null;
 }

@@ -7,25 +7,35 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-
 export interface ExportReviewDocx$Params {
   review_id: string;
 }
 
-export function exportReviewDocx(http: HttpClient, rootUrl: string, params: ExportReviewDocx$Params, context?: HttpContext): Observable<StrictHttpResponse<Blob>> {
+export function exportReviewDocx(
+  http: HttpClient,
+  rootUrl: string,
+  params: ExportReviewDocx$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<Blob>> {
   const rb = new RequestBuilder(rootUrl, exportReviewDocx.PATH, 'get');
   if (params) {
     rb.path('review_id', params.review_id, {});
   }
 
-  return http.request(
-    rb.build({ responseType: 'blob', accept: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Blob>;
-    })
-  );
+  return http
+    .request(
+      rb.build({
+        responseType: 'blob',
+        accept: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        context,
+      }),
+    )
+    .pipe(
+      filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+      map((r: HttpResponse<any>) => {
+        return r as StrictHttpResponse<Blob>;
+      }),
+    );
 }
 
 exportReviewDocx.PATH = '/reviews/{review_id}/export.docx';

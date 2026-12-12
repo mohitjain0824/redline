@@ -11,7 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Api, decideFinding, listApprovals } from '../api';
 import type { ApprovalItem, ApprovalRequest } from '../api';
-import { DevUser } from '../core/dev-user';
+import { Auth } from '../auth/auth.service';
 import { RISK_LABELS, riskLevel } from '../review/review.model';
 import { DecisionDialog } from './decision-dialog';
 
@@ -23,7 +23,7 @@ import { DecisionDialog } from './decision-dialog';
   template: `
     <h2>Approval queue</h2>
     @if (!isManager()) {
-      <p class="hint" role="note">Only a Manager can decide. Switch user in the header to act.</p>
+      <p class="hint" role="note">Only a Manager can decide these items.</p>
     }
     @if (error(); as message) {
       <p class="error" role="alert">{{ message }}</p>
@@ -134,13 +134,13 @@ import { DecisionDialog } from './decision-dialog';
 export class ApprovalsPage {
   private readonly api = inject(Api);
   private readonly dialog = inject(Dialog);
-  private readonly user = inject(DevUser);
+  private readonly auth = inject(Auth);
   private readonly pendingTasks = inject(PendingTasks);
 
   readonly items = signal<ApprovalItem[]>([]);
   readonly loaded = signal(false);
   readonly error = signal<string | null>(null);
-  readonly isManager = computed(() => this.user.role() === 'manager');
+  readonly isManager = this.auth.isManager;
   readonly groups = computed(() => {
     const groups = new Map<string, ApprovalItem[]>();
     for (const item of this.items()) {

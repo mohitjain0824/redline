@@ -6,8 +6,4 @@ import { RedlineDecision } from './redline-decision';
 /**
  * Each possible value of `RedlineDecision`
  */
-export const REDLINE_DECISION: RedlineDecision[] = [
-  'accepted',
-  'edited',
-  'rejected'
-];
+export const REDLINE_DECISION: RedlineDecision[] = ['accepted', 'edited', 'rejected'];

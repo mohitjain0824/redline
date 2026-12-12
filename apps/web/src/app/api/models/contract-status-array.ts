@@ -11,5 +11,5 @@ export const CONTRACT_STATUS: ContractStatus[] = [
   'ingesting',
   'extracting',
   'ready',
-  'failed'
+  'failed',
 ];

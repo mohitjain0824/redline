@@ -6,8 +6,4 @@ import { ApprovalDecision } from './approval-decision';
 /**
  * Each possible value of `ApprovalDecision`
  */
-export const APPROVAL_DECISION: ApprovalDecision[] = [
-  'approve',
-  'edit',
-  'reject'
-];
+export const APPROVAL_DECISION: ApprovalDecision[] = ['approve', 'edit', 'reject'];

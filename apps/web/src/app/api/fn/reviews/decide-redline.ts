@@ -13,10 +13,15 @@ import { RedlineDecisionRequest } from '../../models/redline-decision-request';
 export interface DecideRedline$Params {
   review_id: string;
   finding_id: string;
-      body: RedlineDecisionRequest
+  body: RedlineDecisionRequest;
 }
 
-export function decideRedline(http: HttpClient, rootUrl: string, params: DecideRedline$Params, context?: HttpContext): Observable<StrictHttpResponse<FindingOut>> {
+export function decideRedline(
+  http: HttpClient,
+  rootUrl: string,
+  params: DecideRedline$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<FindingOut>> {
   const rb = new RequestBuilder(rootUrl, decideRedline.PATH, 'put');
   if (params) {
     rb.path('review_id', params.review_id, {});
@@ -24,13 +29,11 @@ export function decideRedline(http: HttpClient, rootUrl: string, params: DecideR
     rb.body(params.body, 'application/json');
   }
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<FindingOut>;
-    })
+    }),
   );
 }
 

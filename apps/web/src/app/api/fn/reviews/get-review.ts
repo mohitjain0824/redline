@@ -13,19 +13,22 @@ export interface GetReview$Params {
   review_id: string;
 }
 
-export function getReview(http: HttpClient, rootUrl: string, params: GetReview$Params, context?: HttpContext): Observable<StrictHttpResponse<ReviewDetail>> {
+export function getReview(
+  http: HttpClient,
+  rootUrl: string,
+  params: GetReview$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<ReviewDetail>> {
   const rb = new RequestBuilder(rootUrl, getReview.PATH, 'get');
   if (params) {
     rb.path('review_id', params.review_id, {});
   }
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<ReviewDetail>;
-    })
+    }),
   );
 }
 

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideApiConfiguration } from '../api';
 import type { ApprovalItem } from '../api';
-import { DevUser } from '../core/dev-user';
+import { signInAs } from '../auth/testing';
 import { REVIEW_FIXTURE } from '../review/review.fixture';
 import { ApprovalsPage } from './approvals.page';
 
@@ -27,7 +27,7 @@ async function settle(fixture: { detectChanges(): void }) {
 }
 
 async function render(role: 'analyst' | 'manager') {
-  localStorage.clear();
+  sessionStorage.clear();
   TestBed.configureTestingModule({
     providers: [
       provideHttpClient(),
@@ -36,7 +36,7 @@ async function render(role: 'analyst' | 'manager') {
       provideApiConfiguration('http://api.test'),
     ],
   });
-  TestBed.inject(DevUser).use(role);
+  signInAs(role);
   const fixture = TestBed.createComponent(ApprovalsPage);
   const backend = TestBed.inject(HttpTestingController);
   backend.expectOne('http://api.test/approvals').flush([item('a', 1), item('b', 2)]);

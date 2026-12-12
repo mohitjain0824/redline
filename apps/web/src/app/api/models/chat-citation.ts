@@ -6,5 +6,5 @@ export interface ChatCitation {
   kind: 'clause' | 'rule';
   quote: string;
   ref: string;
-  rule?: (RuleOut | null);
+  rule?: RuleOut | null;
 }

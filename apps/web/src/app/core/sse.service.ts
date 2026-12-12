@@ -1,11 +1,21 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Auth } from '../auth/auth.service';
+import { FETCH, FetchEventStream } from './fetch-event-stream';
 
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offline' | 'closed';
 
 export type EventStream = Pick<EventSource, 'onopen' | 'onmessage' | 'onerror' | 'close'>;
 
+/** Opens one attempt of the stream: on fetch, so it can carry the bearer token (ADR-005). */
 export const EVENT_SOURCE = new InjectionToken<(url: string) => EventStream>('EVENT_SOURCE', {
-  factory: () => (url: string) => new EventSource(url),
+  factory: () => {
+    const auth = inject(Auth);
+    const fetchFn = inject(FETCH);
+    return (url: string) =>
+      new FetchEventStream(url, auth.headers(), fetchFn, (status) => {
+        if (status === 401) auth.signOut(true);
+      });
+  },
 });
 
 /** How long to wait before each reconnect attempt; the last one repeats. */
@@ -25,8 +35,8 @@ export interface SseConnection {
 }
 
 /**
- * Keeps one Server-Sent Events stream open. EventSource's own retry is not used: it resends the
- * header of its last message only, waits a fixed time, and gives up on an error status.
+ * Keeps one Server-Sent Events stream open, reconnecting with backoff; each attempt's URL says
+ * where to resume from.
  */
 @Injectable({ providedIn: 'root' })
 export class SseService {

@@ -13,10 +13,15 @@ import { ApprovalResult } from '../../models/approval-result';
 export interface DecideFinding$Params {
   review_id: string;
   finding_id: string;
-      body: ApprovalRequest
+  body: ApprovalRequest;
 }
 
-export function decideFinding(http: HttpClient, rootUrl: string, params: DecideFinding$Params, context?: HttpContext): Observable<StrictHttpResponse<ApprovalResult>> {
+export function decideFinding(
+  http: HttpClient,
+  rootUrl: string,
+  params: DecideFinding$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<ApprovalResult>> {
   const rb = new RequestBuilder(rootUrl, decideFinding.PATH, 'post');
   if (params) {
     rb.path('review_id', params.review_id, {});
@@ -24,13 +29,11 @@ export function decideFinding(http: HttpClient, rootUrl: string, params: DecideF
     rb.body(params.body, 'application/json');
   }
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<ApprovalResult>;
-    })
+    }),
   );
 }
 

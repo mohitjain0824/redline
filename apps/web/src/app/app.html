@@ -4,10 +4,14 @@
     <span class="org">Meridian Bank</span>
   </div>
   <nav aria-label="Main">
-    <a routerLink="/inbox" routerLinkActive="active">Inbox</a>
-    <a routerLink="/approvals" routerLinkActive="active">Approvals</a>
+    @if (auth.signedIn()) {
+      <a routerLink="/inbox" routerLinkActive="active">Inbox</a>
+    }
+    @if (auth.isManager()) {
+      <a routerLink="/approvals" routerLinkActive="active">Approvals</a>
+    }
   </nav>
-  <app-user-switcher />
+  <app-signed-in-user />
   <app-api-status />
 </header>
 <main class="shell-main">

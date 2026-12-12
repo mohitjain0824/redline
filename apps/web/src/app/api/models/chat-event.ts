@@ -9,9 +9,9 @@ import { ChatTool } from '../models/chat-tool';
  * One event of the stream; the field named by `type` is set.
  */
 export interface ChatEvent {
-  answer?: (ChatAnswer | null);
-  done?: (ChatDone | null);
-  error?: (string | null);
-  tool?: (ChatTool | null);
+  answer?: ChatAnswer | null;
+  done?: ChatDone | null;
+  error?: string | null;
+  tool?: ChatTool | null;
   type: 'tool' | 'answer' | 'done' | 'error';
 }
