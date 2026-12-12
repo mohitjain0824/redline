@@ -23,7 +23,7 @@ LABELS = {
 
 
 def fake_evaluate(
-    set_name: str, settings: object, *, redlines: bool = True, keep_text: bool = True
+    set_name: str, settings: object, *, redlines: bool = True, keep_text: bool = True, concurrency: int = 1
 ) -> Evaluation:
     assert set_name == "test" and redlines and keep_text is False
     score = DevScore()
@@ -116,5 +116,101 @@ def test_cli_refuses_when_the_committed_record_exists(monkeypatch, capsys, tmp_p
 
     (tmp_path / "m04.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(g, "GATES_DIR", tmp_path)
-    assert main([]) == 2
+    assert main(["--gate", "m04"]) == 2
     assert "REFUSED the m04 gate already ran" in capsys.readouterr().out
+
+
+M07 = {"m04_gate": {**THRESHOLDS["m04_gate"], "suite_max_minutes": 15}}
+
+
+class Clock:
+    """Each eval 'takes' the seconds it is given; the test eval takes `test` seconds."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def suite_gate(tmp_path, *, test_seconds: float, suite_codes=None, evaluate_fn=fake_evaluate):  # type: ignore[no-untyped-def]
+    clock = Clock()
+    ran: list[str] = []
+
+    def runner(name: str, code: int):  # type: ignore[no-untyped-def]
+        def run() -> int:
+            ran.append(name)
+            return code
+
+        return run
+
+    def timed_evaluate(*args, **kw):  # type: ignore[no-untyped-def]
+        assert kw["concurrency"] == 4
+        clock.now += test_seconds
+        return evaluate_fn(*args, **kw)
+
+    codes = suite_codes or {"eval-extract": 0, "eval-retrieval": 0, "eval-dev": 0, "eval-qa": 0}
+    out: list[str] = []
+    code = run_gate(
+        "m07",
+        thresholds=M07,
+        settings=object(),
+        gates_dir=tmp_path,
+        evaluate_fn=timed_evaluate,
+        git=lambda: {"commit": "abc123", "dirty": False},
+        out=out.append,
+        suite={name: runner(name, c) for name, c in codes.items()},
+        concurrency=4,
+        clock=clock,
+    )
+    return code, json.loads((tmp_path / "m07.json").read_text(encoding="utf-8")), "\n".join(out), ran
+
+
+def passing_evaluate(*args, **kw):  # type: ignore[no-untyped-def]
+    ev = fake_evaluate(*args, **kw)
+    score = DevScore()
+    score.add(
+        "contract-21",
+        LABELS,
+        [
+            {"text": "secret text", "risk_level": "high", "rule_id": "LOL-01"},
+            {"text": "other text", "risk_level": "low", "rule_id": None},
+        ],
+    )
+    return Evaluation(score, ev.redlines, ev.meta)
+
+
+def test_m07_runs_the_whole_suite_and_passes_within_the_time(tmp_path) -> None:
+    code, record, text, ran = suite_gate(tmp_path, test_seconds=600, evaluate_fn=passing_evaluate)
+
+    assert code == 0 and record["passed"] is True
+    assert sorted(ran) == ["eval-dev", "eval-extract", "eval-qa", "eval-retrieval"]
+    suite = record["suite"]
+    assert suite["within_limit"] is True and suite["total_seconds"] == 600 and suite["failed_evals"] == []
+    assert suite["evals"]["eval-test"]["seconds"] == 600
+    assert "Full eval suite: 10.0 min (limit 15): PASS" in text
+    assert record["thresholds"]["suite_max_minutes"] == 15
+
+
+def test_m07_fails_when_the_suite_is_too_slow(tmp_path) -> None:
+    code, record, text, _ = suite_gate(
+        tmp_path, test_seconds=16 * 60, evaluate_fn=passing_evaluate, suite_codes={"eval-qa": 1}
+    )
+
+    assert code == 1 and record["passed"] is False
+    assert record["gates_failed"] == ["suite_max_minutes"]
+    assert record["suite"]["failed_evals"] == ["eval-qa"]
+    assert "FAIL" in text
+
+
+def test_m07_needs_its_time_limit_and_its_suite(tmp_path) -> None:
+    with pytest.raises(GateRefused, match="missing suite_max_minutes"):
+        check_can_run("m07", tmp_path, THRESHOLDS, False)
+    with pytest.raises(GateRefused, match="whole eval suite"):
+        run_gate("m07", thresholds=M07, settings=object(), gates_dir=tmp_path, evaluate_fn=fake_evaluate)
+    assert not (tmp_path / "m07.started.json").exists()
+
+
+def test_the_m04_record_does_not_block_m07(tmp_path) -> None:
+    (tmp_path / "m04.json").write_text("{}", encoding="utf-8")
+    assert check_can_run("m07", tmp_path, M07, False) == "m04_gate"

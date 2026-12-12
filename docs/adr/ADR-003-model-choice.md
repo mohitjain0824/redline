@@ -75,3 +75,24 @@ From the final dev run (162 clauses over 10 contracts, 2 pages each, 271 calls, 
 - `COMPLIANCE_ROLE` defaults to `cheap` and `COMPLIANCE_PROMPT_VERSION` to `compliance_v3`.
 - The compliance, redline and verifier prompt versions are recorded on every finding and redline.
 - Adding the gate run: the same configuration runs once on the test set (`make eval-test`).
+
+## Addendum (M07, Sat 19 Dec): the verifier moves to the cheap model
+
+The M07 gate needs the whole eval suite in under 15 minutes. With redline and verifier both on
+`mistral-large-3`, the suite makes about 450 main-model calls, and that deployment allows 20 requests a
+minute (Global Standard quota 20 of 20, so capacity cannot be raised): at least 22 minutes. The verifier
+judges a drafted clause against one rule, which is closer to compliance (already on the cheap model) than to
+drafting.
+
+One dev run each (`make eval-dev`, 10 contracts):
+
+| | verifier on main (M04 final) | verifier on cheap (M07) |
+| --- | --- | --- |
+| Redlines passing the re-check | 95.0% (57/60) | 94.8% (55/58) |
+| Average rounds | 1.18 | 1.12 |
+| High+critical recall / risky precision / rule cited | 100% / 98.3% / 93.2% | 100% / 100% / 91.5% |
+| USD per contract | 0.0093 | 0.0080 |
+
+Decision: `VERIFIER_ROLE=cheap` is the default. The redline drafter stays on the main model. The run-to-run
+noise noted above (about 5 points) is larger than the differences here. A more lenient verifier would
+raise the pass rate; it did not.

@@ -57,8 +57,9 @@ eval-dev:
 	uv run --project services/api --env-file .env evals/dev.py --set dev
 
 # The held-out test set: gates only, one run per gate (refuses a second run; see evals/gate.py).
+# M07: the feature-complete gate runs the whole eval suite with it and times it (< 15 min).
 eval-test:
-	uv run --project services/api --env-file .env evals/gate.py --gate m04
+	uv run --project services/api --env-file .env evals/gate.py --gate m07
 
 eval-qa:
 	uv run --project services/api --env-file .env evals/qa.py

@@ -91,7 +91,9 @@ class Settings(BaseSettings):
     # Compliance prompt version (app/prompts); M04's tuning log records which one is the default.
     compliance_prompt_version: str = "compliance_v3"
     redline_role: Literal["main", "cheap"] = "main"
-    verifier_role: Literal["main", "cheap"] = "main"
+    # The verifier moved to the cheap model in M07 (ADR-003 addendum): the main deployment's quota
+    # (20 requests a minute) kept the full eval suite over 15 minutes.
+    verifier_role: Literal["main", "cheap"] = "cheap"
     summary_role: Literal["main", "cheap"] = "main"
     qa_role: Literal["main", "cheap"] = "cheap"
     # Redline -> verify rounds per clause (spec: at most 2).

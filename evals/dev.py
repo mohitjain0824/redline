@@ -12,9 +12,11 @@ The test set is refused here: it runs only through make eval-test, at the M04, M
 
 import argparse
 import json
+import os
 import sys
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,6 +40,23 @@ SEVERE = ("high", "critical")
 UNMATCHED = "unmatched"
 # Gate keys this eval checks when they exist in m04_gate (M04 adds them).
 GATE_KEYS = ("high_critical_recall", "risk_precision", "rule_cited")
+
+
+# Contracts reviewed at once. Calls stay under each deployment's quota through the wrapper's
+# per-process pacer (MODEL_*_RPM), which pace_quotas() turns on when .env leaves it blank.
+DEFAULT_CONCURRENCY = 4
+QUOTA_RPM = {"MODEL_MAIN_RPM": "20", "MODEL_EMBED_RPM": "20"}
+
+
+def pace_quotas() -> None:
+    """Pace main and embed calls at their deployments' 20 requests a minute unless .env says otherwise."""
+    for name, value in QUOTA_RPM.items():
+        if not os.environ.get(name):
+            os.environ[name] = value
+
+
+def concurrency_from_env() -> int:
+    return max(1, int(os.environ.get("EVAL_CONCURRENCY") or DEFAULT_CONCURRENCY))
 
 
 class HeldOutSetRefused(ValueError):
@@ -316,8 +335,19 @@ class Evaluation:
     meta: dict[str, Any]
 
 
-def evaluate(set_name: str, settings: Any, *, redlines: bool = True, keep_text: bool = True) -> Evaluation:
-    """Review every contract of a set against its labels. The caller decides which sets are allowed."""
+def evaluate(
+    set_name: str,
+    settings: Any,
+    *,
+    redlines: bool = True,
+    keep_text: bool = True,
+    concurrency: int = 1,
+) -> Evaluation:
+    """Review every contract of a set against its labels. The caller decides which sets are allowed.
+
+    With `concurrency` > 1 contracts are reviewed in parallel threads; they share one LLM client, so
+    usage is counted once and the per-deployment pacer spaces all their calls. Scoring stays in order.
+    """
     from app.agents.compliance import ClauseInput
     from app.agents.extraction import ExtractionAgent
     from app.graph import build_reviewer, run_review
@@ -332,12 +362,11 @@ def evaluate(set_name: str, settings: Any, *, redlines: bool = True, keep_text: 
     score, red_score = DevScore(), RedlineScore()
     seconds, failed, extraction_model, prompts = [], [], None, {}
 
-    for label_path in sorted((CONTRACTS / set_name).glob("contract-*.labels.json")):
+    def review_one(label_path: Path) -> tuple[dict, Any, list, Any, float] | tuple[dict, str]:
         labels = json.loads(label_path.read_text(encoding="utf-8"))
-        name = labels["contract"]
         started = time.perf_counter()
         try:
-            doc = load_document(set_name, name, labels["format"])
+            doc = load_document(set_name, labels["contract"], labels["format"])
             extraction = extractor.run(doc)
             clauses = [
                 ClauseInput(c.segment.ordinal, c.segment.text, c.segment.heading, c.clause_type)
@@ -350,10 +379,21 @@ def evaluate(set_name: str, settings: Any, *, redlines: bool = True, keep_text: 
                 prepare=compliance.prepare,
             )
         except Exception as err:  # noqa: BLE001 (report the contract and keep scoring the rest)
-            failed.append(f"{name}: {type(err).__name__}: {err}")
-            print(f"{name}: FAILED {type(err).__name__}: {err}")
+            return labels, f"{type(err).__name__}: {err}"
+        return labels, extraction, clauses, result, time.perf_counter() - started
+
+    paths = sorted((CONTRACTS / set_name).glob("contract-*.labels.json"))
+    with ThreadPoolExecutor(max(1, concurrency)) as pool:
+        outcomes = list(pool.map(review_one, paths))
+
+    for outcome in outcomes:
+        labels, name = outcome[0], outcome[0]["contract"]
+        if len(outcome) == 2:
+            failed.append(f"{name}: {outcome[1]}")
+            print(f"{name}: FAILED {outcome[1]}")
             continue
-        seconds.append(time.perf_counter() - started)
+        _, extraction, clauses, result, took = outcome
+        seconds.append(took)
         extraction_model, prompts = extraction.model, extraction.prompt_versions
         predicted = [
             {
@@ -370,7 +410,7 @@ def evaluate(set_name: str, settings: Any, *, redlines: bool = True, keep_text: 
         made = sum(1 for f in result.findings if f.redline)
         print(
             f"{name}: {len(clauses)} clauses, {dict(Counter(f.risk_level for f in result.findings))}, "
-            f"redlines verified {verified}/{made}, {seconds[-1]:.1f} s",
+            f"redlines verified {verified}/{made}, {took:.1f} s",
             flush=True,
         )
 
@@ -389,6 +429,7 @@ def evaluate(set_name: str, settings: Any, *, redlines: bool = True, keep_text: 
         "retrieval_mode": settings.retrieval_mode,
         "retrieval_top_k": settings.retrieval_top_k,
         "contracts": len(seconds),
+        "concurrency": max(1, concurrency),
         "failed_contracts": failed,
         "seconds_per_contract": seconds,
         "usage": llm.ledger.summary(),
@@ -407,6 +448,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--set", default="dev")
     parser.add_argument("--skip-redlines", action="store_true", help="compliance only (fast tuning runs)")
     parser.add_argument("--tag", default="", help="label added to the report file name")
+    parser.add_argument("--concurrency", type=int, default=None, help="contracts at once (EVAL_CONCURRENCY)")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -416,11 +458,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"REFUSED {err}")
         return 2
 
+    pace_quotas()
     from app.settings import Settings
 
     settings = Settings()
     thresholds = yaml.safe_load(THRESHOLDS.read_text(encoding="utf-8"))
-    ev = evaluate(set_name, settings, redlines=not args.skip_redlines)
+    concurrency = args.concurrency or concurrency_from_env()
+    ev = evaluate(set_name, settings, redlines=not args.skip_redlines, concurrency=concurrency)
     report = build_report(ev.score, ev.meta, thresholds, ev.redlines)
     report["skip_redlines"] = args.skip_redlines
     stem = RUNS / f"dev-{set_name}-{report['run_at'].replace(':', '').replace('-', '')}{args.tag}"

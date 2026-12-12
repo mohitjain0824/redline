@@ -11,6 +11,9 @@ m04_gate:
   high_critical_recall: 0.90
   risk_precision: 0.75
   rule_cited: 0.85
+  # M07 feature-complete gate (make eval-test --gate m07): the whole eval suite, test run included,
+  # must finish within this many minutes (spec "M07 feature-complete gate").
+  suite_max_minutes: 15
 
 v1:
   classification_accuracy: 0.92
