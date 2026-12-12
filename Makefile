@@ -2,10 +2,10 @@
 # one command per line, no shell conditionals or loops, relative paths only. Put logic in scripts/*.py.
 # The default shell on Windows make is cmd.exe unless sh.exe is on PATH.
 
-.PHONY: help up down check smoke paraphrases contracts ingest index demo load graph review eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke deploy
+.PHONY: help up down check smoke paraphrases contracts ingest index demo load graph review eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke deploy secrets-scan
 
 help:
-	@echo Targets: up down check smoke paraphrases contracts ingest index demo load graph review FILE=path eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke deploy
+	@echo Targets: up down check smoke paraphrases contracts ingest index demo load graph review FILE=path eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke deploy secrets-scan
 
 # --- Live ---------------------------------------------------------------------
 
@@ -88,3 +88,7 @@ eval-attacks:
 # Provision and deploy to rg-redline-dev (ADR-006): what-if, then asks before creating anything.
 deploy:
 	uv run scripts/deploy.py
+
+# gitleaks over the git history and uncommitted changes (needs Docker); exits 1 on any finding.
+secrets-scan:
+	uv run scripts/secrets_scan.py

@@ -1,0 +1,13 @@
+# make secrets-scan (scripts/secrets_scan.py): gitleaks' default rules, with one narrow exception.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Azure built-in role definition IDs, published by Microsoft; not secrets"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^infra/modules/[a-z]+\.bicep$''']
+regexes = [
+  '''4633458b-17de-408a-b874-0445c86b69e6''',
+  '''b86a8fe4-44ce-4948-aee5-eccb2c155cd7''',
+]
