@@ -13,5 +13,9 @@ export type { CreateReview$Params as CreateReview$Params } from './fn/reviews/cr
 export { createReview as createReview } from './fn/reviews/create-review';
 export type { GetReview$Params as GetReview$Params } from './fn/reviews/get-review';
 export { getReview as getReview } from './fn/reviews/get-review';
+export type { CancelReview$Params as CancelReview$Params } from './fn/reviews/cancel-review';
+export { cancelReview as cancelReview } from './fn/reviews/cancel-review';
 export type { ListReviewEvents$Params as ListReviewEvents$Params } from './fn/reviews/list-review-events';
 export { listReviewEvents as listReviewEvents } from './fn/reviews/list-review-events';
+export type { StreamReviewEvents$Params as StreamReviewEvents$Params } from './fn/reviews/stream-review-events';
+export { streamReviewEvents as streamReviewEvents } from './fn/reviews/stream-review-events';

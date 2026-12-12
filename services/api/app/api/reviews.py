@@ -5,7 +5,7 @@ and the Analyst decisions.
 """
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -14,6 +14,8 @@ from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from app import audit
+from app.api.auth import CurrentUser
 from app.api.contracts import SessionDep
 from app.db.models import (
     FINISHED_REVIEW_STATUSES,
@@ -163,7 +165,7 @@ def pending_approvals(review: Review) -> list[uuid.UUID]:
     status_code=status.HTTP_202_ACCEPTED,
     responses={404: {"description": "No such contract"}, 409: {"description": "Cannot review it now"}},
 )
-def create_review(body: ReviewRequest, session: SessionDep) -> ReviewCreated:
+def create_review(body: ReviewRequest, session: SessionDep, user: CurrentUser) -> ReviewCreated:
     contract = session.get(Contract, body.contract_id)
     if contract is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Contract not found")
@@ -177,10 +179,20 @@ def create_review(body: ReviewRequest, session: SessionDep) -> ReviewCreated:
     if active is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Review {active} of this contract is not finished")
 
-    review = Review(contract_id=contract.id, status=ReviewStatus.queued, requested_by="analyst")
+    review = Review(contract_id=contract.id, status=ReviewStatus.queued, requested_by=user.name)
     session.add(review)
     session.flush()
     queue.enqueue(session, JobKind.review, contract.id, review_id=review.id, commit=False)
+    audit.record(
+        session,
+        "review.requested",
+        actor=user.name,
+        role=user.role,
+        target_type="review",
+        target_id=review.id,
+        review_id=review.id,
+        details={"contract_id": str(contract.id), "filename": contract.filename},
+    )
     events.append(session, review.id, "review.queued", {"contract": contract.filename}, key="queued")
     session.commit()
     return ReviewCreated(id=review.id, contract_id=contract.id, status=review.status)
@@ -199,3 +211,32 @@ def get_review(review_id: uuid.UUID, request: Request, session: SessionDep) -> R
         pending_approvals=pending_approvals(review),
         findings=[_finding(f, rules) for f in review.findings],
     )
+
+
+@router.post(
+    "/{review_id}/cancel",
+    operation_id="cancelReview",
+    responses={404: {"description": "Not found"}, 409: {"description": "Already finished"}},
+)
+def cancel_review(review_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> ReviewCreated:
+    """Stop a review. A running job notices at its next step and stops."""
+    review = session.get(Review, review_id, with_for_update=True)
+    if review is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found")
+    if review.status in FINISHED_REVIEW_STATUSES:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"The review is already {review.status}")
+    review.status = ReviewStatus.cancelled
+    review.finished_at = datetime.now(UTC)
+    queue.cancel_for_review(session, review.id, commit=False)
+    audit.record(
+        session,
+        "review.cancelled",
+        actor=user.name,
+        role=user.role,
+        target_type="review",
+        target_id=review.id,
+        review_id=review.id,
+    )
+    events.append(session, review.id, "review.cancelled", {"by": user.name}, key="cancelled")
+    session.commit()
+    return ReviewCreated(id=review.id, contract_id=review.contract_id, status=review.status)

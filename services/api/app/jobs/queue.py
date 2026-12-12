@@ -168,7 +168,7 @@ def release_owned(session: Session, worker_id: str, *, refund: bool) -> int:
     return changed
 
 
-def cancel_for_review(session: Session, review_id: uuid.UUID) -> int:
+def cancel_for_review(session: Session, review_id: uuid.UUID, *, commit: bool = True) -> int:
     """Drop a review's queued jobs. A running one notices the cancelled review and stops itself."""
     changed = session.execute(
         update(Job)
@@ -176,7 +176,8 @@ def cancel_for_review(session: Session, review_id: uuid.UUID) -> int:
         .values(state=JobState.cancelled)
         .execution_options(synchronize_session=False)
     ).rowcount
-    session.commit()
+    if commit:
+        session.commit()
     return changed
 
 

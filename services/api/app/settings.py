@@ -101,6 +101,9 @@ class Settings(BaseSettings):
     # Where rules.json is when it is not at data/playbook/ in a checkout (the containers).
     playbook_rules_path: OptionalStr = None
 
+    # Development only, until Entra ID (M07): take the user and role from X-Dev-User and X-Dev-Role.
+    dev_auth_enabled: bool = False
+
     cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
         default_factory=lambda: ["http://localhost:4200"]
     )

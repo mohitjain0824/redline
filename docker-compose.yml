@@ -28,11 +28,15 @@ services:
       CORS_ORIGINS: http://localhost:4200
       STORAGE_DIR: /srv/storage
       PLAYBOOK_RULES_PATH: /srv/playbook/rules.json
+      # Local stack only: the role comes from the X-Dev-Role header until Entra ID (M07).
+      DEV_AUTH_ENABLED: "true"
     volumes:
       - uploads:/srv/storage
       - ./data/playbook:/srv/playbook:ro
     ports:
-      - "8000:8000"
+      # This machine only, because the dev role headers are on. Both loopbacks: "localhost" may be either.
+      - "127.0.0.1:8000:8000"
+      - "[::1]:8000:8000"
     depends_on:
       db:
         condition: service_healthy
