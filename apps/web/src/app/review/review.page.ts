@@ -13,6 +13,8 @@ import {
 import { RouterLink } from '@angular/router';
 import type { FindingOut } from '../api';
 import { ReviewEventsStore } from '../core/sse-review.store';
+import { ChatPanel } from './chat-panel';
+import { MemoPanel } from './memo-panel';
 import { RedlineActions } from './redline-actions';
 import { RedlineDiff } from './redline-diff';
 import { RISK_LABELS, RISK_ORDER, type RiskLevel, riskLevel } from './review.model';
@@ -22,7 +24,7 @@ import { RuleCitation } from './rule-citation';
 /** Split-screen review: the document on the left, coloured by risk; findings on the right. */
 @Component({
   selector: 'app-review-page',
-  imports: [DecimalPipe, RedlineActions, RedlineDiff, RouterLink, RuleCitation],
+  imports: [ChatPanel, DecimalPipe, MemoPanel, RedlineActions, RedlineDiff, RouterLink, RuleCitation],
   providers: [ReviewEventsStore, ReviewStore],
   host: { '(document:keydown)': 'onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +53,9 @@ import { RuleCitation } from './rule-citation';
           }
         </p>
       </div>
+      <button type="button" class="ask" [attr.aria-expanded]="chatOpen()" (click)="toggleChat()">
+        Ask about this contract
+      </button>
       <ul class="counts" aria-label="Findings by risk level">
         @for (c of counts(); track c.level) {
           <li class="chip" [class]="c.level">{{ c.label }} {{ c.count }}</li>
@@ -58,6 +63,21 @@ import { RuleCitation } from './rule-citation';
       </ul>
     </header>
     <p class="keys">Keys: j / k or ↓ / ↑ move between findings, Esc clears.</p>
+    @if (current.detail.status === 'done') {
+      <app-memo-panel
+        [reviewId]="id()"
+        [filename]="current.contract.filename"
+        [memo]="current.detail.memo"
+      />
+    }
+    @if (chatStarted()) {
+      <app-chat-panel
+        [reviewId]="id()"
+        [hidden]="!chatOpen()"
+        (clause)="showClause($event)"
+        (closed)="chatOpen.set(false)"
+      />
+    }
 
     <div class="split">
       <section class="document" aria-label="Contract text">
@@ -180,6 +200,11 @@ import { RuleCitation } from './rule-citation';
     }
     h2 {
       margin: 0;
+    }
+    .ask {
+      width: auto;
+      border: 1px solid #c3c9d8;
+      background: #fff;
     }
     .keys {
       margin: 0;
@@ -401,6 +426,9 @@ export class ReviewPage {
   readonly findings = computed(() => this.store.view()?.detail.findings ?? []);
   readonly selected = signal<number | null>(null);
   readonly showLow = signal(false);
+  /** The panel is kept once opened, so closing it does not lose the conversation. */
+  readonly chatStarted = signal(false);
+  readonly chatOpen = signal(false);
   readonly statusLabel = computed(() =>
     (this.review()?.detail.status ?? '').replace('_', ' '),
   );
@@ -420,6 +448,8 @@ export class ReviewPage {
       const id = this.id();
       untracked(() => {
         this.selected.set(null);
+        this.chatStarted.set(false);
+        this.chatOpen.set(false);
         this.store.open(id);
       });
     });
@@ -456,6 +486,17 @@ export class ReviewPage {
 
   label(level: RiskLevel): string {
     return RISK_LABELS[level];
+  }
+
+  toggleChat(): void {
+    this.chatStarted.set(true);
+    this.chatOpen.update((open) => !open);
+  }
+
+  /** From a chat citation: select it, without toggling off a clause already selected. */
+  showClause(ordinal: number): void {
+    this.selected.set(null);
+    this.select(ordinal);
   }
 
   approvalRisk(finding: FindingOut): boolean {
