@@ -7,6 +7,7 @@ OpenAI embeddings route and are called at /providers/cohere/v2/embed instead.
 
 import logging
 import random
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -40,6 +41,37 @@ def retry_after_seconds(headers: Any) -> float | None:
         return float(value) if value is not None else None
     except ValueError:
         return None
+
+
+class RateLimiter:
+    """Spaces one deployment's requests evenly, so parallel reviews queue instead of collecting 429s."""
+
+    def __init__(self, requests_per_minute: int, clock: Any = time.monotonic) -> None:
+        self._interval = 60.0 / requests_per_minute
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._next = 0.0
+
+    def acquire(self, sleep: Any) -> None:
+        with self._lock:
+            now = self._clock()
+            slot = max(now, self._next)
+            self._next = slot + self._interval
+        if slot > now:
+            sleep(slot - now)
+
+
+# One per deployment for the whole process: every client (each job makes its own) shares the quota.
+_limiters: dict[tuple[str, int], RateLimiter] = {}
+_limiters_lock = threading.Lock()
+
+
+def limiter_for(deployment: str, requests_per_minute: int) -> RateLimiter:
+    with _limiters_lock:
+        key = (deployment, requests_per_minute)
+        if key not in _limiters:
+            _limiters[key] = RateLimiter(requests_per_minute)
+        return _limiters[key]
 
 
 class InvalidOutputError(RuntimeError):
@@ -163,7 +195,7 @@ class LLMClient:
         last_error = ""
         for attempt in range(self.settings.llm_max_invalid_retries + 1):
             resp = self._rate_limited(
-                deployment,
+                role,
                 lambda conversation=conversation: self._openai.chat.completions.create(
                     model=deployment,
                     messages=conversation,  # type: ignore[arg-type]
@@ -211,9 +243,16 @@ class LLMClient:
             f"{self.settings.llm_max_invalid_retries + 1} attempts: {last_error}"
         )
 
-    def _rate_limited(self, deployment: str, call: Any) -> Any:
+    def _throttle(self, role: Role) -> None:
+        """Wait for this request's turn when the deployment has a MODEL_<ROLE>_RPM limit."""
+        if rpm := self.settings.requests_per_minute(role):
+            limiter_for(self.settings.deployment(role), rpm).acquire(self._sleep)
+
+    def _rate_limited(self, role: Role, call: Any) -> Any:
         """Run a chat call; on 429 after the SDK's own retries, wait (Retry-After or a long backoff)."""
+        deployment = self.settings.deployment(role)
         for attempt in range(self.settings.llm_rate_limit_retries + 1):
+            self._throttle(role)
             try:
                 return call()
             except RateLimitError as err:
@@ -241,6 +280,7 @@ class LLMClient:
         if self.settings.embed_api == "cohere":
             vectors, tokens = self._embed_cohere(deployment, texts, input_type)
         else:
+            self._throttle("embed")
             resp = self._openai.embeddings.create(model=deployment, input=texts)
             vectors = [item.embedding for item in resp.data]
             tokens = resp.usage.prompt_tokens if resp.usage else 0
@@ -273,6 +313,7 @@ class LLMClient:
         headers = {"api-key": self.settings.foundry_api_key.get_secret_value()}
         errors = rate_limits = 0
         while True:
+            self._throttle("embed")
             try:
                 resp = self._http.post(
                     url, headers=headers, json=payload, timeout=self.settings.llm_timeout_seconds

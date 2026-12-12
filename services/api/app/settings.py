@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     model_cheap_price_out_per_mtok: OptionalFloat = None
     model_embed_price_in_per_mtok: OptionalFloat = None
 
+    # A deployment's requests-per-minute quota; the wrapper paces calls under it. Blank = no pacing.
+    model_main_rpm: OptionalInt = None
+    model_cheap_rpm: OptionalInt = None
+    model_embed_rpm: OptionalInt = None
+
     embed_api: Literal["openai", "cohere"] = "openai"
     embed_dimensions: OptionalInt = None
 
@@ -126,6 +131,11 @@ class Settings(BaseSettings):
         return {"main": self.model_main_reasoning_effort, "cheap": self.model_cheap_reasoning_effort}.get(
             role
         )
+
+    def requests_per_minute(self, role: Role) -> int | None:
+        return {"main": self.model_main_rpm, "cheap": self.model_cheap_rpm, "embed": self.model_embed_rpm}[
+            role
+        ]
 
     def prices(self, role: Role) -> tuple[float | None, float | None]:
         """USD per million input and output tokens, or None when not configured."""

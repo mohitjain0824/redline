@@ -8,6 +8,7 @@ import pytest
 from pydantic import BaseModel, ConfigDict
 
 from app.llm import EmbeddingDimensionError, InvalidOutputError, LLMClient
+from app.llm.client import RateLimiter
 from app.settings import Settings
 
 Handler = Callable[[httpx.Request], httpx.Response]
@@ -247,3 +248,30 @@ def test_ledger_rolls_up_cost_per_step() -> None:
     }
     assert steps["redline_v1"]["completion_tokens"] == 7
     assert steps["embed"]["cost_usd"] is None
+
+
+def test_rate_limiter_spaces_requests_evenly() -> None:
+    now = [100.0]
+    waits: list[float] = []
+    limiter = RateLimiter(20, clock=lambda: now[0])
+
+    for _ in range(3):
+        limiter.acquire(waits.append)
+    assert waits == [3.0, 6.0]
+
+    now[0] += 60
+    limiter.acquire(waits.append)
+    assert waits == [3.0, 6.0]  # quiet for a while: no wait
+
+
+def test_a_deployment_limit_paces_every_client(settings: Settings) -> None:
+    rec = Recorder(chat_reply(VALID), chat_reply(VALID))
+    waits: list[float] = []
+    s = settings.model_copy(update={"model_main": "paced-deployment", "model_main_rpm": 20})
+    for _ in range(2):  # each job makes its own client
+        client = LLMClient(
+            s, http_client=httpx.Client(transport=httpx.MockTransport(rec)), sleep=waits.append
+        )
+        client.chat_structured("main", MESSAGES, Probe, prompt_version="probe_v1")
+
+    assert len(waits) == 1 and 2.0 < waits[0] <= 3.0

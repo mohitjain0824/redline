@@ -57,6 +57,9 @@ services:
       POSTGRES_PORT: "5432"
       STORAGE_DIR: /srv/storage
       PLAYBOOK_RULES_PATH: /srv/playbook/rules.json
+      # The worker runs reviews in parallel, so it paces calls to the deployments' request quotas.
+      MODEL_MAIN_RPM: ${MODEL_MAIN_RPM:-20}
+      MODEL_EMBED_RPM: ${MODEL_EMBED_RPM:-20}
       # Parsed documents are shared with the CLI and evals, so a known file spends no F0 pages.
       DOCINTEL_CACHE_DIR: /srv/docintel-cache
     volumes:
