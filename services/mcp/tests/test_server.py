@@ -2,12 +2,13 @@
 
 import asyncio
 import json
+import logging
 from typing import Any
 
 import httpx
 from mcp.shared.memory import create_connected_server_and_client_session
 
-from redline_mcp.server import build_server
+from redline_mcp.server import build_server, quiet_request_logs
 
 CONTRACT = "11111111-1111-1111-1111-111111111111"
 REVIEW = "22222222-2222-2222-2222-222222222222"
@@ -119,3 +120,12 @@ def test_an_id_cannot_reach_another_path() -> None:
     result = call(api, "get_findings", {"review_id": "../approvals"})
 
     assert result.isError and api.requests == []
+
+
+def test_request_lines_are_not_logged(caplog) -> None:
+    quiet_request_logs()
+    with caplog.at_level(logging.INFO):
+        logging.getLogger("uvicorn.access").info('10.0.0.1 - "POST /mcp"')
+        logging.getLogger("httpx").info("HTTP Request: GET http://api/playbook/search?query=x")
+
+    assert caplog.records == []

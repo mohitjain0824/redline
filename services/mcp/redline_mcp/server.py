@@ -5,6 +5,7 @@ as `Authorization: Bearer ...` (POST /auth/login).
 """
 
 import asyncio
+import logging
 import os
 import time
 import uuid
@@ -188,7 +189,15 @@ def build_server(
     return server
 
 
+def quiet_request_logs() -> None:
+    """No line per HTTP request: URLs carry what the user searched for, access lines their address."""
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    # A filter on the logger, not a handler: uvicorn replaces the handlers when it starts.
+    logging.getLogger("uvicorn.access").addFilter(lambda record: False)
+
+
 def main() -> None:
+    quiet_request_logs()
     configure_tracing("redline-mcp")
     http = httpx.AsyncClient(base_url=os.environ.get("REDLINE_API_URL", "http://localhost:8000"), timeout=60)
     server = build_server(

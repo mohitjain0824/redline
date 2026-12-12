@@ -13,6 +13,12 @@ WITHHELD = "[withheld: the log redactor failed]"
 STANDARD = frozenset(vars(logging.makeLogRecord({}))) | {"message", "asctime", "color_message"}
 
 
+def _no_query(value: str) -> str:
+    """A request's query string is free text the user typed, and encoding hides names: drop it."""
+    path, mark, _ = value.partition("?")
+    return f"{path}?..." if mark and path.startswith("/") else value
+
+
 class PiiRedactingFilter(logging.Filter):
     """Masks personal data in a record's message, traceback and stack. Attach it to handlers."""
 
@@ -40,7 +46,7 @@ class PiiRedactingFilter(logging.Filter):
     def _redact(self, record: logging.LogRecord) -> None:
         if record.name == "uvicorn.access" and isinstance(record.args, tuple):
             # Uvicorn's formatter unpacks the arguments, so they are masked one by one.
-            record.args = tuple(redact(a) if isinstance(a, str) else a for a in record.args)
+            record.args = tuple(redact(_no_query(a)) if isinstance(a, str) else a for a in record.args)
         else:
             record.msg, record.args = redact(record.getMessage()), ()
         record.__dict__.pop("color_message", None)  # uvicorn's second, unredacted copy

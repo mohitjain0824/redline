@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from test_llm_client import MESSAGES, Probe, Recorder, chat_reply, make_client
 
 from app.db.models import Contract, ContractStatus
-from app.observability.logging import configure_logging
+from app.observability.logging import PiiRedactingFilter, configure_logging
 from app.processing import mark_failed
 from app.settings import Settings
 
@@ -122,3 +122,19 @@ def test_a_failing_redactor_withholds_the_line(logs: Capture, monkeypatch: pytes
     logging.getLogger("app.test").warning("signed by %s", NAME)
 
     assert "withheld" in logs.text and NAME not in logs.text
+
+
+def test_access_log_drops_query_strings() -> None:
+    record = logging.LogRecord(
+        "uvicorn.access",
+        logging.INFO,
+        __file__,
+        1,
+        '%s - "%s %s HTTP/%s" %d',
+        ("client", "GET", "/playbook/search?query=Priya+Raman", "1.1", 200),
+        None,
+    )
+    PiiRedactingFilter().filter(record)
+
+    assert "/playbook/search?..." in record.getMessage()
+    assert "Raman" not in record.getMessage()
