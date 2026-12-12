@@ -2,13 +2,22 @@
 
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
 
+import httpx
+from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.models import Job, JobKind
+from app.db.models import FINISHED_REVIEW_STATUSES, Job, JobKind, Review, ReviewStatus
+from app.graph.checkpoint import make_serde
+from app.graph.usage import EventLedger
+from app.graph.workflow import ReviewWorkflow, Summarise
 from app.ingest.docintel import DocIntelClient
 from app.ingest.pipeline import IngestError
+from app.jobs import events
+from app.llm.client import LLMClient, UsageLedger
 from app.processing import (
     Extractor,
     describe_error,
@@ -17,25 +26,43 @@ from app.processing import (
     mark_failed,
     prepare_contract,
 )
+from app.rag.retriever import Retriever
+from app.rag.search import SearchClient
 from app.settings import Settings
 
 
 @dataclass
 class Services:
-    """What the handlers need, built once per worker."""
+    """What the handlers need, built once per worker. The factories are per job: each review's model
+    calls go through its own client, so they are counted against that review."""
 
     session_factory: sessionmaker[Session]
     settings: Settings
     docintel: DocIntelClient
     extractor: Extractor | None
+    llm_factory: Callable[[UsageLedger], LLMClient] | None = None
+    retriever_factory: Callable[[LLMClient], Any] | None = None
+    # Extraction and summary through the review's own client (None: `extractor`, and no memo).
+    review_extractor: Callable[[LLMClient], Extractor] | None = None
+    summarise_factory: Callable[[LLMClient], Summarise] | None = None
+    # A LangGraph checkpoint saver. In memory unless the worker gives it Postgres.
+    checkpointer: Any = field(default_factory=lambda: InMemorySaver(serde=make_serde()))
 
 
-def build_services(session_factory: sessionmaker[Session], settings: Settings) -> Services:
+def build_services(session_factory: sessionmaker[Session], settings: Settings, **overrides: Any) -> Services:
+    http = httpx.Client(timeout=settings.llm_timeout_seconds)
+    search = SearchClient(settings)
     return Services(
         session_factory=session_factory,
         settings=settings,
         docintel=make_docintel(settings),
         extractor=lazy_extractor(settings),
+        llm_factory=lambda ledger: LLMClient(settings, http_client=http, ledger=ledger),
+        retriever_factory=lambda llm: Retriever(
+            llm, search, settings.retrieval_mode, settings.retrieval_top_k
+        ),
+        review_extractor=lambda llm: lazy_extractor(settings, llm_factory=lambda: llm),
+        **overrides,
     )
 
 
@@ -50,10 +77,50 @@ def _prepare_failed(services: Services, contract_id: uuid.UUID, _review_id: uuid
     mark_failed(services.session_factory, contract_id, error)
 
 
+def workflow_for(services: Services, review_id: uuid.UUID) -> ReviewWorkflow:
+    assert services.llm_factory and services.retriever_factory, "no model services configured"
+    llm = services.llm_factory(EventLedger(services.session_factory, review_id))
+    return ReviewWorkflow(
+        review_id=review_id,
+        session_factory=services.session_factory,
+        settings=services.settings,
+        docintel=services.docintel,
+        llm=llm,
+        retriever=services.retriever_factory(llm),
+        checkpointer=services.checkpointer,
+        extractor=services.review_extractor(llm) if services.review_extractor else services.extractor,
+        summarise=services.summarise_factory(llm) if services.summarise_factory else None,
+    )
+
+
+def _review(services: Services, job: Job) -> None:
+    """Start, carry on or resume the review's graph (kinds `review` and `resume`)."""
+    assert job.review_id is not None
+    try:
+        workflow_for(services, job.review_id).run()
+    except IngestError as err:
+        _review_failed(services, job.contract_id, job.review_id, describe_error(err))
+
+
+def _review_failed(services: Services, contract_id: uuid.UUID, review_id: uuid.UUID | None, error: str):
+    mark_failed(services.session_factory, contract_id, error)
+    with services.session_factory() as session:
+        review = session.get(Review, review_id)
+        if review is None or review.status in FINISHED_REVIEW_STATUSES:
+            return
+        review.status = ReviewStatus.failed
+        review.error = error
+        review.finished_at = datetime.now(UTC)
+        events.append(session, review.id, "review.failed", {"error": error}, key="failed")
+        session.commit()
+
+
 Handler = Callable[[Services, Job], None]
 # Called once a job has used all its attempts.
 FailureHandler = Callable[[Services, uuid.UUID, uuid.UUID | None, str], None]
 
 HANDLERS: dict[JobKind, tuple[Handler, FailureHandler]] = {
     JobKind.prepare_contract: (_prepare, _prepare_failed),
+    JobKind.review: (_review, _review_failed),
+    JobKind.resume: (_review, _review_failed),
 }

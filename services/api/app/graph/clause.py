@@ -1,16 +1,20 @@
 """Per-clause workflow (LangGraph): assess -> (risky: redline -> verify, at most 2 rounds).
 
 A clause that is low risk or not assessed ends after `assess`. A failed redline never loses the
-finding: the error is recorded on the redline and the finding stays. M05 puts this subgraph inside the
-full workflow (interrupts, approvals).
+finding: the error is recorded on the redline and the finding stays.
+
+The same graph runs on its own (`review`, used by the CLI and evals) and as the clause subgraph of
+the review workflow (app/graph/workflow.py), which plugs in `ClauseHooks` to store each result, report
+progress and survive restarts.
 """
 
 import logging
-from typing import Any, Protocol, TypedDict
+import operator
+from typing import Annotated, Any, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from app.agents.compliance import ClauseInput, ComplianceAgent, Finding
+from app.agents.compliance import ClauseInput, ComplianceAgent, Finding, unassessed
 from app.agents.redline import RedlineAgent, RedlineResult
 from app.agents.redline.agent import PROMPT_VERSION as REDLINE_VERSION
 from app.agents.verifier import Verifier
@@ -32,12 +36,47 @@ class Assessor(Protocol):
     def assess(self, clause: ClauseInput) -> Finding: ...
 
 
+class FindingRef(TypedDict):
+    """A stored finding, as the workflow's state carries it (the finding itself is in the database)."""
+
+    ordinal: int
+    finding_id: str
+    risk_level: str
+
+
+class ClauseHooks(Protocol):
+    """What the workflow adds around one clause."""
+
+    def check(self) -> None:
+        """Raise to stop a cancelled review."""
+
+    def stored(self, clause: ClauseInput) -> FindingRef | None:
+        """The finding already saved for this clause, if a previous run got that far."""
+
+    def assessed(self, finding: Finding) -> None: ...
+
+    def drafted(self, clause: ClauseInput, redline: RedlineResult) -> None: ...
+
+    def verified(self, clause: ClauseInput, redline: RedlineResult) -> None: ...
+
+    def persist(self, finding: Finding) -> FindingRef: ...
+
+
 class ClauseState(TypedDict, total=False):
     clause: ClauseInput
     finding: Finding
     redline: RedlineResult
     issues: list[str]
     done: bool
+    findings: Annotated[list[FindingRef], operator.add]
+
+
+class ClauseInputState(TypedDict):
+    clause: ClauseInput
+
+
+class ClauseOutputState(TypedDict):
+    findings: Annotated[list[FindingRef], operator.add]
 
 
 class ClauseReviewer:
@@ -54,20 +93,32 @@ class ClauseReviewer:
         self.redliner = redliner
         self.verifier = verifier
         self.max_rounds = max_rounds
-        self.graph = self._build()
+        self.graph = self.build_graph()
 
     # --- nodes -----------------------------------------------------------------------------
 
-    def _assess(self, state: ClauseState) -> dict[str, Any]:
-        return {"finding": self.compliance.assess(state["clause"])}
+    def _assess(self, state: ClauseState, hooks: ClauseHooks | None) -> dict[str, Any]:
+        clause = state["clause"]
+        if hooks is None:
+            return {"finding": self.compliance.assess(clause)}
+        hooks.check()
+        if ref := hooks.stored(clause):
+            return {"findings": [ref]}
+        try:
+            finding = self.compliance.assess(clause)
+        except Exception as err:  # noqa: BLE001 (one failing clause must not lose the others)
+            log.warning("clause %s not assessed: %s", clause.ordinal, err)
+            finding = unassessed(clause, f"{type(err).__name__}: {err}")
+        hooks.assessed(finding)
+        return {"finding": finding}
 
-    def _after_assess(self, state: ClauseState) -> str:
-        finding = state["finding"]
-        wanted = self.redliner and self.verifier and finding.risky and finding.rule is not None
-        return "redline" if wanted else END
+    def _wants_redline(self, finding: Finding) -> bool:
+        return bool(self.redliner and self.verifier and finding.risky and finding.rule is not None)
 
-    def _redline(self, state: ClauseState) -> dict[str, Any]:
+    def _redline(self, state: ClauseState, hooks: ClauseHooks | None) -> dict[str, Any]:
         assert self.redliner is not None
+        if hooks:
+            hooks.check()
         clause, finding = state["clause"], state["finding"]
         result = state.get("redline") or RedlineResult(original_text=clause.text, rule_id=finding.rule_id)
         try:
@@ -87,10 +138,14 @@ class ClauseReviewer:
         result.model, result.prompt_version = stats.model, REDLINE_VERSION
         result.rounds += 1
         result.error = None
+        if hooks:
+            hooks.drafted(clause, result)
         return {"redline": result}
 
-    def _verify(self, state: ClauseState) -> dict[str, Any]:
+    def _verify(self, state: ClauseState, hooks: ClauseHooks | None) -> dict[str, Any]:
         assert self.verifier is not None
+        if hooks:
+            hooks.check()
         finding, result = state["finding"], state["redline"]
         try:
             verdict, stats = self.verifier.check(finding.rule, result.proposed_text or "")
@@ -111,25 +166,54 @@ class ClauseReviewer:
         result.verifier_risk_level = verdict.risk_level
         result.verifier_notes = "; ".join(verdict.issues) or None
         result.verifier_model, result.verifier_prompt_version = stats.model, VERIFIER_VERSION
+        if hooks:
+            hooks.verified(state["clause"], result)
         return {"redline": result, "issues": verdict.issues}
 
-    def _after_verify(self, state: ClauseState) -> str:
+    def _another_round(self, state: ClauseState) -> bool:
         result = state["redline"]
-        stop = state.get("done") or result.verified or result.rounds >= self.max_rounds
-        return END if stop else "redline"
+        return not (state.get("done") or result.verified or result.rounds >= self.max_rounds)
 
-    def _after_redline(self, state: ClauseState) -> str:
-        return END if state.get("done") else "verify"
+    # --- graph -----------------------------------------------------------------------------
 
-    def _build(self):  # type: ignore[no-untyped-def]
-        graph = StateGraph(ClauseState)
-        graph.add_node("assess", self._assess)
-        graph.add_node("redline", self._redline)
-        graph.add_node("verify", self._verify)
+    def build_graph(self, hooks: ClauseHooks | None = None, *, subgraph: bool = False):  # type: ignore[no-untyped-def]
+        """`hooks` adds the workflow's bookkeeping; `subgraph` narrows the input and output."""
+        last = "persist" if hooks else END
+
+        def after_assess(state: ClauseState) -> str:
+            if "finding" not in state:  # already stored
+                return END
+            return "redline" if self._wants_redline(state["finding"]) else last
+
+        def after_redline(state: ClauseState) -> str:
+            return last if state.get("done") else "verify"
+
+        def after_verify(state: ClauseState) -> str:
+            return "redline" if self._another_round(state) else last
+
+        def persist(state: ClauseState) -> dict[str, Any]:
+            assert hooks is not None
+            hooks.check()
+            finding = state["finding"]
+            finding.redline = state.get("redline")
+            return {"findings": [hooks.persist(finding)]}
+
+        if subgraph:
+            graph = StateGraph(ClauseState, input_schema=ClauseInputState, output_schema=ClauseOutputState)
+        else:
+            graph = StateGraph(ClauseState)
+        graph.add_node("assess", lambda state: self._assess(state, hooks))
+        graph.add_node("redline", lambda state: self._redline(state, hooks))
+        graph.add_node("verify", lambda state: self._verify(state, hooks))
         graph.add_edge(START, "assess")
-        graph.add_conditional_edges("assess", self._after_assess, ["redline", END])
-        graph.add_conditional_edges("redline", self._after_redline, ["verify", END])
-        graph.add_conditional_edges("verify", self._after_verify, ["redline", END])
+        ends = ["redline", END]
+        if hooks:
+            graph.add_node("persist", persist)
+            graph.add_edge("persist", END)
+            ends.append("persist")
+        graph.add_conditional_edges("assess", after_assess, ends)
+        graph.add_conditional_edges("redline", after_redline, ["verify", last])
+        graph.add_conditional_edges("verify", after_verify, ["redline", last])
         return graph.compile()
 
     def review(self, clause: ClauseInput) -> Finding:

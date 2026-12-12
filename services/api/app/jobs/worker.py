@@ -17,6 +17,7 @@ from pathlib import Path
 
 from app.db.models import Job
 from app.db.session import make_engine, make_session_factory
+from app.graph.checkpoint import postgres_checkpointer
 from app.jobs import queue
 from app.jobs.handlers import HANDLERS, Services, build_services
 from app.processing import describe_error
@@ -151,27 +152,34 @@ class Worker:
                 stop.wait(POLL_SECONDS)
 
 
+def serve(worker: Worker, stop: threading.Event) -> None:
+    if held := worker.release(refund=False):
+        log.warning("requeued %d job(s) left over from a previous run", held)
+    log.info("worker %s ready, concurrency %d", worker.worker_id, worker.concurrency)
+    worker.run_forever(stop)
+
+    released = worker.release(refund=True)
+    log.info("stopping: %d job(s) put back in the queue", released)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per model call is noise
     settings = Settings()
     concurrency = settings.worker_concurrency
-    engine = make_engine(settings.database_url, pool_size=concurrency * 3 + 4)
-    services = build_services(make_session_factory(engine), settings)
-    worker = Worker(services, worker_id=socket.gethostname(), concurrency=concurrency)
+    # Each job holds a lock connection and opens short sessions from the clause threads.
+    threads = concurrency * settings.review_max_concurrency
+    engine = make_engine(settings.database_url, pool_size=concurrency + threads)
 
     stop = threading.Event()
     for signum in (signal.SIGTERM, signal.SIGINT):
         signal.signal(signum, lambda *_: stop.set())
 
-    if held := worker.release(refund=False):
-        log.warning("requeued %d job(s) left over from a previous run", held)
-    log.info("worker %s ready, concurrency %d", worker.worker_id, concurrency)
-    worker.run_forever(stop)
-
-    released = worker.release(refund=True)
-    log.info("stopping: %d job(s) put back in the queue", released)
-    logging.shutdown()
-    os._exit(0)  # job threads may sit in a model call; their checkpoints are already saved
+    with postgres_checkpointer(settings.database_url, max_size=concurrency + threads) as saver:
+        services = build_services(make_session_factory(engine), settings, checkpointer=saver)
+        serve(Worker(services, worker_id=socket.gethostname(), concurrency=concurrency), stop)
+        logging.shutdown()
+        os._exit(0)  # job threads may sit in a model call; their checkpoints are already saved
 
 
 if __name__ == "__main__":
