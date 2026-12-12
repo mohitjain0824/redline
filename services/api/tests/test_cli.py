@@ -34,6 +34,11 @@ def answer(request: httpx.Request) -> httpx.Response:
         return chat_response(json.dumps({"clauses": labels}), model="gpt-oss-120b")
     if fmt["name"] == "KeyFields":
         return chat_response(json.dumps(KEY_FIELDS), model="gpt-oss-120b")
+    if fmt["name"] == "RedlineDraft":
+        draft = {"proposed_text": "Meridian may terminate on 90 days' notice.", "change_summary": "Shorter."}
+        return chat_response(json.dumps(draft))
+    if fmt["name"] == "Verdict":
+        return chat_response(json.dumps({"risk_level": "low", "issues": []}))
     rule = fmt["schema"]["properties"]["rule_id"]["enum"][0]
     return chat_response(
         json.dumps({"rule_id": rule, "risk_level": "high", "rationale": "Too long a notice."})
@@ -60,8 +65,11 @@ def test_review_prints_findings_with_rule_ids(deps) -> None:
     typed = [f for f in run.result.findings if f.clause_type == "termination"]
     assert typed and all(f.rule_id == "TRM-01" and f.risk_level == "high" for f in typed)
     assert "Review of contract-01.pdf" in text and "TRM-01" in text and "HIGH" in text
-    assert "Compliance: mistral-large-3 (compliance_v1), retrieval hybrid_filter" in text
+    assert "Compliance: mistral-large-3 (compliance_v3), retrieval hybrid_filter" in text
     assert "Extraction: gpt-oss-120b (classify_v1, keyfields_v1)" in text
+    assert "Redlines (verified" in text and "Meridian may terminate on 90 days' notice." in text
+    assert all(f.redline.verified and f.redline.rounds == 1 for f in typed)
+    assert "By step:" in text and "redline_v1" in text and "verifier_v1" in text
 
 
 def test_save_stores_contract_review_and_findings(deps) -> None:
@@ -76,6 +84,12 @@ def test_save_stores_contract_review_and_findings(deps) -> None:
     by_ordinal = {c.ordinal: c.id for c in contract.clauses}
     assert all(f.clause_id == by_ordinal[f.clause_ordinal] for f in review.findings)
     assert review.finding_count == sum(f.risk_level != "low" for f in review.findings)
+    redlined = [f for f in review.findings if f.redline]
+    assert redlined and all(f.risk_level == "high" for f in redlined)
+    red = redlined[0].redline
+    assert red.verified and red.proposed_text.startswith("Meridian may terminate")
+    assert red.original_text and any(op["op"] == "insert" for op in red.diff)
+    assert {"redline_v1", "verifier_v1"} <= set(review.usage)
 
 
 def test_test_set_files_are_refused(tmp_path) -> None:

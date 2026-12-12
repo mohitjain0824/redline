@@ -87,3 +87,9 @@ def test_secrets_not_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "pg-secret" not in repr(s)
     assert "di-secret" not in repr(s)
     assert s.foundry_api_key.get_secret_value() == "super-secret-value"
+
+
+def test_model_per_step_defaults_follow_adr_003() -> None:
+    s = Settings(_env_file=None)
+    assert (s.compliance_role, s.redline_role, s.verifier_role) == ("cheap", "main", "main")
+    assert s.compliance_prompt_version == "compliance_v3" and s.redline_max_rounds == 2

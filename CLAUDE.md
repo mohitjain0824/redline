@@ -56,7 +56,7 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make review FILE=...` | Review one contract from the CLI and print findings | M03 |
 | `make eval-retrieval` | Hit@3 on 60 clause-to-rule cases | M03 |
 | `make eval-dev` | Risk recall, precision, rule cited, redline re-check, cost on dev | M03 |
-| `make eval-test` | Same on the held-out test set, **gates only** | M04 |
+| `make eval-test` | Same on the held-out test set, **gates only**: one run per gate, refuses a second (`evals/gates/m04.json`), prints no clause text | M04 |
 | `make demo` | One end-to-end review through the API and worker | M05 |
 | `make e2e` | Playwright flows | M07 |
 | `make contracts` | Build playbook outputs and the 50 labelled contracts (seeded, reproducible) | M01 |

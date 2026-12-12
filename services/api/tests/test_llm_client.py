@@ -223,3 +223,27 @@ def test_cohere_embed_429_honours_retry_after(settings: Settings) -> None:
     client = LLMClient(s, http_client=httpx.Client(transport=httpx.MockTransport(rec)), sleep=waits.append)
     vectors, _ = client.embed(["clause"], input_type="search_query")
     assert vectors == [[0.1, 0.2]] and len(waits) == 1 and 1.5 <= waits[0] < 2.5
+
+
+def test_ledger_rolls_up_cost_per_step() -> None:
+    from app.llm import CallStats, UsageLedger
+
+    ledger = UsageLedger()
+    v1 = "compliance_v1"
+    ledger.add(CallStats(role="main", model="m", prompt_version=v1, prompt_tokens=10, cost_usd=0.1))
+    ledger.add(CallStats(role="main", model="m", prompt_version=v1, prompt_tokens=5, cost_usd=0.2))
+    r1 = "redline_v1"
+    ledger.add(CallStats(role="main", model="m2", prompt_version=r1, completion_tokens=7, cost_usd=0.3))
+    ledger.add(CallStats(role="embed", model="e", prompt_tokens=3, cost_usd=None))
+
+    steps = ledger.summary()["by_step"]
+    assert list(steps) == ["compliance_v1", "redline_v1", "embed"]
+    assert steps["compliance_v1"] == {
+        "calls": 2,
+        "prompt_tokens": 15,
+        "completion_tokens": 0,
+        "cost_usd": 0.3,
+        "models": ["m"],
+    }
+    assert steps["redline_v1"]["completion_tokens"] == 7
+    assert steps["embed"]["cost_usd"] is None

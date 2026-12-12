@@ -15,10 +15,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
-from app.agents.compliance import ClauseInput, ComplianceAgent
+from app.agents.compliance import ClauseInput
 from app.agents.extraction import ExtractionAgent
 from app.agents.extraction import save as save_extraction
-from app.graph import ReviewResult, run_review, save_review
+from app.graph import ReviewResult, build_reviewer, run_review, save_review
 from app.ingest.docintel import DocIntelClient
 from app.ingest.model import NormalisedDocument
 from app.ingest.pipeline import IngestError, ingest_bytes
@@ -110,11 +110,11 @@ def review_file(
         )
         for c in extraction.clauses
     ]
-    agent = ComplianceAgent(llm, retriever)
-    agent.prepare(clauses)
+    compliance, reviewer = build_reviewer(llm, retriever)
     result = run_review(
         clauses,
-        agent.assess,
+        reviewer.review,
+        prepare=compliance.prepare,
         max_concurrency=settings.review_max_concurrency,
         ledger=llm.ledger,
         retrieval_mode=settings.retrieval_mode,
@@ -155,6 +155,16 @@ def print_review(run: ReviewRun, llm: LLMClient, out: TextIO = sys.stdout) -> No
         )
         for extra in wrapped[1:]:
             line(f"{indent}{extra}")
+    redlines = [f for f in r.findings if f.redline]
+    if redlines:
+        line()
+        line("Redlines (verified = the re-check says the proposed text meets the rule):")
+        for f in redlines:
+            red = f.redline
+            state = "verified" if red.verified else f"NOT verified ({red.error or red.verifier_notes or '-'})"
+            line(f"  Clause {f.clause_ordinal} [{red.rule_id}] {state}, {red.rounds} round(s)")
+            for text in textwrap.wrap(red.proposed_text or "(no draft)", 100):
+                line(f"      {text}")
     line()
     counts = ", ".join(f"{level} {n}" for level, n in r.by_risk.items() if n)
     line(f"Risk: {counts}")
@@ -169,6 +179,10 @@ def print_review(run: ReviewRun, llm: LLMClient, out: TextIO = sys.stdout) -> No
         f"Usage: {usage['calls']} calls, {usage['prompt_tokens']} in / {usage['completion_tokens']} out "
         f"tokens, cost USD {usage['cost_usd']}; review {r.latency_ms / 1000:.1f} s, total {run.seconds:.1f} s"
     )
+    steps = "; ".join(
+        f"{step} {s['calls']} calls USD {s['cost_usd']}" for step, s in usage["by_step"].items()
+    )
+    line(f"By step: {steps}")
 
 
 def main(argv: list[str] | None = None) -> int:

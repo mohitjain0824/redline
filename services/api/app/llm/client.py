@@ -89,6 +89,27 @@ class UsageLedger:
             "prompt_tokens": self.prompt_tokens,
             "completion_tokens": self.completion_tokens,
             "cost_usd": self.cost_usd,
+            "by_step": self.by_step(),
+        }
+
+    def by_step(self) -> dict[str, dict[str, Any]]:
+        """Totals per step: the prompt version for chat calls, the role (embed) otherwise."""
+        steps: dict[str, UsageLedger] = {}
+        models: dict[str, list[str]] = {}
+        for c in self.calls:
+            key = c.prompt_version or c.role
+            steps.setdefault(key, UsageLedger()).add(c)
+            if c.model not in models.setdefault(key, []):
+                models[key].append(c.model)
+        return {
+            key: {
+                "calls": len(ledger.calls),
+                "prompt_tokens": ledger.prompt_tokens,
+                "completion_tokens": ledger.completion_tokens,
+                "cost_usd": ledger.cost_usd,
+                "models": models[key],
+            }
+            for key, ledger in steps.items()
         }
 
 

@@ -7,8 +7,14 @@ m04_gate:
   classification_accuracy: 0.85
   # make eval-retrieval: best config's hit@3 on the 60 golden clause-to-rule cases (M03 acceptance).
   retrieval_hit_at_3: 0.85
+  # make eval-dev (checked on dev) and make eval-test (the gate, once): spec "M04 quality gate".
+  high_critical_recall: 0.90
+  risk_precision: 0.75
+  rule_cited: 0.85
 
 v1:
   classification_accuracy: 0.92
   key_field_exact_match: 0.90
   retrieval_hit_at_3: 0.90
+  # Redlines passing the verifier re-check (make eval-dev; reported in M04, not part of its gate).
+  redline_recheck: 0.90

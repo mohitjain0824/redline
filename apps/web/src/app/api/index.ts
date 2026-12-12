@@ -12,8 +12,16 @@ export type { ClauseOut } from './models/clause-out';
 export type { ContractDetail } from './models/contract-detail';
 export type { ContractStatus } from './models/contract-status';
 export type { ContractSummary } from './models/contract-summary';
+export type { DiffOpOut } from './models/diff-op-out';
+export type { FindingOut } from './models/finding-out';
 export type { Health } from './models/health';
 export type { HttpValidationError } from './models/http-validation-error';
+export type { RedlineDecision } from './models/redline-decision';
+export type { RedlineOut } from './models/redline-out';
+export type { ReviewDetail } from './models/review-detail';
+export type { ReviewStatus } from './models/review-status';
+export type { RuleOut } from './models/rule-out';
+export type { StepUsage } from './models/step-usage';
 export type { ValidationError } from './models/validation-error';
 
 export type { GetHealth$Params as GetHealth$Params } from './fn/health/get-health';
@@ -24,3 +32,5 @@ export type { UploadContract$Params as UploadContract$Params } from './fn/contra
 export { uploadContract as uploadContract } from './fn/contracts/upload-contract';
 export type { GetContract$Params as GetContract$Params } from './fn/contracts/get-contract';
 export { getContract as getContract } from './fn/contracts/get-contract';
+export type { GetReview$Params as GetReview$Params } from './fn/reviews/get-review';
+export { getReview as getReview } from './fn/reviews/get-review';

@@ -1,10 +1,15 @@
-import type { ContractDetail } from '../api';
+import type { ContractDetail, ReviewDetail } from '../api';
 
 /**
- * UI view model of one review. The contract and its clauses use the generated API type; findings have
- * no API endpoint until M06 (GET /contracts/{id}/review), so they are a view model here, shaped like
- * the backend's `findings` table. M06 replaces FindingView with the generated type.
+ * What the review page shows: the contract with its clauses and the review with its findings, both
+ * generated API types. M06 loads them from GET /contracts/{id} and GET /reviews/{id}; until then the
+ * page uses a fixture of the same shape.
  */
+export interface ReviewView {
+  contract: ContractDetail;
+  detail: ReviewDetail;
+}
+
 export type RiskLevel = 'critical' | 'high' | 'medium' | 'low' | 'unassessed';
 
 export const RISK_ORDER: readonly RiskLevel[] = ['critical', 'high', 'medium', 'low', 'unassessed'];
@@ -17,20 +22,7 @@ export const RISK_LABELS: Record<RiskLevel, string> = {
   unassessed: 'Not assessed',
 };
 
-export interface FindingView {
-  clause_ordinal: number;
-  clause_type: string | null;
-  risk_level: RiskLevel;
-  rule_id: string | null;
-  rationale: string;
-  retrieved_rule_ids: string[];
-  citation_valid: boolean;
-}
-
-export interface ReviewView {
-  contract: ContractDetail;
-  findings: FindingView[];
-  model: string;
-  prompt_version: string;
-  retrieval_mode: string;
+/** The API sends the risk level as a plain string; anything unknown is shown as not assessed. */
+export function riskLevel(value: string): RiskLevel {
+  return (RISK_ORDER as readonly string[]).includes(value) ? (value as RiskLevel) : 'unassessed';
 }

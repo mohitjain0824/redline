@@ -20,6 +20,7 @@ from langgraph.types import Send
 from app.agents.compliance import ClauseInput, Finding, unassessed
 from app.db.models import Contract, Review, ReviewStatus
 from app.db.models import Finding as FindingRow
+from app.db.models import Redline as RedlineRow
 from app.llm.client import CallStats, UsageLedger
 
 log = logging.getLogger("app.graph")
@@ -95,11 +96,18 @@ def run_review(
     max_concurrency: int = 4,
     ledger: UsageLedger | None = None,
     retrieval_mode: str | None = None,
+    prepare: Callable[[list[ClauseInput]], None] | None = None,
 ) -> ReviewResult:
-    """Run the map-reduce graph. `ledger` (the LLM client's) supplies tokens and cost for this review."""
+    """Run the map-reduce graph. `ledger` (the LLM client's) supplies tokens and cost for this review.
+
+    `prepare` (the compliance agent's batched query embedding) runs inside the review, so its cost and
+    time count towards it.
+    """
     first_call = len(ledger.calls) if ledger else 0
     started_at = datetime.now(UTC)
     started = time.perf_counter()
+    if prepare is not None:
+        prepare(clauses)
     state = build_review_graph(assess).invoke(
         {"clauses": clauses, "findings": []}, config={"max_concurrency": max_concurrency}
     )
@@ -127,24 +135,45 @@ def save_review(contract: Contract, result: ReviewResult) -> Review:
         completion_tokens=usage["completion_tokens"],
         cost_usd=usage["cost_usd"],
         latency_ms=result.latency_ms,
+        usage=usage["by_step"],
         started_at=result.started_at,
         finished_at=datetime.now(UTC),
     )
-    review.findings = [
-        FindingRow(
-            clause_id=f.clause_id,
-            clause_ordinal=f.clause_ordinal,
-            clause_type=f.clause_type,
-            risk_level=f.risk_level,
-            rule_id=f.rule_id,
-            rationale=f.rationale,
-            retrieved_rule_ids=f.retrieved_rule_ids,
-            citation_valid=f.citation_valid,
-            error=f.error,
-            model=f.model,
-            prompt_version=f.prompt_version,
-        )
-        for f in result.findings
-    ]
+    review.findings = [_finding_row(f) for f in result.findings]
     contract.reviews.append(review)
     return review
+
+
+def _finding_row(f: Finding) -> FindingRow:
+    row = FindingRow(
+        clause_id=f.clause_id,
+        clause_ordinal=f.clause_ordinal,
+        clause_type=f.clause_type,
+        risk_level=f.risk_level,
+        rule_id=f.rule_id,
+        rationale=f.rationale,
+        retrieved_rule_ids=f.retrieved_rule_ids,
+        citation_valid=f.citation_valid,
+        error=f.error,
+        model=f.model,
+        prompt_version=f.prompt_version,
+    )
+    if r := f.redline:
+        row.redline = RedlineRow(
+            rule_id=r.rule_id,
+            original_text=r.original_text,
+            proposed_text=r.proposed_text,
+            change_summary=r.change_summary,
+            diff=r.diff,
+            rounds=r.rounds,
+            verified=r.verified,
+            verifier_risk_level=r.verifier_risk_level,
+            verifier_notes=r.verifier_notes,
+            attempts=r.attempts,
+            model=r.model,
+            prompt_version=r.prompt_version,
+            verifier_model=r.verifier_model,
+            verifier_prompt_version=r.verifier_prompt_version,
+            error=r.error,
+        )
+    return row

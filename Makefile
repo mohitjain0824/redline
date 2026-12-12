@@ -52,8 +52,9 @@ eval-retrieval:
 eval-dev:
 	uv run --project services/api --env-file .env evals/dev.py --set dev
 
+# The held-out test set: gates only, one run per gate (refuses a second run; see evals/gate.py).
 eval-test:
-	@uv run scripts/not_built.py eval-test M04
+	uv run --project services/api --env-file .env evals/gate.py --gate m04
 
 demo:
 	@uv run scripts/not_built.py demo M05

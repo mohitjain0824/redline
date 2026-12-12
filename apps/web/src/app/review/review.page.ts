@@ -1,16 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import type { FindingOut } from '../api';
+import { RedlineDiff } from './redline-diff';
 import { REVIEW_FIXTURE } from './review.fixture';
-import {
-  type FindingView,
-  RISK_LABELS,
-  RISK_ORDER,
-  type RiskLevel,
-  type ReviewView,
-} from './review.model';
+import { RISK_LABELS, RISK_ORDER, type ReviewView, type RiskLevel, riskLevel } from './review.model';
+import { RuleCitation } from './rule-citation';
 
 /** Split-screen review: the document on the left, coloured by risk; findings on the right. */
 @Component({
   selector: 'app-review-page',
+  imports: [RedlineDiff, RuleCitation],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
@@ -18,9 +16,9 @@ import {
         <h2>{{ review().contract.filename }}</h2>
         <p class="meta">
           {{ review().contract.doc_type ?? 'Contract' }} ·
-          {{ review().contract.clauses.length }} clauses · {{ review().model }} ({{
-            review().prompt_version
-          }}), retrieval {{ review().retrieval_mode }}
+          {{ review().contract.clauses.length }} clauses · {{ review().detail.model }} ({{
+            review().detail.prompt_version
+          }}), retrieval {{ review().detail.retrieval_mode }}
         </p>
       </div>
       <ul class="counts" aria-label="Findings by risk level">
@@ -65,26 +63,55 @@ import {
         </label>
         <ol>
           @for (f of visibleFindings(); track f.clause_ordinal) {
-            <li>
-              <button
-                type="button"
-                class="finding"
-                [class]="f.risk_level"
-                [class.selected]="selected() === f.clause_ordinal"
-                [attr.aria-pressed]="selected() === f.clause_ordinal"
-                [attr.data-ordinal]="f.clause_ordinal"
-                (click)="select(f.clause_ordinal)"
-              >
-                <span class="finding-head">
-                  <span class="chip" [class]="f.risk_level">{{ label(f.risk_level) }}</span>
-                  <span class="rule">{{ f.rule_id ?? 'No rule' }}</span>
+            @let level = riskOf(f.clause_ordinal);
+            <li
+              class="finding"
+              [class]="level"
+              [class.selected]="selected() === f.clause_ordinal"
+              [attr.data-ordinal]="f.clause_ordinal"
+            >
+              <div class="finding-head">
+                <button
+                  type="button"
+                  class="select"
+                  [attr.aria-pressed]="selected() === f.clause_ordinal"
+                  (click)="select(f.clause_ordinal)"
+                >
+                  <span class="chip" [class]="level">{{ label(level) }}</span>
                   <span class="clause-ref">{{ headingOf(f.clause_ordinal) }}</span>
-                </span>
-                <span class="rationale">{{ f.rationale }}</span>
-                @if (!f.citation_valid) {
-                  <span class="warn">Cited rule was not retrieved</span>
-                }
-              </button>
+                </button>
+                <app-rule-citation [ruleId]="f.rule_id" [rule]="f.rule" />
+              </div>
+              <p class="rationale">{{ f.rationale }}</p>
+              @if (!f.citation_valid) {
+                <p class="warn">Cited rule was not retrieved</p>
+              }
+              @let red = f.redline;
+              @if (red) {
+                <details class="redline" [open]="selected() === f.clause_ordinal">
+                  <summary>
+                    Proposed redline ·
+                    @if (red.error) {
+                      <span class="verdict bad">no redline ({{ red.error }})</span>
+                    } @else if (red.verified) {
+                      <span class="verdict ok"
+                        >re-check passed ({{ red.rounds }} {{ red.rounds === 1 ? 'round' : 'rounds' }})</span
+                      >
+                    } @else {
+                      <span class="verdict bad">re-check failed after {{ red.rounds }} rounds</span>
+                    }
+                  </summary>
+                  @if (red.proposed_text) {
+                    <app-redline-diff [original]="red.original_text" [proposed]="red.proposed_text" />
+                    @if (red.change_summary) {
+                      <p class="summary">{{ red.change_summary }}</p>
+                    }
+                  }
+                  @if (!red.verified && red.verifier_notes) {
+                    <p class="warn">Verifier: {{ red.verifier_notes }}</p>
+                  }
+                </details>
+              }
             </li>
           } @empty {
             <li class="placeholder">No risky clauses.</li>
@@ -155,6 +182,55 @@ import {
     }
     button:hover {
       background: #f2f4f8;
+    }
+    .finding {
+      display: grid;
+      gap: 0.3rem;
+      border-left: 4px solid transparent;
+      border-radius: 4px;
+      padding: 0.4rem 0.65rem;
+    }
+    .finding.selected {
+      background: #e9efff;
+      box-shadow: inset 0 0 0 1px #2f5bd3;
+    }
+    .finding-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .finding-head .select {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      width: auto;
+      padding: 0.15rem 0.3rem;
+    }
+    .finding .rationale,
+    .finding .warn,
+    .finding .summary {
+      margin: 0;
+    }
+    .redline {
+      font-size: 0.85rem;
+      border-top: 1px solid #e3e6ee;
+      padding-top: 0.4rem;
+      display: grid;
+      gap: 0.4rem;
+    }
+    .redline summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .summary {
+      color: #5b6475;
+    }
+    .verdict.ok {
+      color: #14573a;
+    }
+    .verdict.bad {
+      color: #b42318;
     }
     button:focus-visible {
       outline: 2px solid #2f5bd3;
@@ -251,11 +327,12 @@ import {
 export class ReviewPage {
   readonly id = input.required<string>();
   readonly review = signal<ReviewView>(REVIEW_FIXTURE);
+  readonly findings = computed(() => this.review().detail.findings);
   readonly selected = signal<number | null>(null);
   readonly showLow = signal(false);
 
   private readonly byOrdinal = computed(
-    () => new Map(this.review().findings.map((f) => [f.clause_ordinal, f] as const)),
+    () => new Map(this.findings().map((f) => [f.clause_ordinal, f] as const)),
   );
   private readonly headings = computed(
     () =>
@@ -268,24 +345,25 @@ export class ReviewPage {
     RISK_ORDER.map((level) => ({
       level,
       label: RISK_LABELS[level],
-      count: this.review().findings.filter((f) => f.risk_level === level).length,
+      count: this.findings().filter((f) => riskLevel(f.risk_level) === level).length,
     })).filter((c) => c.count > 0),
   );
   readonly lowCount = computed(
-    () => this.review().findings.filter((f) => f.risk_level === 'low').length,
+    () => this.findings().filter((f) => f.risk_level === 'low').length,
   );
-  readonly visibleFindings = computed<FindingView[]>(() =>
-    this.review()
-      .findings.filter((f) => this.showLow() || f.risk_level !== 'low')
+  readonly visibleFindings = computed<FindingOut[]>(() =>
+    this.findings()
+      .filter((f) => this.showLow() || f.risk_level !== 'low')
       .sort(
         (a, b) =>
-          RISK_ORDER.indexOf(a.risk_level) - RISK_ORDER.indexOf(b.risk_level) ||
-          a.clause_ordinal - b.clause_ordinal,
+          RISK_ORDER.indexOf(riskLevel(a.risk_level)) -
+            RISK_ORDER.indexOf(riskLevel(b.risk_level)) || a.clause_ordinal - b.clause_ordinal,
       ),
   );
 
   riskOf(ordinal: number): RiskLevel {
-    return this.byOrdinal().get(ordinal)?.risk_level ?? 'low';
+    const finding = this.byOrdinal().get(ordinal);
+    return finding ? riskLevel(finding.risk_level) : 'low';
   }
 
   headingOf(ordinal: number): string {
