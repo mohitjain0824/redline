@@ -13,6 +13,7 @@ import uuid
 from collections import Counter
 from collections.abc import Callable
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -349,6 +350,22 @@ class ReviewWorkflow:
             pending = [str(f.id) for f in pending_findings(session, review.id)]
             events.append(session, review.id, "review.paused", {"pending": pending}, key="paused")
             session.commit()
+
+
+def workflow_diagram():  # type: ignore[no-untyped-def]  # langchain_core's drawable graph
+    """The graph's shape, clause subgraph expanded (make graph). Needs no model, database or keys."""
+    settings = Settings(_env_file=None)
+    workflow = ReviewWorkflow(
+        review_id=uuid.UUID(int=0),
+        session_factory=None,  # type: ignore[arg-type]
+        settings=settings,
+        docintel=None,  # type: ignore[arg-type]
+        llm=SimpleNamespace(settings=settings),  # type: ignore[arg-type]
+        retriever=None,
+        checkpointer=None,
+        extractor=None,
+    )
+    return workflow.graph.get_graph(xray=True)
 
 
 def _ref(row: FindingRow) -> FindingRef:

@@ -1,0 +1,44 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	ingest(ingest)
+	extract(extract)
+	prepare(prepare)
+	collect(collect)
+	approval_gate(approval_gate)
+	summary(summary)
+	finalize(finalize)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> ingest;
+	approval_gate -.-> summary;
+	clause\3a__end__ --> collect;
+	collect --> approval_gate;
+	extract --> prepare;
+	ingest --> extract;
+	prepare -.-> clause\3aassess;
+	prepare -.-> collect;
+	summary --> finalize;
+	finalize --> __end__;
+	approval_gate -.-> approval_gate;
+	subgraph clause
+	clause\3aassess(assess)
+	clause\3aredline(redline)
+	clause\3averify(verify)
+	clause\3apersist(persist)
+	clause\3a__end__(<p>__end__</p>)
+	clause\3aassess -.-> clause\3a__end__;
+	clause\3aassess -.-> clause\3apersist;
+	clause\3aassess -.-> clause\3aredline;
+	clause\3aredline -.-> clause\3apersist;
+	clause\3aredline -.-> clause\3averify;
+	clause\3averify -.-> clause\3apersist;
+	clause\3averify -.-> clause\3aredline;
+	clause\3apersist --> clause\3a__end__;
+	end
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
