@@ -19,6 +19,8 @@ from app.agents.compliance import ClauseInput
 from app.agents.extraction import ExtractionAgent
 from app.agents.extraction import save as save_extraction
 from app.graph import ReviewResult, build_reviewer, run_review, save_review
+from app.guardrails.prompt_shields import make_shields
+from app.guardrails.sanitize import neutralise, screen_document
 from app.ingest.docintel import DocIntelClient
 from app.ingest.model import NormalisedDocument
 from app.ingest.pipeline import IngestError, ingest_bytes
@@ -70,7 +72,7 @@ def review_file(
     check_not_test_set(path)
     started = time.perf_counter()
     data = path.read_bytes()
-    doc = ingest_bytes(data, path.name, docintel)
+    doc = screen_document(ingest_bytes(data, path.name, docintel), make_shields(settings))
     extraction = ExtractionAgent(llm).run(doc)
 
     clause_ids: dict[int, object] = {}
@@ -103,7 +105,7 @@ def review_file(
     clauses = [
         ClauseInput(
             ordinal=c.segment.ordinal,
-            text=c.segment.text,
+            text=neutralise(c.segment.text, extraction.security_flags),
             heading=c.segment.heading,
             clause_type=c.clause_type,
             clause_id=clause_ids.get(c.segment.ordinal),  # type: ignore[arg-type]

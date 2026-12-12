@@ -12,7 +12,7 @@ Agentic workbench that reviews vendor contracts for a fictional bank, **Meridian
   - Switching is a `.env` edit (`MODEL_*`, `MODEL_*_REASONING_EFFORT`, `EMBED_API`, `EMBED_DIMENSIONS`), plus `make index` when the embedding model changes.
 - **One LLM client wrapper:** `services/api/app/llm/client.py`. It uses the `openai` SDK, `OpenAI(base_url=FOUNDRY_OPENAI_BASE_URL, api_key=FOUNDRY_API_KEY)`, on the Foundry resource's OpenAI-compatible `/openai/v1/` endpoint, with `chat.completions` and `embeddings` only. Don't use `azure-ai-inference` (being retired) or the Responses API (non-OpenAI deployments reject it). Exception: Cohere embedding deployments reject the OpenAI embeddings route, so when `EMBED_API=cohere` the wrapper calls `/providers/cohere/v2/embed` instead. Retries, timeouts, token and cost accounting live in the wrapper.
 - **Stack:** Python 3.12, uv, FastAPI, Pydantic v2, LangGraph; Angular latest (standalone components, signals, zoneless); Postgres 16 in Docker locally. Full table: `docs/architecture.md`.
-- **Docker Compose services:** `db`, `api`, `worker` (from M05), `web`. Don't rename them; checks depend on them.
+- **Docker Compose services:** `db`, `api`, `worker` (from M05), `web`, `mcp` (from M08). Don't rename them; checks depend on them.
 
 ## Repo layout
 
@@ -64,9 +64,10 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make e2e` | Three Playwright flows (Analyst uploads and reviews, Manager approves, Analyst blocked) against the stack (needs `make up`, about USD 0.01) | M07 |
 | `make contracts` | Build playbook outputs and the 50 labelled contracts (seeded, reproducible) | M01 |
 | `make paraphrases` | One-off: generate clause paraphrases through the wrapper (saved, never regenerated) | M01 |
-| `make eval-attacks` | 15 attack contracts | M08 |
+| `make eval-attacks` | 15 attack contracts through the workflow; exits 1 below 14 neutralised (about USD 0.15) | M08 |
+| `make mcp-smoke` | Call `review_contract`, `get_findings` and `search_playbook` over streamable HTTP (needs `make up`, about USD 0.01) | M08 |
 
-Milestones add: `ingest` (M02), `index` (M03), `load` (M05, k6 in M10), `eval-qa` (M06), `mcp-smoke` (M08), `secrets-scan` and `deploy` (M09). Add new targets to this table.
+Milestones add: `ingest` (M02), `index` (M03), `load` (M05, k6 in M10), `eval-qa` (M06), `secrets-scan` and `deploy` (M09). Add new targets to this table.
 
 Makefile recipes run under both cmd.exe and sh: one command per line, no shell `if`/`for`, no `$(shell ...)`, relative paths only. Put logic in Python and run it with `uv run`.
 

@@ -31,6 +31,12 @@ function describe(type: string, data: ReviewEvent['data']): Text {
       return { agent: 'workflow', step: `${data['step']} started` };
     case 'step.finished':
       return { agent: 'workflow', step: `${data['step']} finished` };
+    case 'security.warning':
+      return {
+        agent: 'guardrails',
+        step: `security warning: ${data['injection']} injected, ${data['hidden_text']} hidden`,
+        tone: 'warn',
+      };
     case 'clause.assessed':
       return {
         agent: 'compliance',

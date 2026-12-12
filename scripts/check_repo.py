@@ -40,7 +40,7 @@ REQUIRED_TARGETS = (
     "e2e",
 )
 
-COMPOSE_ALLOWED = {"db", "api", "worker", "web"}
+COMPOSE_ALLOWED = {"db", "api", "worker", "web", "mcp"}
 COMPOSE_REQUIRED = ("db", "api", "worker")
 
 

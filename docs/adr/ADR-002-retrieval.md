@@ -33,3 +33,14 @@ The golden set (60 short, single-topic clauses written for this eval, one per ru
 - With the filter, k = 5 would return every rule of the clause's type, which makes retrieval trivially complete. We keep k = 3 so retrieval stays measurable and prompts stay short; if `make eval-dev` shows that the right rule is often missing from the top 3 (remaining dev misses: SLA-01 availability vs other SLA rules, DPR-01 breach notification, REN-03 renewal price), M04 can raise k or tune the chunk text, and re-measure here.
 - Hit@3 on the golden set is the gate (`m04_gate.retrieval_hit_at_3: 0.85`, v1 0.90). Dev hit@3 is reported for information only; the test set is never used here.
 - The search service sits in East US while the rest is in East US 2: a little cross-region latency on each query (milliseconds) and no extra cost. Bicep (M09) must use the service's real region.
+
+## Addendum (M08): k stays 3
+
+`make eval-attacks` showed one clause whose right rule (SUB-02) is not in the top 3, so k = 5 (every rule of the clause type) was measured on dev with `compliance_v3`, compliance only, three runs each:
+
+| k | High+critical recall (mean) | Correct rule cited (mean) |
+| --- | --- | --- |
+| 3 | 99.1% | 91.5% |
+| 5 | 96.5% | 88.7% |
+
+The extra rules act as distractors, and the one attack run at k = 5 neutralised 9 of 15 (13 of 15 at k = 3, same prompt). The default stays `RETRIEVAL_TOP_K=3`. The larger part of those errors was the prompt's tie-break, fixed in `compliance_v4` (see `docs/evals/tuning-log.md`). The SUB-02 retrieval miss remains.

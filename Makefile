@@ -2,10 +2,10 @@
 # one command per line, no shell conditionals or loops, relative paths only. Put logic in scripts/*.py.
 # The default shell on Windows make is cmd.exe unless sh.exe is on PATH.
 
-.PHONY: help up down check smoke paraphrases contracts ingest index demo load graph review eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e
+.PHONY: help up down check smoke paraphrases contracts ingest index demo load graph review eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke
 
 help:
-	@echo Targets: up down check smoke paraphrases contracts ingest index demo load graph review FILE=path eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e
+	@echo Targets: up down check smoke paraphrases contracts ingest index demo load graph review FILE=path eval-extract eval-retrieval eval-qa eval-dev eval-test eval-attacks e2e mcp-smoke
 
 # --- Live ---------------------------------------------------------------------
 
@@ -13,6 +13,7 @@ check:
 	uvx ruff check services scripts data evals .claude/hooks
 	uvx ruff format --check services scripts data evals .claude/hooks
 	uv run --project services/api pytest services/api/tests data/generator/tests evals/tests
+	uv run --directory services/mcp pytest
 	npm --prefix apps/web run lint
 	npm --prefix apps/web test -- --watch=false
 	uv run scripts/check_repo.py
@@ -75,5 +76,10 @@ load:
 e2e:
 	npm --prefix apps/web run e2e
 
+# The three MCP tools from a streamable HTTP client, against the running stack (make up); about USD 0.01.
+mcp-smoke:
+	uv run --project services/mcp scripts/mcp_smoke.py
+
+# 15 attack contracts through the workflow; exits 1 below 14 neutralised (about USD 0.15).
 eval-attacks:
-	@uv run scripts/not_built.py eval-attacks M08
+	uv run --project services/api --env-file .env evals/attacks.py

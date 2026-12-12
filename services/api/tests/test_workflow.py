@@ -201,7 +201,7 @@ def test_risk_decides_the_path_and_high_risk_pauses(harness: Harness) -> None:
     with harness.sessions() as session:
         usage = review_usage(session, harness.review_id)
     assert review.prompt_tokens == usage["prompt_tokens"] == 500
-    assert review.usage["compliance_v3"]["calls"] == 4
+    assert review.usage["compliance_v4"]["calls"] == 4
 
 
 def test_decisions_in_any_order_resume_and_finish_the_review(harness: Harness) -> None:
@@ -310,7 +310,7 @@ def test_the_worker_runs_the_review_job_and_records_a_final_failure(harness: Har
 
 def test_checkpoints_restore_the_state_types_and_nothing_else() -> None:
     rule = RetrievedRule("LOL-01", "t", "high", "T", "s", "f", "u", "a", 1.0)
-    stats = CallStats(role="main", model="m", prompt_version="compliance_v3", prompt_tokens=3)
+    stats = CallStats(role="main", model="m", prompt_version="compliance_v4", prompt_tokens=3)
     finding = Finding(1, "t", "high", "LOL-01", "why", calls=[stats], rule=rule)
     finding.redline = RedlineResult(original_text="a", rule_id="LOL-01", attempts=[{"round": 1}])
     clause = ClauseInput(ordinal=1, text="x", clause_id=uuid.uuid4())

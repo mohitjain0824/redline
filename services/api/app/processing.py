@@ -13,6 +13,8 @@ from pathlib import Path
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.models import Contract, ContractStatus, Document
+from app.guardrails.prompt_shields import PromptShields
+from app.guardrails.sanitize import screen_document
 from app.ingest.docintel import DocIntelClient
 from app.ingest.model import NormalisedDocument
 from app.ingest.pipeline import IngestError, ingest_bytes
@@ -42,7 +44,12 @@ def lazy_extractor(settings: Settings, llm_factory: Callable[[], object] | None 
     return extract
 
 
-def ingest_contract(session: Session, contract: Contract, docintel: DocIntelClient) -> NormalisedDocument:
+def ingest_contract(
+    session: Session,
+    contract: Contract,
+    docintel: DocIntelClient,
+    shields: PromptShields | None = None,
+) -> NormalisedDocument:
     """The normalised document, parsing the file only when the contract does not have one yet."""
     if contract.document is not None:
         return NormalisedDocument.model_validate(contract.document.normalised)
@@ -51,6 +58,7 @@ def ingest_contract(session: Session, contract: Contract, docintel: DocIntelClie
     session.commit()
 
     doc = ingest_bytes(Path(contract.storage_path).read_bytes(), contract.filename, docintel)
+    doc = screen_document(doc, shields)
     contract.document = Document(
         page_count=doc.page_count,
         content=doc.content,
@@ -81,12 +89,13 @@ def prepare_contract(
     contract_id: uuid.UUID,
     docintel: DocIntelClient,
     extractor: Extractor | None,
+    shields: PromptShields | None = None,
 ) -> None:
     with session_factory() as session:
         contract = session.get(Contract, contract_id)
         if contract is None or contract.status == ContractStatus.ready:
             return
-        doc = ingest_contract(session, contract, docintel)
+        doc = ingest_contract(session, contract, docintel, shields)
         extract_contract(session, contract, doc, extractor)
 
 

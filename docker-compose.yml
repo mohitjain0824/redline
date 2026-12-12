@@ -86,6 +86,25 @@ services:
       timeout: 3s
       retries: 5
 
+  # MCP server: the review tools for any MCP client, at http://localhost:8001/mcp. It gets no .env and
+  # holds no credentials: each caller sends their own Redline token, which it passes to the API.
+  mcp:
+    build: ./services/mcp
+    environment:
+      REDLINE_API_URL: http://api:8000
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
+    ports:
+      - "127.0.0.1:8001:8001"
+      - "[::1]:8001:8001"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8001), 3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   web:
     build: ./apps/web
     ports:

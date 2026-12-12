@@ -47,7 +47,12 @@ test.describe.serial('Redline workbench', () => {
     const dialog = page.locator('app-decision-dialog');
     await dialog.getByRole('radio', { name: /Approve/ }).check();
     await dialog.getByLabel('Comment (optional)').fill('e2e: approved');
+    // The queue drops the item before the server answers: leaving then would cancel the request.
+    const saved = page.waitForResponse(
+      (r) => r.url().endsWith('/approval') && r.request().method() === 'POST',
+    );
     await dialog.getByRole('button', { name: 'Confirm' }).click();
+    expect((await saved).ok()).toBe(true);
     await expect(dialog).toBeHidden();
     if (before > 1) await expect(items).toHaveCount(before - 1);
     else await expect(group).toBeHidden();

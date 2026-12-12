@@ -89,7 +89,7 @@ class Settings(BaseSettings):
     # Which chat model runs each step (main or cheap); M04 compares them for compliance (ADR-003).
     compliance_role: Literal["main", "cheap"] = "cheap"
     # Compliance prompt version (app/prompts); M04's tuning log records which one is the default.
-    compliance_prompt_version: str = "compliance_v3"
+    compliance_prompt_version: str = "compliance_v4"
     redline_role: Literal["main", "cheap"] = "main"
     # The verifier moved to the cheap model in M07 (ADR-003 addendum): the main deployment's quota
     # (20 requests a minute) kept the full eval suite over 15 minutes.
@@ -125,8 +125,20 @@ class Settings(BaseSettings):
     demo_manager_password: SecretStr = SecretStr("")
     entra_tenant_id: str = ""
     entra_client_id: str = ""
-    # Contract Q&A questions per user per minute (in memory, per API process).
+    # Prompt Shields screens document text and chat questions (app/guardrails). Blank endpoint and key
+    # mean the Foundry resource's own, which serves Content Safety.
+    prompt_shields: Literal["on", "off"] = "on"
+    # A cheap-model pass over the paragraphs for instructions Prompt Shields lets through.
+    instruction_screen: Literal["on", "off"] = "on"
+    content_safety_endpoint: str = ""
+    content_safety_key: SecretStr = SecretStr("")
+    # Traces go to Application Insights when set (app/observability/tracing.py); blank turns it off.
+    applicationinsights_connection_string: SecretStr = SecretStr("")
+    # Requests per user per minute (in memory, per API process).
     chat_rate_per_minute: int = 6
+    upload_rate_per_minute: int = 20
+    review_rate_per_minute: int = 20
+    search_rate_per_minute: int = 20
 
     cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
         default_factory=lambda: ["http://localhost:4200"]

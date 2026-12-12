@@ -10,8 +10,8 @@ from test_llm_client import Recorder, chat_reply, make_client, tool_reply
 
 from app.agents.qa import QAAgent
 from app.api import chat
-from app.auth.limits import RateLimiter
 from app.db.models import Base, Clause, Finding, Review, ReviewStatus
+from app.guardrails.rate_limits import build_limits
 from app.main import create_app
 from app.rag.retriever import RetrievedRule
 from app.settings import Settings
@@ -118,7 +118,7 @@ def test_what_cannot_be_asked(client: TestClient) -> None:
 
 def test_each_user_has_a_question_limit(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     review = seed(client)
-    client.app.state.auth.chat = RateLimiter(2, 60.0)
+    client.app.state.limits = build_limits(Settings(_env_file=None, chat_rate_per_minute=2))
     monkeypatch.setattr(chat, "build_agent", lambda *_: (_ for _ in ()).throw(RuntimeError("stop")))
     url = f"/reviews/{review}/chat"
 

@@ -44,6 +44,8 @@ export type { ReviewEvent } from './models/review-event';
 export type { ReviewRequest } from './models/review-request';
 export type { ReviewStatus } from './models/review-status';
 export type { RuleOut } from './models/rule-out';
+export type { SecurityFlagOut } from './models/security-flag-out';
+export type { SecurityOut } from './models/security-out';
 export type { StepUsage } from './models/step-usage';
 export type { ValidationError } from './models/validation-error';
 
@@ -81,3 +83,5 @@ export type { ListApprovals$Params as ListApprovals$Params } from './fn/approval
 export { listApprovals as listApprovals } from './fn/approvals/list-approvals';
 export type { DecideFinding$Params as DecideFinding$Params } from './fn/approvals/decide-finding';
 export { decideFinding as decideFinding } from './fn/approvals/decide-finding';
+export type { SearchPlaybook$Params as SearchPlaybook$Params } from './fn/playbook/search-playbook';
+export { searchPlaybook as searchPlaybook } from './fn/playbook/search-playbook';

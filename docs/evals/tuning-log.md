@@ -42,3 +42,17 @@ ADR-003 therefore uses two runs per model, and the gate result is one run on a d
 
 Report stems in `evals/runs/`: `dev-dev-20261211T191712Z` (0), `..T192945Z_v2` (1), `..T193604Z_v3` (2),
 `..T194639Z_v3main2` (2b), `..T193837Z_v3cheap` (C1), `..T194122Z_v3cheap2` (C2), `..T195444Z` (F).
+
+## M08: `compliance_v4`, the most serious breach first
+
+`compliance_v3` told the model that between equally bad rules it should cite the one for the term the clause states first. A clause that breaks two rules therefore reported the milder one when it came first: REN-04 as REN-01 or REN-02, GOV-03 as GOV-01, SLA-05 as SLA-03. These errors are on dev and on the attack contracts. `compliance_v4` changes only that step: among unacceptable rules cite the highest risk level; "stated first" breaks ties only within one level. No test contract was read.
+
+Dev, `gpt-oss-120b`, k = 3:
+
+| Prompt | Runs | High+critical recall | Correct rule cited |
+| --- | --- | --- | --- |
+| `compliance_v3` | 3, compliance only | 100%, 100%, 97.4% | 89.8%, 94.9%, 89.8% |
+| `compliance_v4` | 2, compliance only | 100%, 100% | 96.6%, 98.3% |
+| `compliance_v4` | 1, with redlines | 100% | 98.3% (redlines passing re-check 94.8%) |
+
+`make eval-attacks`: 13 of 15 with `compliance_v3`, 14 of 15 with `compliance_v4` (one run each). The attack contracts showed the problem, so their score is not a held-out measure of this change. The test set measures it next, at the M10 gate.

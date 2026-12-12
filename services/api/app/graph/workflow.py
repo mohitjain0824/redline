@@ -12,12 +12,14 @@ import operator
 import uuid
 from collections import Counter
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, Send, interrupt
+from opentelemetry.context import Context
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -36,9 +38,12 @@ from app.db.models import Finding as FindingRow
 from app.graph.clause import FindingRef, build_reviewer
 from app.graph.review import RISK_ORDER, _finding_row
 from app.graph.usage import review_usage
+from app.guardrails.prompt_shields import PromptShields
+from app.guardrails.sanitize import flags_of, neutralise
 from app.ingest.docintel import DocIntelClient
 from app.jobs import events
 from app.llm.client import LLMClient
+from app.observability import tracing
 from app.policy import needs_approval
 from app.processing import Extractor, extract_contract, ingest_contract
 from app.settings import Settings
@@ -86,6 +91,7 @@ class ReviewWorkflow:
         checkpointer,  # type: ignore[no-untyped-def]  # a LangGraph checkpoint saver
         extractor: Extractor | None,
         summarise: Summarise | None = None,
+        shields: PromptShields | None = None,
     ) -> None:
         self.review_id = review_id
         self.sessions = session_factory
@@ -93,6 +99,8 @@ class ReviewWorkflow:
         self.docintel = docintel
         self.extractor = extractor
         self.summarise = summarise
+        self.shields = shields
+        self._trace: Context | None = None
         self.compliance, reviewer = build_reviewer(llm, retriever)
         self.clause_graph = reviewer.build_graph(self, subgraph=True)
         self.graph = self._build().compile(checkpointer=checkpointer)
@@ -120,6 +128,18 @@ class ReviewWorkflow:
             return [str(f.id) for f in pending_findings(session, self.review_id)]
 
     # --- clause hooks (app.graph.clause.ClauseHooks) ---------------------------------------
+
+    def span(self, name: str, clause: ClauseInput | None = None) -> AbstractContextManager[Any]:
+        """`graph.<name>` under the run's span: clause nodes run on LangGraph's own threads."""
+        attributes = {"redline.clause": clause.ordinal} if clause else None
+        return tracing.span(f"graph.{name}", parent=self._trace, attributes=attributes)
+
+    def _node(self, name: str, step: Callable[[WorkflowState], Any]) -> Callable[[WorkflowState], Any]:
+        def run(state: WorkflowState) -> Any:
+            with self.span(name):
+                return step(state)
+
+        return run
 
     def check(self) -> None:
         with self.sessions() as session:
@@ -177,7 +197,7 @@ class ReviewWorkflow:
         self._step("ingest", "started")
         with self.sessions() as session:
             contract = session.get(Contract, uuid.UUID(state["contract_id"]))
-            doc = ingest_contract(session, contract, self.docintel)
+            doc = ingest_contract(session, contract, self.docintel, self.shields)
         self._step("ingest", "finished", pages=doc.page_count)
         return {}
 
@@ -186,12 +206,13 @@ class ReviewWorkflow:
         self._step("extract", "started")
         with self.sessions() as session:
             contract = session.get(Contract, uuid.UUID(state["contract_id"]))
-            doc = ingest_contract(session, contract, self.docintel)
+            doc = ingest_contract(session, contract, self.docintel, self.shields)
             extract_contract(session, contract, doc, self.extractor)
+            flags = flags_of(doc)  # the extraction's model screen added to them
             clauses = [
                 ClauseInput(
                     ordinal=c.ordinal,
-                    text=c.text,
+                    text=neutralise(c.text, flags),
                     heading=c.heading,
                     clause_type=c.clause_type,
                     clause_id=c.id,
@@ -202,6 +223,11 @@ class ReviewWorkflow:
             review.clause_count = len(clauses)
             session.commit()
         self._step("extract", "finished", clauses=len(clauses))
+        if flags:
+            hidden = sum(f.source == "hidden_text" for f in flags)
+            injected = len({f.text for f in flags if f.source != "hidden_text"})
+            counts = {"injection": injected, "hidden_text": hidden}
+            self._emit("security.warning", counts, key="security")
         return {"clauses": clauses}
 
     def _prepare(self, state: WorkflowState) -> dict[str, Any]:
@@ -295,14 +321,14 @@ class ReviewWorkflow:
 
     def _build(self) -> StateGraph:
         graph = StateGraph(WorkflowState)
-        graph.add_node("ingest", self._ingest)
-        graph.add_node("extract", self._extract)
-        graph.add_node("prepare", self._prepare)
+        graph.add_node("ingest", self._node("ingest", self._ingest))
+        graph.add_node("extract", self._node("extract", self._extract))
+        graph.add_node("prepare", self._node("prepare", self._prepare))
         graph.add_node("clause", self.clause_graph)
-        graph.add_node("collect", self._collect)
-        graph.add_node("approval_gate", self._approval_gate)
-        graph.add_node("summary", self._summary)
-        graph.add_node("finalize", self._finalize)
+        graph.add_node("collect", self._node("collect", self._collect))
+        graph.add_node("approval_gate", self._node("approval_gate", self._approval_gate))
+        graph.add_node("summary", self._node("summary", self._summary))
+        graph.add_node("finalize", self._node("finalize", self._finalize))
         graph.add_edge(START, "ingest")
         graph.add_edge("ingest", "extract")
         graph.add_edge("extract", "prepare")
@@ -318,6 +344,7 @@ class ReviewWorkflow:
 
     def run(self) -> None:
         """Start the review, carry it on after a crash, or resume it after a decision."""
+        self._trace = tracing.current_context()
         with self.sessions() as session:
             review = session.get(Review, self.review_id)
             if review is None or review.status in FINISHED_REVIEW_STATUSES:

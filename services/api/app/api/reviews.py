@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -29,11 +29,17 @@ from app.db.models import (
     Review,
     ReviewStatus,
 )
+from app.guardrails.rate_limits import rate_limited
+from app.guardrails.sanitize import contains, flags_of
+from app.ingest.model import NormalisedDocument
 from app.jobs import events, queue
+from app.observability.tracing import current_traceparent
 from app.policy import needs_approval
 from app.rag.chunks import RULES_JSON, RuleChunk, chunks_by_id
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
+
+EXCERPT_CHARS = 300
 
 
 class RuleOut(BaseModel):
@@ -130,6 +136,25 @@ class ReviewCreated(BaseModel):
     status: ReviewStatus
 
 
+class SecurityFlagOut(BaseModel):
+    source: Literal["hidden_text", "prompt_shield", "model_screen"]
+    reason: str
+    page: int | None
+    # The clause the passage sits in, when it is part of one.
+    clause_ordinal: int | None
+    excerpt: str
+    # Whether the passage was left out of what the models read.
+    excluded: bool
+
+
+class SecurityOut(BaseModel):
+    """What the guardrails found in the contract's file."""
+
+    injection_count: int = 0
+    hidden_text_count: int = 0
+    flags: list[SecurityFlagOut] = []
+
+
 class ReviewDetail(BaseModel):
     id: uuid.UUID
     contract_id: uuid.UUID
@@ -152,6 +177,7 @@ class ReviewDetail(BaseModel):
     findings: list[FindingOut]
     # The summary agent's risk memo, once the review is done.
     memo: Memo | None = None
+    security: SecurityOut = SecurityOut()
 
 
 @lru_cache(maxsize=4)
@@ -182,6 +208,27 @@ def finding_out(f: Finding, rules: dict[str, RuleChunk]) -> FindingOut:
     )
 
 
+def security_out(contract: Contract) -> SecurityOut:
+    if contract.document is None:
+        return SecurityOut()
+    flags = flags_of(NormalisedDocument.model_validate(contract.document.normalised))
+    out = [
+        SecurityFlagOut(
+            source=flag.source,
+            reason=flag.reason,
+            page=flag.page,
+            clause_ordinal=next((c.ordinal for c in contract.clauses if contains(c.text, flag.text)), None),
+            excerpt=flag.text[:EXCERPT_CHARS],
+            excluded=flag.excluded,
+        )
+        for flag in flags
+    ]
+    hidden = sum(f.source == "hidden_text" for f in out)
+    # One passage found by both screens counts once.
+    injected = len({(f.page, f.excerpt) for f in out if f.source != "hidden_text"})
+    return SecurityOut(injection_count=injected, hidden_text_count=hidden, flags=out)
+
+
 def pending_approvals(review: Review) -> list[uuid.UUID]:
     if review.status != ReviewStatus.awaiting_approval:
         return []
@@ -192,7 +239,12 @@ def pending_approvals(review: Review) -> list[uuid.UUID]:
     "",
     operation_id="createReview",
     status_code=status.HTTP_202_ACCEPTED,
-    responses={404: {"description": "No such contract"}, 409: {"description": "Cannot review it now"}},
+    dependencies=[Depends(rate_limited("review"))],
+    responses={
+        404: {"description": "No such contract"},
+        409: {"description": "Cannot review it now"},
+        429: {"description": "Too many reviews started this minute"},
+    },
 )
 def create_review(body: ReviewRequest, session: SessionDep, user: CurrentUser) -> ReviewCreated:
     contract = session.get(Contract, body.contract_id)
@@ -208,7 +260,12 @@ def create_review(body: ReviewRequest, session: SessionDep, user: CurrentUser) -
     if active is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Review {active} of this contract is not finished")
 
-    review = Review(contract_id=contract.id, status=ReviewStatus.queued, requested_by=user.name)
+    review = Review(
+        contract_id=contract.id,
+        status=ReviewStatus.queued,
+        requested_by=user.name,
+        trace_context=current_traceparent(),
+    )
     session.add(review)
     session.flush()
     queue.enqueue(session, JobKind.review, contract.id, review_id=review.id, commit=False)
@@ -233,8 +290,9 @@ def get_review(review_id: uuid.UUID, request: Request, session: SessionDep) -> R
     if review is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found")
     rules = playbook_rules(request.app.state.settings.playbook_rules_path)
-    computed = ("usage", "findings", "pending_approvals")
+    computed = ("usage", "findings", "pending_approvals", "security")
     return ReviewDetail(
+        security=security_out(review.contract),
         **{k: getattr(review, k) for k in ReviewDetail.model_fields if k not in computed},
         usage=review.usage or {},
         pending_approvals=pending_approvals(review),

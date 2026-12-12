@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,21 +17,24 @@ import { ChatPanel } from './chat-panel';
 import { MemoPanel } from './memo-panel';
 import { RedlineActions } from './redline-actions';
 import { RedlineDiff } from './redline-diff';
+import { ReviewMetrics } from './review-metrics';
 import { RISK_LABELS, RISK_ORDER, type RiskLevel, riskLevel } from './review.model';
 import { APPROVAL_RISKS, ReviewStore } from './review.store';
 import { RuleCitation } from './rule-citation';
+import { SecurityBanner } from './security-banner';
 
 /** Split-screen review: the document on the left, coloured by risk; findings on the right. */
 @Component({
   selector: 'app-review-page',
   imports: [
     ChatPanel,
-    DecimalPipe,
     MemoPanel,
     RedlineActions,
     RedlineDiff,
+    ReviewMetrics,
     RouterLink,
     RuleCitation,
+    SecurityBanner,
   ],
   providers: [ReviewEventsStore, ReviewStore],
   host: { '(document:keydown)': 'onKey($event)' },
@@ -53,14 +55,7 @@ import { RuleCitation } from './rule-citation';
             }}), retrieval {{ current.detail.retrieval_mode }} ·
             <a [routerLink]="['/review', id(), 'activity']">activity</a>
           </p>
-          <p class="meta metrics" aria-label="Review metrics">
-            <strong class="status">{{ statusLabel() }}</strong> ·
-            {{ current.detail.prompt_tokens + current.detail.completion_tokens | number }} tokens ·
-            USD {{ current.detail.cost_usd ?? 0 | number: '1.4-4' }}
-            @if (current.detail.latency_ms; as ms) {
-              · {{ ms / 1000 | number: '1.0-0' }} s
-            }
-          </p>
+          <app-review-metrics [detail]="current.detail" [status]="statusLabel()" />
         </div>
         <button type="button" class="ask" [attr.aria-expanded]="chatOpen()" (click)="toggleChat()">
           Ask about this contract
@@ -71,6 +66,7 @@ import { RuleCitation } from './rule-citation';
           }
         </ul>
       </header>
+      <app-security-banner [security]="current.detail.security" (clause)="showClause($event)" />
       <p class="keys">Keys: j / k or ↓ / ↑ move between findings, Esc clears.</p>
       @if (current.detail.status === 'done') {
         <app-memo-panel
@@ -225,9 +221,6 @@ import { RuleCitation } from './rule-citation';
       margin: 0;
       color: #5b6475;
       font-size: 0.75rem;
-    }
-    .status {
-      color: #1c2333;
     }
     .approval {
       margin: 0;

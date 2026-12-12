@@ -35,6 +35,18 @@ class HiddenTextFlag(BaseModel):
     paragraph_index: int | None = None
 
 
+class SecurityFlag(BaseModel):
+    """One passage a guardrail warns about (app/guardrails)."""
+
+    source: Literal["hidden_text", "prompt_shield", "model_screen"]
+    reason: str  # a HiddenReason, or "prompt_injection"
+    text: str
+    page: int | None = None
+    paragraph_index: int | None = None
+    # Whether the passage is left out of what the models read. People still see it.
+    excluded: bool = False
+
+
 class NormalisedDocument(BaseModel):
     source: str
     sha256: str
@@ -45,6 +57,7 @@ class NormalisedDocument(BaseModel):
     paragraphs: list[Paragraph]
     tables: list[Table] = Field(default_factory=list)
     hidden_text_flags: list[HiddenTextFlag] = Field(default_factory=list)
+    security_flags: list[SecurityFlag] = Field(default_factory=list)
     parser: str
     seconds_per_page: float | None = None
 

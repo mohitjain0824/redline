@@ -4,6 +4,7 @@
 import { FindingOut } from '../models/finding-out';
 import { Memo } from '../models/memo';
 import { ReviewStatus } from '../models/review-status';
+import { SecurityOut } from '../models/security-out';
 import { StepUsage } from '../models/step-usage';
 export interface ReviewDetail {
   clause_count: number;
@@ -22,6 +23,7 @@ export interface ReviewDetail {
   prompt_tokens: number;
   prompt_version: string | null;
   retrieval_mode: string | null;
+  security?: SecurityOut;
   started_at: string;
   status: ReviewStatus;
   usage: {

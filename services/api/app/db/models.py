@@ -158,6 +158,8 @@ class Review(Base):
     requested_by: Mapped[str | None] = mapped_column(String(120))
     # The summary agent's risk memo (app/agents/summary), with the model and prompt version that wrote it.
     memo: Mapped[dict[str, Any] | None] = mapped_column(JSONType)
+    # W3C traceparent of the request that started the review; every run of it continues that trace.
+    trace_context: Mapped[str | None] = mapped_column(String(64))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
