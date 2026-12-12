@@ -53,7 +53,9 @@ def test_the_memo_takes_facts_from_the_review_and_prose_from_the_model(
     with session_factory() as session:
         memo = agent.summarise(session, _review(session, low, high, critical, medium))
 
-    assert memo.headline == "Do not sign as drafted." and memo.highest_risk == "critical"
+    # Items are open, so code says "not ready" whatever the model writes.
+    assert memo.headline == "Not ready to sign: Do not sign as drafted." and not memo.ready_to_sign
+    assert memo.highest_risk == "critical"
     assert [(r.clause, r.risk_level, r.rule_id) for r in memo.key_risks] == [
         (3, "critical", "DPR-01"),
         (2, "high", "LOL-01"),
@@ -73,6 +75,7 @@ def test_the_memo_takes_facts_from_the_review_and_prose_from_the_model(
     [body] = script.bodies
     assert body["model"] == "main-deployment" and body["temperature"] == 0
     user = body["messages"][1]["content"]
+    assert "Signing position: Not ready to sign" in user and "Open items:\n- Clause 3" in user
     assert "Contract: acme.pdf" in user and "Clause 3 (H3)" in user and "Clause 1 (" not in user
     allowed = body["response_format"]["json_schema"]["schema"]["$defs"]["MemoRisk"]["properties"]["clause"]
     assert sorted(allowed["enum"]) == [2, 3, 4]
@@ -86,3 +89,4 @@ def test_a_clean_contract_needs_no_model_call(session_factory, settings: Setting
             session, _review(session, Finding(clause_ordinal=1, risk_level="low", rationale="ok"))
         )
     assert memo.highest_risk == "low" and memo.key_risks == [] and script.bodies == []
+    assert memo.ready_to_sign and memo.headline.startswith("Ready to sign:")

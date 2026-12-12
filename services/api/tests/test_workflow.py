@@ -124,8 +124,17 @@ class Harness:
 
     def _summarise(self, _session, review: Review) -> Memo:
         self.summaries.append(review.id)
-        return Memo(headline="memo", highest_risk="high", summary="s", recommendation="r", key_risks=[],
-                    open_items=[], model="main-deployment", prompt_version="summary_v1")  # fmt: skip
+        return Memo(
+            headline="memo",
+            ready_to_sign=False,
+            highest_risk="high",
+            summary="s",
+            recommendation="r",
+            key_risks=[],
+            open_items=[],
+            model="main-deployment",
+            prompt_version="summary_v1",
+        )
 
     def run(self) -> None:
         """A fresh workflow each time, as a new job (or a restarted worker) would build."""

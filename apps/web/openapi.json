@@ -1410,6 +1410,10 @@
             "type": "string",
             "title": "Headline"
           },
+          "ready_to_sign": {
+            "type": "boolean",
+            "title": "Ready To Sign"
+          },
           "highest_risk": {
             "type": "string",
             "title": "Highest Risk"
@@ -1462,6 +1466,7 @@
         "type": "object",
         "required": [
           "headline",
+          "ready_to_sign",
           "highest_risk",
           "summary",
           "recommendation",

@@ -48,7 +48,9 @@ class KeyRisk(BaseModel):
 
 
 class Memo(BaseModel):
+    # Starts with the signing position, which code decides: nothing may be open.
     headline: str
+    ready_to_sign: bool
     highest_risk: str
     summary: str
     recommendation: str

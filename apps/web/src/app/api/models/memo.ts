@@ -9,6 +9,7 @@ export interface Memo {
   model: (string | null);
   open_items: Array<string>;
   prompt_version: (string | null);
+  ready_to_sign: boolean;
   recommendation: string;
   summary: string;
 }

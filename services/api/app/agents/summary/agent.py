@@ -44,10 +44,12 @@ class SummaryAgent:
     def summarise(self, _session: Session, review: Review) -> Memo:
         findings = flagged(list(review.findings))
         remaining = [item for f in review.findings if (item := open_item(f))]
+        position = "Not ready to sign" if remaining else "Ready to sign"
         headings = {c.ordinal: c.heading for c in review.contract.clauses}
         if not findings:
             return Memo(
-                headline="No clause was flagged against the playbook.",
+                headline=f"{position}: no clause was flagged against the playbook.",
+                ready_to_sign=not remaining,
                 highest_risk="low",
                 summary=f"All {review.clause_count} clauses were assessed as low risk.",
                 recommendation="No change is needed before signature.",
@@ -61,6 +63,8 @@ class SummaryAgent:
             self.role,
             summary_v1.build_messages(
                 review.contract.filename,
+                position,
+                remaining,
                 [self._item(f, headings.get(f.clause_ordinal)) for f in findings],
             ),
             memo_schema([f.clause_ordinal for f in findings]),
@@ -69,7 +73,8 @@ class SummaryAgent:
         )
         issues = {r.clause: r.issue.strip() for r in draft.risks}
         return Memo(
-            headline=draft.headline.strip(),
+            headline=f"{position}: {draft.headline.strip()}",
+            ready_to_sign=not remaining,
             highest_risk=findings[0].risk_level,
             summary=draft.summary.strip(),
             recommendation=draft.recommendation.strip(),
