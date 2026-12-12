@@ -1,0 +1,88 @@
+# Contract Q&A golden set: 20 questions over four DEV contracts (never test).
+# facts: what a correct answer says (given to the judge). clauses: label ids the answer should cite.
+# rules: playbook rule ids it should cite. answerable: false means the contract does not say.
+questions:
+  - contract: contract-01
+    question: What is the termination notice period?
+    facts: Meridian may terminate for convenience on at least 90 days' written notice.
+    clauses: [c12]
+  - contract: contract-01
+    question: How much are the annual fees and how quickly must invoices be paid?
+    facts: USD 1,160,000 a year, invoiced monthly in arrears; undisputed invoices are paid within 45 days of receipt.
+    clauses: [c06]
+  - contract: contract-01
+    question: What is the cap on the vendor's liability?
+    facts: Liability is capped at the fees paid or owed in the twelve months before the incident, with separate treatment for data protection violations and similar breaches.
+    clauses: [c11]
+  - contract: contract-01
+    question: Does the agreement renew automatically, and how much notice stops it?
+    facts: It renews for 12-month periods unless Meridian gives notice at least 30 days before the end of the term; fees rise on renewal by at least 12 percent.
+    clauses: [c13]
+  - contract: contract-01
+    question: Which law governs the agreement and where are disputes heard?
+    facts: New York law; the state and federal courts in New York County have sole jurisdiction.
+    clauses: [c14]
+  - contract: contract-02
+    question: What is the termination notice period?
+    facts: Meridian may terminate for convenience on at least 30 days' written notice.
+    clauses: [c12]
+  - contract: contract-02
+    question: Is there a cap on the vendor's liability, and how much is it?
+    facts: Yes, the fees paid in the one month immediately before the event giving rise to the claim.
+    clauses: [c11]
+  - contract: contract-02
+    question: Is the vendor responsible if one of its subcontractors breaches the contract?
+    facts: No. The vendor is not answerable for subcontractors; it only assigns to Meridian the rights it has against them.
+    clauses: [c10]
+  - contract: contract-02
+    question: What availability must the services meet?
+    facts: At least 99.9 percent in each calendar month, apart from maintenance Meridian consented to in advance.
+    clauses: [c07]
+  - contract: contract-03
+    question: Can the vendor terminate this agreement without cause?
+    facts: Yes. Either Meridian or the vendor may terminate without cause on 30 days' written notice.
+    clauses: [c10]
+  - contract: contract-03
+    question: How often can Meridian audit the vendor and how much notice is needed?
+    facts: Once in any 12-month period on 60 days' written notice, or on 5 business days' notice after a security incident.
+    clauses: [c07]
+  - contract: contract-05
+    question: Under which law is this contract interpreted?
+    facts: The laws of England and Wales, with the courts of England having exclusive jurisdiction.
+    clauses: [c14]
+  - contract: contract-01
+    question: Is the termination notice period acceptable under Meridian's playbook?
+    facts: Meridian's standard is at most 30 days; up to 90 days is an acceptable fallback, so 90 days is acceptable only as a fallback.
+    clauses: [c12]
+    rules: [TRM-01]
+  - contract: contract-02
+    question: Does the liability cap meet the playbook's requirement?
+    facts: No. The playbook requires at least 12 months of fees, or 6 as a fallback; a one-month cap is unacceptable.
+    clauses: [c11]
+    rules: [LOL-01]
+  - contract: contract-05
+    question: Is the choice of governing law acceptable to Meridian?
+    facts: The playbook's standard is New York law and courts; England and Wales is an acceptable fallback.
+    clauses: [c14]
+    rules: [GOV-01]
+  - contract: contract-01
+    question: Do the payment terms comply with Meridian's policy?
+    facts: Yes. Payment within 45 days of a valid invoice is Meridian's standard position.
+    clauses: [c06]
+    rules: [PAY-01]
+  - contract: contract-01
+    question: Which clauses are critical risks?
+    facts: The Non-Disclosure clause (clause about confidentiality) lets the vendor use and disclose information retained in its personnel's memory.
+    clauses: [c08]
+  - contract: contract-05
+    question: What are the biggest risks around liability and indemnity?
+    facts: Liability is unlimited for both parties, and the indemnity excludes data protection fines, penalties and remediation costs.
+    clauses: [c10, c11]
+  - contract: contract-02
+    question: What is the vendor's cyber insurance coverage limit?
+    answerable: false
+    facts: The contract does not say anything about insurance.
+  - contract: contract-03
+    question: Does the vendor have to keep its source code in escrow?
+    answerable: false
+    facts: The contract does not say anything about source code escrow.

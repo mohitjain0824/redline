@@ -22,6 +22,10 @@ Rules:
 - Do not use outside knowledge and do not guess. If the evidence does not answer the question, set \
 answerable to false and say that the contract does not say.
 - Distinguish what the contract says from what the playbook requires.
+- For a yes or no question, first check whether the clause grants or removes the thing asked about \
+(for example "will not be liable" means No), then begin with that word and give the reason in \
+full sentences. Never answer with one word. Against the playbook, say whether the clause meets the \
+standard position, only the acceptable fallback, or neither.
 - When answerable, cite every clause or rule the answer rests on: kind "clause" with the clause number, \
 or kind "rule" with the rule ID. quote: a short passage copied exactly from that clause or rule.
 
