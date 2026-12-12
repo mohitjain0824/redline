@@ -94,3 +94,15 @@ def test_create_review_refuses_unknown_and_failed_contracts(client: TestClient) 
         failed = make_contract(s, status=ContractStatus.failed, error="too many pages")
     response = client.post("/reviews", json={"contract_id": str(failed.id)})
     assert response.status_code == 409 and "too many pages" in response.json()["detail"]
+
+
+def test_the_event_log_is_read_from_a_position(client: TestClient) -> None:
+    review_id = _seed(client)
+    for name in ("review.queued", "review.started", "review.done"):
+        events.emit(client.app.state.session_factory, review_id, name, {"n": name})
+
+    body = client.get(f"/reviews/{review_id}/events/log", params={"after": 1}).json()
+
+    assert [(e["seq"], e["type"]) for e in body] == [(2, "review.started"), (3, "review.done")]
+    assert body[0]["data"] == {"n": "review.started"} and body[0]["at"].endswith(("Z", "+00:00"))
+    assert client.get(f"/reviews/{uuid.uuid4()}/events/log").status_code == 404

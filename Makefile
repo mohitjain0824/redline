@@ -61,7 +61,7 @@ eval-test:
 	uv run --project services/api --env-file .env evals/gate.py --gate m04
 
 demo:
-	@uv run scripts/not_built.py demo M05
+	uv run --project services/api scripts/demo.py
 
 e2e:
 	@uv run scripts/not_built.py e2e M07

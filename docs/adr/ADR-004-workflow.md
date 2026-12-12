@@ -41,7 +41,7 @@ The model never chooses the route. Code does, from typed output: a clause's risk
 - events carry a key, so a re-run step does not repeat them;
 - review totals are summed from the `llm.call` events, so a crash loses no spend.
 
-A model call that was in flight when the worker died is paid for and made again: that is the only repeated work.
+What is repeated: a model call that was in flight when the worker died, and one batched embedding call for the clauses not yet stored.
 
 **Checkpoints are data.** The serialiser loads only the five types the graph keeps in state (`app/graph/checkpoint.py`); anything else in a checkpoint row is refused rather than imported.
 

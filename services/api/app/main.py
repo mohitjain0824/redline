@@ -4,6 +4,7 @@ from pydantic import BaseModel
 
 from app.api.contracts import router as contracts_router
 from app.api.reviews import router as reviews_router
+from app.api.reviews_events import router as reviews_events_router
 from app.db.session import make_engine, make_session_factory
 from app.settings import Settings, get_settings
 
@@ -38,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(contracts_router)
     app.include_router(reviews_router)
+    app.include_router(reviews_events_router)
     return app
 
 

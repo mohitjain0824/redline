@@ -235,6 +235,67 @@
           }
         }
       }
+    },
+    "/reviews/{review_id}/events/log": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "List Review Events",
+        "description": "Events after `after`, oldest first, at most 500 per call.",
+        "operationId": "listReviewEvents",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "After"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewEvent"
+                  },
+                  "title": "Response Listreviewevents"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1087,6 +1148,36 @@
           "findings"
         ],
         "title": "ReviewDetail"
+      },
+      "ReviewEvent": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "type",
+          "at",
+          "data"
+        ],
+        "title": "ReviewEvent"
       },
       "ReviewRequest": {
         "properties": {

@@ -14,6 +14,7 @@ export type { RedlineDecision } from './models/redline-decision';
 export type { RedlineOut } from './models/redline-out';
 export type { ReviewCreated } from './models/review-created';
 export type { ReviewDetail } from './models/review-detail';
+export type { ReviewEvent } from './models/review-event';
 export type { ReviewRequest } from './models/review-request';
 export type { ReviewStatus } from './models/review-status';
 export type { RuleOut } from './models/rule-out';

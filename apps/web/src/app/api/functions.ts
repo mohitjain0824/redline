@@ -13,3 +13,5 @@ export type { CreateReview$Params as CreateReview$Params } from './fn/reviews/cr
 export { createReview as createReview } from './fn/reviews/create-review';
 export type { GetReview$Params as GetReview$Params } from './fn/reviews/get-review';
 export { getReview as getReview } from './fn/reviews/get-review';
+export type { ListReviewEvents$Params as ListReviewEvents$Params } from './fn/reviews/list-review-events';
+export { listReviewEvents as listReviewEvents } from './fn/reviews/list-review-events';

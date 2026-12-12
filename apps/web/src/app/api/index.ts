@@ -20,6 +20,7 @@ export type { RedlineDecision } from './models/redline-decision';
 export type { RedlineOut } from './models/redline-out';
 export type { ReviewCreated } from './models/review-created';
 export type { ReviewDetail } from './models/review-detail';
+export type { ReviewEvent } from './models/review-event';
 export type { ReviewRequest } from './models/review-request';
 export type { ReviewStatus } from './models/review-status';
 export type { RuleOut } from './models/rule-out';
@@ -38,3 +39,5 @@ export type { CreateReview$Params as CreateReview$Params } from './fn/reviews/cr
 export { createReview as createReview } from './fn/reviews/create-review';
 export type { GetReview$Params as GetReview$Params } from './fn/reviews/get-review';
 export { getReview as getReview } from './fn/reviews/get-review';
+export type { ListReviewEvents$Params as ListReviewEvents$Params } from './fn/reviews/list-review-events';
+export { listReviewEvents as listReviewEvents } from './fn/reviews/list-review-events';
