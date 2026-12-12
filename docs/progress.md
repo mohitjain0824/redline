@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** M04 done on branch `m04` (not pushed, no PR yet): the quality gate passed on the test set. M05 may start.
+**Status:** M04 done (merged, PR #4): the quality gate passed on the test set. M05 in progress on branch `m05`.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
@@ -8,7 +8,7 @@
 | M01 Foundation and corpus | Sat 12 Dec | Done (merged, CI green) | `make check`: 49 pytest + 7 Vitest green, backend coverage 94%; smoke 3 of 3 OK via the wrapper; `make contracts`: 10/20/5/15, 486 clauses, 115 risky, byte-identical rebuild; `make up`: `/docs` and `:4200` load | Supporting policies shorter than spec (4 and 3 pages vs ~10 and ~8) |
 | M02 Ingestion and extraction | Sun 13 Dec | Done (merged, PR #2) | `make ingest`: 50 of 50, 82 pages, 123 of 500 F0 page units, 7.0 s/page mean (22.9 max), 6 hidden-text flags. `make eval-extract` (dev): classification 100% (162/162), key fields 97.1%, 20 calls, USD 0.0099. `make check`: 119 pytest + 18 Vitest, backend coverage 96% | `liability_cap` 80% (wording, not value); dev may be easier than test (same clause library) |
 | M03 Retrieval and compliance | Mon 14 Dec | Done (merged, PR #3) | `make index`: 60 rules, 2048 dims. `make eval-retrieval`: golden hit@3 98.3% in all 3 configs; dev hit@3 92.9% with `hybrid_filter` (82.8% without the filter). `make eval-dev` baseline: high+critical recall 97.4%, risky precision 100%, rule cited 88.1%, 25.6 s per contract, USD 0.056 for 10. `make check`: 163 pytest + 22 Vitest, backend coverage 95% | AI Search in East US (no East US 2 capacity); main and embed deployments at 20 requests a minute; medium recall 76% |
-| M04 Redlines and quality gate | Tue 15 Dec | Done (branch `m04`, not pushed) | `make eval-dev`: high+critical recall 100%, risky precision 98.3%, rule cited 93.2%, redlines passing re-check 95.0% (57/60), 1.18 rounds, USD 0.0093 and 38 s per contract. **`make eval-test` (once): high+critical recall 98.7%, risky precision 96.8%, rule cited 88.8%: PASS** (gates 90 / 75 / 85); redlines passing re-check 94.3% (117/124); USD 0.0097 and 41 s per contract. `make check`: 196 pytest + 32 Vitest | Compliance runs are not deterministic at temperature 0 (about +-5 points per run); critical vs high severity on the cheap model; test rule-cited 88.8% is below dev 93.2% |
+| M04 Redlines and quality gate | Tue 15 Dec | Done (merged, PR #4) | `make eval-dev`: high+critical recall 100%, risky precision 98.3%, rule cited 93.2%, redlines passing re-check 95.0% (57/60), 1.18 rounds, USD 0.0093 and 38 s per contract. **`make eval-test` (once): high+critical recall 98.7%, risky precision 96.8%, rule cited 88.8%: PASS** (gates 90 / 75 / 85); redlines passing re-check 94.3% (117/124); USD 0.0097 and 41 s per contract. `make check`: 196 pytest + 32 Vitest | Compliance runs are not deterministic at temperature 0 (about +-5 points per run); critical vs high severity on the cheap model; test rule-cited 88.8% is below dev 93.2% |
 | M05 Workflow (parts 1 and 2) | Wed 16 to Thu 17 Dec | Not started | | |
 | M06 Workbench end to end | Fri 18 Dec | Not started | | |
 | M07 Auth and governance | Sat 19 Dec | Not started | | |
@@ -94,4 +94,4 @@ Open issues from M04:
 - Redline failures on test (7 of 124) and the 8 dev errors are the starting list for the M10 error analysis; the test errors are not read.
 - The `m04` gate record is committed (`evals/gates/m04.json`); a re-run needs a decision at the M07 gate.
 
-Next first task: ask before pushing `m04` and opening the M04 PR; once merged, M05 (`docs/milestones/M05.md`), step 1, on a new branch `m05` off `main`.
+Next first task: M05 (`docs/milestones/M05.md`), Part 1, on branch `m05`.
