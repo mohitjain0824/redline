@@ -422,7 +422,9 @@ export const REVIEW_FIXTURE: ReviewView = {
           "verifier_prompt_version": "verifier_v1",
           "error": null,
           "decision": null,
-          "edited_text": null
+          "edited_text": null,
+          "decided_by": null,
+          "decided_at": null
         }
       },
       {
@@ -545,7 +547,9 @@ export const REVIEW_FIXTURE: ReviewView = {
           "verifier_prompt_version": "verifier_v1",
           "error": null,
           "decision": null,
-          "edited_text": null
+          "edited_text": null,
+          "decided_by": null,
+          "decided_at": null
         }
       },
       {
@@ -652,7 +656,9 @@ export const REVIEW_FIXTURE: ReviewView = {
           "verifier_prompt_version": "verifier_v1",
           "error": null,
           "decision": null,
-          "edited_text": null
+          "edited_text": null,
+          "decided_by": null,
+          "decided_at": null
         }
       },
       {
@@ -763,7 +769,9 @@ export const REVIEW_FIXTURE: ReviewView = {
           "verifier_prompt_version": "verifier_v1",
           "error": null,
           "decision": null,
-          "edited_text": null
+          "edited_text": null,
+          "decided_by": null,
+          "decided_at": null
         }
       },
       {
@@ -894,7 +902,9 @@ export const REVIEW_FIXTURE: ReviewView = {
           "verifier_prompt_version": "verifier_v1",
           "error": null,
           "decision": null,
-          "edited_text": null
+          "edited_text": null,
+          "decided_by": null,
+          "decided_at": null
         }
       },
       {
@@ -1017,7 +1027,9 @@ export const REVIEW_FIXTURE: ReviewView = {
           "verifier_prompt_version": "verifier_v1",
           "error": null,
           "decision": null,
-          "edited_text": null
+          "edited_text": null,
+          "decided_by": null,
+          "decided_at": null
         }
       },
       {

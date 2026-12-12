@@ -1,7 +1,6 @@
 """Reviews: queue one, and read its state, findings (with the cited rule's text) and redlines.
 
-POST only queues a job; the worker (app/jobs) runs the workflow. M06 adds the review list per contract
-and the Analyst decisions.
+POST only queues a job; the worker (app/jobs) runs the workflow. Analyst decisions are in redlines.py.
 """
 
 import uuid
@@ -70,6 +69,8 @@ class RedlineOut(BaseModel):
     error: str | None
     decision: RedlineDecision | None
     edited_text: str | None
+    decided_by: str | None
+    decided_at: datetime | None
 
 
 class ApprovalOut(BaseModel):

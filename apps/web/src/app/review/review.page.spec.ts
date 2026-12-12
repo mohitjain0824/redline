@@ -43,6 +43,8 @@ const REDLINE: RedlineOut = {
   error: null,
   decision: null,
   edited_text: null,
+  decided_by: null,
+  decided_at: null,
 };
 
 function finding(

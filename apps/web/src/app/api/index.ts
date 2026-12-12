@@ -24,7 +24,9 @@ export type { Health } from './models/health';
 export type { HttpValidationError } from './models/http-validation-error';
 export type { KeyRisk } from './models/key-risk';
 export type { Memo } from './models/memo';
+export type { RedlineConflict } from './models/redline-conflict';
 export type { RedlineDecision } from './models/redline-decision';
+export type { RedlineDecisionRequest } from './models/redline-decision-request';
 export type { RedlineOut } from './models/redline-out';
 export type { ReviewCreated } from './models/review-created';
 export type { ReviewDetail } from './models/review-detail';
@@ -55,6 +57,8 @@ export type { ListReviewEvents$Params as ListReviewEvents$Params } from './fn/re
 export { listReviewEvents as listReviewEvents } from './fn/reviews/list-review-events';
 export type { StreamReviewEvents$Params as StreamReviewEvents$Params } from './fn/reviews/stream-review-events';
 export { streamReviewEvents as streamReviewEvents } from './fn/reviews/stream-review-events';
+export type { DecideRedline$Params as DecideRedline$Params } from './fn/reviews/decide-redline';
+export { decideRedline as decideRedline } from './fn/reviews/decide-redline';
 export type { ExportReviewDocx$Params as ExportReviewDocx$Params } from './fn/reviews/export-review-docx';
 export { exportReviewDocx as exportReviewDocx } from './fn/reviews/export-review-docx';
 export type { ListApprovals$Params as ListApprovals$Params } from './fn/approvals/list-approvals';

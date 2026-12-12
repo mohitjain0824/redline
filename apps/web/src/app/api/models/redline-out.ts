@@ -5,6 +5,8 @@ import { DiffOpOut } from '../models/diff-op-out';
 import { RedlineDecision } from '../models/redline-decision';
 export interface RedlineOut {
   change_summary: (string | null);
+  decided_at: (string | null);
+  decided_by: (string | null);
   decision: (RedlineDecision | null);
   diff: Array<DiffOpOut>;
   edited_text: (string | null);

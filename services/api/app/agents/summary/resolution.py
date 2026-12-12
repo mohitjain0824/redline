@@ -1,6 +1,6 @@
 """What happens to a flagged clause, from the Manager's decision (used by the memo and the DOCX)."""
 
-from app.db.models import ApprovalDecision, Finding
+from app.db.models import ApprovalDecision, Finding, RedlineDecision
 
 
 def decided_text(finding: Finding) -> str | None:
@@ -11,13 +11,27 @@ def decided_text(finding: Finding) -> str | None:
             return approval.edited_text
         if approval.decision == ApprovalDecision.reject:
             return None
-    return finding.redline.proposed_text if finding.redline else None
+    redline = finding.redline
+    if redline is None:
+        return None
+    if approval is None and redline.decision == RedlineDecision.edited:
+        return redline.edited_text
+    if approval is None and redline.decision == RedlineDecision.rejected:
+        return None
+    return redline.proposed_text
 
 
 def resolution(finding: Finding) -> str:
     approval = finding.approval
     drafted = bool(finding.redline and finding.redline.proposed_text)
     if approval is None:
+        match finding.redline and finding.redline.decision:
+            case RedlineDecision.accepted:
+                return f"Redline accepted by {finding.redline.decided_by}."
+            case RedlineDecision.edited:
+                return f"Replaced with wording from {finding.redline.decided_by}."
+            case RedlineDecision.rejected:
+                return f"Redline rejected by {finding.redline.decided_by}: the vendor's clause stays."
         if not drafted:
             return "No redline drafted: the Analyst decides."
         return "Redline proposed: the Analyst accepts or edits it."
@@ -41,9 +55,14 @@ def open_item(finding: Finding) -> str | None:
     if finding.risk_level == "unassessed":
         return f"{clause} could not be assessed automatically: read it."
     if approval is None:
-        return (
-            f"{clause}: the proposed redline awaits the Analyst." if finding.risk_level == "medium" else None
-        )
+        if finding.risk_level != "medium":
+            return None
+        match finding.redline and finding.redline.decision:
+            case RedlineDecision.rejected:
+                return f"{clause}: the medium risk remains, as the redline was rejected."
+            case RedlineDecision.accepted | RedlineDecision.edited:
+                return None
+        return f"{clause}: the proposed redline awaits the Analyst."
     if approval.decision == ApprovalDecision.reject:
         return f"{clause}: the {finding.risk_level} risk remains, as the redline was rejected."
     if approval.decision == ApprovalDecision.approve:
