@@ -10,9 +10,9 @@ help:
 # --- Live ---------------------------------------------------------------------
 
 check:
-	uvx ruff check services scripts data evals .claude/hooks
-	uvx ruff format --check services scripts data evals .claude/hooks
-	uv run --project services/api pytest services/api/tests data/generator/tests evals/tests
+	uvx ruff check services scripts data evals infra .claude/hooks
+	uvx ruff format --check services scripts data evals infra .claude/hooks
+	uv run --project services/api pytest services/api/tests data/generator/tests evals/tests infra/tests
 	uv run --directory services/mcp pytest
 	npm --prefix apps/web run lint
 	npm --prefix apps/web test -- --watch=false
