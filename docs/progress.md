@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** M01 to M08 done and merged (M08: PR #8). M09 in progress on branch `m09`: all code is written and `make check` and `make secrets-scan` pass; `make deploy` stage one is done (identities, `kv-redline-zeop5d`, `redlinezeop5d`, `redlinestzeop5d`, both images); **stage two (Postgres, Container Apps, Static Web App) waits for the owner's approval**.
+**Status:** M01 to M08 done and merged (M08: PR #8). M09 on branch `m09`: **deployed** to https://delightful-cliff-0f8bc140f.6.azurestaticapps.net (12 Dec). Still to do: demo data, sign-in check, GitHub variables, one run of each workflow, the pull request.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
@@ -13,13 +13,18 @@
 | M06 Workbench end to end | Fri 18 Dec | Done (merged, PR #6) | `make eval-qa`: groundedness 4.95 of 5 (gate 4.0), citations present 100% (20 of 20), expected source cited 100%, about USD 0.02 a run. `make demo`: green, USD 0.0079, 49 s. `make check`: 258 pytest (6 need the local Postgres) + 61 Vitest; backend coverage 96% | Dashboard not built (cut first); the memo is not rewritten after a later redline decision; chat is not paced against the worker |
 | M07 Auth and governance | Sat 19 Dec | Done (merged, PR #7) | **`make eval-test` (m07 gate, once): high+critical recall 96.1%, risky precision 96.7%, rule cited 90.4%: PASS** (gates 90 / 75 / 85); full eval suite 11.7 min (limit 15): PASS; redlines passing re-check 92.5% (111/120); USD 0.0084 per contract. Bypass tests: 0 of 10 succeed. `make e2e`: 3 of 3 flows (1.2 min). `make demo`: green, USD 0.0077, 47 s. `make check`: 284 pytest (6 need the local Postgres) + 72 Vitest; backend coverage 96% | Entra ID deferred (demo-login fallback); eval-qa 0.95 citations inside the gate run (one question); verifier moved to the cheap model |
 | M08 Safety, MCP, tracing | Sun 20 Dec | Done except the manual trace check (PR open) | `make eval-attacks`: **14 of 15** neutralised (floor 14, v1 15), 0 flags on dev, USD 0.15. `make mcp-smoke`: 3 of 3 tools. `make eval-dev`: high+critical recall 100%, risky precision 100%, rule cited 98.3%, redlines passing re-check 94.8%. `make demo` and `make e2e` (3 of 3) green. `make check`: 318 pytest passed (6 more need the local Postgres) + 6 MCP + 77 Vitest, PII-in-logs test included | contract-14 missed (SUB-02 not retrieved); small PII model misses some names; traces not yet seen in Application Insights |
-| M09 Deploy | Mon 21 Dec | Code done, stage one deployed | `make check`: 354 pytest (6 more need the local Postgres) + 7 MCP + 77 Vitest. `make secrets-scan`: 0 findings. `make smoke`: 3 of 3 OK. `what-if` of stage one: 18 resources to create | Stage two, the demo seed and both workflows not yet run |
+| M09 Deploy | Mon 21 Dec | Deployed; live checks partly done | `make check`: 354 pytest (6 more need the local Postgres) + 7 MCP + 77 Vitest. `make secrets-scan`: 0 findings. `make smoke`: 3 of 3 OK. Live: `/health` 200, unsigned `/contracts` 401, site loads with no console errors, MCP answers `initialize` | Demo data not seeded; no review run on the deployment yet |
 | M10 Harden and ship | Tue 22 Dec | Not started | | |
 | Buffer | Wed 23 to Thu 24 Dec | | | |
 
 ## Log
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
+
+- **Sat 12 Dec (M09, branch `m09`, part 2, deployment):**
+  - Shipped: `make deploy` to `rg-redline-dev`. Web https://delightful-cliff-0f8bc140f.6.azurestaticapps.net, API https://redline-api.niceglacier-1cc3f7aa.eastus2.azurecontainerapps.io, MCP https://redline-mcp.niceglacier-1cc3f7aa.eastus2.azurecontainerapps.io/mcp.
+  - Numbers: API healthy, unsigned request refused (401), CORS allows the site's origin, the site serves its Content-Security-Policy and loads with no console errors.
+  - Blocked: East US 2 refused Postgres B1ms (`SkuNotAvailable`), so Postgres is in Central US (ADR-006).
 
 - **Sat 12 Dec (M09, branch `m09`, part 1):**
   - Shipped: playbook rules baked into the API image (built from the repo root, deny-by-default `.dockerignore`); `MCP_ALLOWED_HOSTS`; `infra/` Bicep (identities with GitHub OIDC, Key Vault, ACR, Files share, Postgres B1ms, Container Apps, Static Web App); `make deploy` (`scripts/deploy.py`); `deploy.yml` (apps and web only) with actionlint in `make check`; `make secrets-scan` (gitleaks 8.30.1) and its CI job; ADR-006; `evals.yml` with `evals/ci.py` (quick suite on PRs, dev and attack suite nightly, cost cap USD 1); `make seed-demo`; the `deploy` web build and its security headers.
@@ -141,10 +146,8 @@ Open issues from M06:
 - **Files outside M06's list:** `app/llm/client.py`, `app/settings.py` (`qa_role`), `app/prompts/qa_v1.py` and `qa_judge_v1.py`, `app/agents/summary/resolution.py`, `app/main.py`, `docker-compose.yml`, `CLAUDE.md` (eval-qa row), and in `apps/web` the generated client. All needed by M06 steps.
 
 Open issues from M09:
-- **Stage two failed on Postgres (12 Dec):** East US 2 refused `Standard_B1ms` with `SkuNotAvailable`, although `list-skus` offers it; East US is restricted for this subscription; Central US lists it. Only the Static Web App `redline-web` was created in stage two. Owner chose Central US for Postgres (`postgresLocation`, a second region exception).
-- **Stage two not deployed:** run `make deploy` (the six providers and stage one are done; it re-applies stage one and asks again), set the GitHub variables it prints, `make seed-demo`, then check the public URL, one trace in Application Insights (also M08's open check), one `deploy.yml` run and one `evals.yml` run.
+- **Live checks still open:** `make seed-demo`; sign in as both users (also on a phone); one review through the worker (tests the KEDA rule and the Files mount); a trace in Application Insights (also M08's open check); set the GitHub variables `AZURE_CLIENT_ID`, `AZURE_EVALS_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_VAULT_NAME`; then one `deploy.yml` and one `evals.yml` run.
 - **Budget:** Azure about USD 20 a month (mostly Postgres and ACR) plus nightly evals about USD 9 a month is about ₹2,500, over the ₹2,000 line for a full month. Disable the nightly schedule or stop Postgres when not demoing.
-- **Untested until stage two:** the KEDA Postgres rule and the Files mount. `az acr build` works on this subscription. The stage-two `what-if` shows 9 creates and 5 `Modify` lines that are preview noise (Azure defaults the template omits, and a principal ID not resolved until deploy).
 - **Keys, not Entra tokens, for the model, search and document services** (held in Key Vault; ADR-006). The storage account key is in the Container Apps environment's storage definition.
 - **Eval CI time:** the quick suite took about 7.5 min locally (`eval-dev`); with setup it is close to the 10-minute limit.
 - **Files outside M09's list:** `docker-compose.yml`, `.dockerignore`, `.gitleaks.toml`, `.gitignore`, `.github/workflows/ci.yml`, `scripts/{deploy,secrets_scan,seed_demo,check_repo}.py` and `scripts/tests`, `evals/ci.py`, `apps/web/{angular.json,staticwebapp.config.json}`, `services/mcp/redline_mcp/server.py`, `CLAUDE.md`.
@@ -172,4 +175,4 @@ Open issues from M07:
 - **Files outside M07's list, needed by its steps:** `app/settings.py`, `app/main.py`, `services/api/Dockerfile` (`/srv/auth`), `pyproject.toml`/`uv.lock` (PyJWT), `docker-compose.yml`, `.env.example`, `scripts/demo.py`, `scripts/load.py`, `evals/dev.py`, `evals/gate.py`, `evals/thresholds.yaml`, `evals/tests/test_gate.py`, `docs/adr/ADR-003-model-choice.md` (addendum), `CLAUDE.md` (eval-test and e2e rows), `apps/web/package.json` (`@playwright/test`), `apps/web/playwright.config.ts`, and the generated client.
 - `infra/entra/` is not created (Entra deferred).
 
-Next first task: approve and run `make deploy`, then the live checks under Open issues from M09; merge the M09 pull request.
+Next first task: the live checks under Open issues from M09, then merge the M09 pull request.
