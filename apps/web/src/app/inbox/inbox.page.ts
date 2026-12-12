@@ -9,7 +9,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Api, createReview, listContracts } from '../api';
 import type { ContractStatus, ContractSummary } from '../api';
 import { ContractUpload } from './contract-upload';
@@ -30,7 +30,7 @@ const STATUS_LABELS: Record<ContractStatus, string> = {
 @Component({
   selector: 'app-inbox-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ContractUpload, DatePipe],
+  imports: [ContractUpload, DatePipe, RouterLink],
   template: `
     <h2>Contract inbox</h2>
     <app-contract-upload (uploaded)="onUploaded($event)" />
@@ -71,7 +71,10 @@ const STATUS_LABELS: Record<ContractStatus, string> = {
               </td>
               <td>{{ c.created_at | date: 'd MMM y, HH:mm' }}</td>
               <td>
-                @if (c.status === 'ready') {
+                @if (c.latest_review_id) {
+                  <a [routerLink]="['/review', c.latest_review_id]">Open review</a>
+                }
+                @if (c.status === 'ready' && !underReview(c)) {
                   <button type="button" [disabled]="starting() !== null" (click)="startReview(c)">
                     Start review
                   </button>
@@ -185,6 +188,11 @@ export class InboxPage {
       clearTimeout(this.timer);
     });
     this.refresh();
+  }
+
+  underReview(contract: ContractSummary): boolean {
+    const status = contract.latest_review_status;
+    return !!status && !['done', 'failed', 'cancelled'].includes(status);
   }
 
   label(status: ContractStatus): string {

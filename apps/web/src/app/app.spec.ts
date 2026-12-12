@@ -58,7 +58,8 @@ describe('routes', () => {
     const harness = await RouterTestingHarness.create();
     const page = await harness.navigateByUrl('/review/contract-01', ReviewPage);
     expect(page.id()).toBe('contract-01');
-    expect(harness.routeNativeElement?.textContent).toContain('(review contract-01)');
+    TestBed.inject(HttpTestingController).expectOne('/reviews/contract-01');
+    expect(harness.routeNativeElement?.textContent).toContain('Loading the review');
   });
 
   it('opens the approval queue and sends unknown paths to the inbox', async () => {

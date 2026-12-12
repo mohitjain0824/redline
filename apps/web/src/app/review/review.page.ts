@@ -1,24 +1,54 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { FindingOut } from '../api';
+import { ReviewEventsStore } from '../core/sse-review.store';
+import { RedlineActions } from './redline-actions';
 import { RedlineDiff } from './redline-diff';
-import { REVIEW_FIXTURE } from './review.fixture';
-import { RISK_LABELS, RISK_ORDER, type ReviewView, type RiskLevel, riskLevel } from './review.model';
+import { RISK_LABELS, RISK_ORDER, type RiskLevel, riskLevel } from './review.model';
+import { APPROVAL_RISKS, ReviewStore } from './review.store';
 import { RuleCitation } from './rule-citation';
 
 /** Split-screen review: the document on the left, coloured by risk; findings on the right. */
 @Component({
   selector: 'app-review-page',
-  imports: [RedlineDiff, RuleCitation],
+  imports: [DecimalPipe, RedlineActions, RedlineDiff, RouterLink, RuleCitation],
+  providers: [ReviewEventsStore, ReviewStore],
+  host: { '(document:keydown)': 'onKey($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (store.error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    @let current = review();
+    @if (current) {
     <header class="head">
       <div>
-        <h2>{{ review().contract.filename }}</h2>
+        <h2>{{ current.contract.filename }}</h2>
         <p class="meta">
-          {{ review().contract.doc_type ?? 'Contract' }} ·
-          {{ review().contract.clauses.length }} clauses · {{ review().detail.model }} ({{
-            review().detail.prompt_version
-          }}), retrieval {{ review().detail.retrieval_mode }}
+          {{ current.contract.doc_type ?? 'Contract' }} ·
+          {{ current.contract.clauses.length }} clauses · {{ current.detail.model }} ({{
+            current.detail.prompt_version
+          }}), retrieval {{ current.detail.retrieval_mode }} ·
+          <a [routerLink]="['/review', id(), 'activity']">activity</a>
+        </p>
+        <p class="meta metrics" aria-label="Review metrics">
+          <strong class="status">{{ statusLabel() }}</strong> ·
+          {{ current.detail.prompt_tokens + current.detail.completion_tokens | number }} tokens ·
+          USD {{ current.detail.cost_usd ?? 0 | number: '1.4-4' }}
+          @if (current.detail.latency_ms; as ms) {
+            · {{ ms / 1000 | number: '1.0-0' }} s
+          }
         </p>
       </div>
       <ul class="counts" aria-label="Findings by risk level">
@@ -27,14 +57,11 @@ import { RuleCitation } from './rule-citation';
         }
       </ul>
     </header>
-    <p class="fixture-note" role="note">
-      Fixture data from <code>make review</code> on dev contract-01 (review {{ id() }}). Live
-      reviews arrive in M06.
-    </p>
+    <p class="keys">Keys: j / k or ↓ / ↑ move between findings, Esc clears.</p>
 
     <div class="split">
       <section class="document" aria-label="Contract text">
-        @for (clause of review().contract.clauses; track clause.id) {
+        @for (clause of current.contract.clauses; track clause.id) {
           @let risk = riskOf(clause.ordinal);
           <button
             type="button"
@@ -101,16 +128,39 @@ import { RuleCitation } from './rule-citation';
                       <span class="verdict bad">re-check failed after {{ red.rounds }} rounds</span>
                     }
                   </summary>
-                  @if (red.proposed_text) {
-                    <app-redline-diff [original]="red.original_text" [proposed]="red.proposed_text" />
-                    @if (red.change_summary) {
+                  @let wording = red.decision === 'edited' ? red.edited_text : red.proposed_text;
+                  @if (wording) {
+                    <app-redline-diff [original]="red.original_text" [proposed]="wording" />
+                    @if (red.change_summary && red.decision !== 'edited') {
                       <p class="summary">{{ red.change_summary }}</p>
                     }
                   }
                   @if (!red.verified && red.verifier_notes) {
                     <p class="warn">Verifier: {{ red.verifier_notes }}</p>
                   }
+                  @if (store.decidable(f)) {
+                    <app-redline-actions
+                      [redline]="red"
+                      [busy]="store.busy(f.id)"
+                      (decide)="store.decide(f.id, $event.decision, $event.text)"
+                    />
+                  }
                 </details>
+              }
+              @if (store.notices()[f.id]; as notice) {
+                <p class="warn notice" role="alert">{{ notice }}</p>
+              }
+              @if (approvalRisk(f)) {
+                @if (f.approval; as approval) {
+                  <p class="approval">
+                    Manager: {{ approval.decision }} by {{ approval.decided_by
+                    }}{{ approval.comment ? ' – ' + approval.comment : '' }}
+                  </p>
+                } @else {
+                  <p class="approval">
+                    Waiting for a Manager · <a routerLink="/approvals">approval queue</a>
+                  </p>
+                }
               }
             </li>
           } @empty {
@@ -119,6 +169,9 @@ import { RuleCitation } from './rule-citation';
         </ol>
       </section>
     </div>
+    } @else if (!store.error()) {
+      <p class="meta" role="status">Loading the review…</p>
+    }
   `,
   styles: `
     :host {
@@ -128,6 +181,22 @@ import { RuleCitation } from './rule-citation';
     h2 {
       margin: 0;
     }
+    .keys {
+      margin: 0;
+      color: #5b6475;
+      font-size: 0.75rem;
+    }
+    .status {
+      color: #1c2333;
+    }
+    .approval {
+      margin: 0;
+      font-size: 0.85rem;
+      color: #5b6475;
+    }
+    .error {
+      color: #b42318;
+    }
     .head {
       display: flex;
       justify-content: space-between;
@@ -135,8 +204,7 @@ import { RuleCitation } from './rule-citation';
       gap: 1rem;
       flex-wrap: wrap;
     }
-    .meta,
-    .fixture-note {
+    .meta {
       margin: 0.2rem 0 0;
       color: #5b6475;
       font-size: 0.85rem;
@@ -326,10 +394,16 @@ import { RuleCitation } from './rule-citation';
 })
 export class ReviewPage {
   readonly id = input.required<string>();
-  readonly review = signal<ReviewView>(REVIEW_FIXTURE);
-  readonly findings = computed(() => this.review().detail.findings);
+  readonly store = inject(ReviewStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** What the server said; the template reads it with the pending decisions laid over it. */
+  readonly review = this.store.data;
+  readonly findings = computed(() => this.store.view()?.detail.findings ?? []);
   readonly selected = signal<number | null>(null);
   readonly showLow = signal(false);
+  readonly statusLabel = computed(() =>
+    (this.review()?.detail.status ?? '').replace('_', ' '),
+  );
 
   private readonly byOrdinal = computed(
     () => new Map(this.findings().map((f) => [f.clause_ordinal, f] as const)),
@@ -337,9 +411,19 @@ export class ReviewPage {
   private readonly headings = computed(
     () =>
       new Map(
-        this.review().contract.clauses.map((c) => [c.ordinal, c.heading ?? `Clause ${c.ordinal}`]),
+        this.review()?.contract.clauses.map((c) => [c.ordinal, c.heading ?? `Clause ${c.ordinal}`]),
       ),
   );
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => {
+        this.selected.set(null);
+        this.store.open(id);
+      });
+    });
+  }
 
   readonly counts = computed(() =>
     RISK_ORDER.map((level) => ({
@@ -374,12 +458,37 @@ export class ReviewPage {
     return RISK_LABELS[level];
   }
 
+  approvalRisk(finding: FindingOut): boolean {
+    return APPROVAL_RISKS.has(finding.risk_level);
+  }
+
+  onKey(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (target?.closest?.('input, textarea, select, app-chat-panel, [role="dialog"]')) return;
+    if (event.key === 'Escape') {
+      this.selected.set(null);
+      return;
+    }
+    const step = { j: 1, ArrowDown: 1, k: -1, ArrowUp: -1 }[event.key];
+    const list = this.visibleFindings();
+    if (!step || !list.length) return;
+    event.preventDefault();
+    const at = list.findIndex((f) => f.clause_ordinal === this.selected());
+    const next = list[at < 0 ? 0 : Math.min(list.length - 1, Math.max(0, at + step))];
+    if (next.clause_ordinal !== this.selected()) this.select(next.clause_ordinal);
+    this.host.nativeElement
+      .querySelector<HTMLElement>(`.finding[data-ordinal="${next.clause_ordinal}"] .select`)
+      ?.focus({ preventScroll: true });
+  }
+
   select(ordinal: number): void {
     this.selected.set(this.selected() === ordinal ? null : ordinal);
     if (this.selected() === null) return;
     if (this.riskOf(ordinal) === 'low') this.showLow.set(true);
     queueMicrotask(() => {
-      for (const el of document.querySelectorAll<HTMLElement>(`[data-ordinal="${ordinal}"]`)) {
+      const root = this.host.nativeElement;
+      for (const el of root.querySelectorAll<HTMLElement>(`[data-ordinal="${ordinal}"]`)) {
         el.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
       }
     });

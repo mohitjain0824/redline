@@ -52,7 +52,8 @@ const FOLLOW_PX = 48;
       <div>
         <h2>Activity</h2>
         <p class="meta">
-          Review <code>{{ id() }}</code> · <a routerLink="/inbox">back to the inbox</a>
+          Review <code>{{ id() }}</code> · <a [routerLink]="['/review', id()]">open the review</a> ·
+          <a routerLink="/inbox">back to the inbox</a>
         </p>
       </div>
       @if (!notFound()) {
