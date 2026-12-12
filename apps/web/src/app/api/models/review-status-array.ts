@@ -7,7 +7,10 @@ import { ReviewStatus } from './review-status';
  * Each possible value of `ReviewStatus`
  */
 export const REVIEW_STATUS: ReviewStatus[] = [
+  'queued',
   'running',
+  'awaiting_approval',
   'done',
-  'failed'
+  'failed',
+  'cancelled'
 ];

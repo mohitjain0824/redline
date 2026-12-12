@@ -1,4 +1,4 @@
-"""ORM models for contracts, their normalised documents and extracted clauses.
+"""ORM models for contracts, reviews and findings, and the workflow's job queue and event log.
 
 Column types are portable (Uuid, JSON with a JSONB variant on Postgres) so unit tests can use SQLite;
 the migration test checks these models against the real Postgres schema.
@@ -9,7 +9,20 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -107,9 +120,16 @@ class Clause(Base):
 
 
 class ReviewStatus(enum.StrEnum):
+    queued = "queued"
     running = "running"
+    # Paused at a LangGraph interrupt until a Manager decides every high-risk item.
+    awaiting_approval = "awaiting_approval"
     done = "done"
     failed = "failed"
+    cancelled = "cancelled"
+
+
+FINISHED_REVIEW_STATUSES = frozenset({ReviewStatus.done, ReviewStatus.failed, ReviewStatus.cancelled})
 
 
 class Review(Base):
@@ -135,6 +155,9 @@ class Review(Base):
     # Calls, tokens and cost per step (prompt version), from the LLM client's usage ledger.
     usage: Mapped[dict[str, Any] | None] = mapped_column(JSONType)
     error: Mapped[str | None] = mapped_column(Text)
+    requested_by: Mapped[str | None] = mapped_column(String(120))
+    # The summary agent's risk memo (app/agents/summary), with the model and prompt version that wrote it.
+    memo: Mapped[dict[str, Any] | None] = mapped_column(JSONType)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -148,6 +171,8 @@ class Finding(Base):
     """The compliance result for one clause: risk level, cited rule, rationale, and who produced it."""
 
     __tablename__ = "findings"
+    # One finding per clause and review, so a re-run step updates instead of duplicating.
+    __table_args__ = (Index("uq_findings_review_clause", "review_id", "clause_ordinal", unique=True),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     review_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), index=True)
@@ -210,3 +235,60 @@ class Redline(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     finding: Mapped[Finding] = relationship(back_populates="redline")
+
+
+class JobKind(enum.StrEnum):
+    prepare_contract = "prepare_contract"  # ingest and extract an uploaded contract
+    review = "review"  # start (or continue) the review workflow
+    resume = "resume"  # continue a review paused for approval
+
+
+class JobState(enum.StrEnum):
+    queued = "queued"
+    running = "running"
+    done = "done"
+    failed = "failed"
+    cancelled = "cancelled"
+
+
+class Job(Base):
+    """One row of the Postgres job queue (app/jobs/queue.py)."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (Index("ix_jobs_state_run_after", "state", "run_after"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    kind: Mapped[JobKind] = mapped_column(Enum(JobKind, name="job_kind", native_enum=False, length=30))
+    contract_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("contracts.id", ondelete="CASCADE"), index=True)
+    review_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("reviews.id", ondelete="CASCADE"), index=True
+    )
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    state: Mapped[JobState] = mapped_column(
+        Enum(JobState, name="job_state", native_enum=False, length=20), default=JobState.queued
+    )
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=3)
+    run_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    locked_by: Mapped[str | None] = mapped_column(String(120))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class Event(Base):
+    """Append-only event stream of one review; `seq` is the SSE event id (app/jobs/events.py)."""
+
+    __tablename__ = "events"
+    # `key` makes a re-run step's events idempotent; events without one are never deduplicated.
+    __table_args__ = (UniqueConstraint("review_id", "key", name="uq_events_review_key"),)
+
+    review_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("reviews.id", ondelete="CASCADE"), primary_key=True
+    )
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    type: Mapped[str] = mapped_column(String(40))
+    key: Mapped[str | None] = mapped_column(String(160))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

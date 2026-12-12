@@ -999,9 +999,12 @@
       "ReviewStatus": {
         "type": "string",
         "enum": [
+          "queued",
           "running",
+          "awaiting_approval",
           "done",
-          "failed"
+          "failed",
+          "cancelled"
         ],
         "title": "ReviewStatus"
       },
