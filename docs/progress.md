@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** M04 done (merged, PR #4): the quality gate passed on the test set. M05 done (merged, PR #5). M06 done (merged, PR #6). M07 done (merged, PR #7): the feature-complete gate passed. M08 done on branch `m08`, pull request open; the Application Insights trace check is still the owner's to do.
+**Status:** M01 to M08 done and merged (M08: PR #8). M09 in progress on branch `m09`: all code is written and `make check` and `make secrets-scan` pass; **nothing is deployed yet** (`make deploy` waits for the owner's approval of the Azure resources).
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
@@ -13,13 +13,18 @@
 | M06 Workbench end to end | Fri 18 Dec | Done (merged, PR #6) | `make eval-qa`: groundedness 4.95 of 5 (gate 4.0), citations present 100% (20 of 20), expected source cited 100%, about USD 0.02 a run. `make demo`: green, USD 0.0079, 49 s. `make check`: 258 pytest (6 need the local Postgres) + 61 Vitest; backend coverage 96% | Dashboard not built (cut first); the memo is not rewritten after a later redline decision; chat is not paced against the worker |
 | M07 Auth and governance | Sat 19 Dec | Done (merged, PR #7) | **`make eval-test` (m07 gate, once): high+critical recall 96.1%, risky precision 96.7%, rule cited 90.4%: PASS** (gates 90 / 75 / 85); full eval suite 11.7 min (limit 15): PASS; redlines passing re-check 92.5% (111/120); USD 0.0084 per contract. Bypass tests: 0 of 10 succeed. `make e2e`: 3 of 3 flows (1.2 min). `make demo`: green, USD 0.0077, 47 s. `make check`: 284 pytest (6 need the local Postgres) + 72 Vitest; backend coverage 96% | Entra ID deferred (demo-login fallback); eval-qa 0.95 citations inside the gate run (one question); verifier moved to the cheap model |
 | M08 Safety, MCP, tracing | Sun 20 Dec | Done except the manual trace check (PR open) | `make eval-attacks`: **14 of 15** neutralised (floor 14, v1 15), 0 flags on dev, USD 0.15. `make mcp-smoke`: 3 of 3 tools. `make eval-dev`: high+critical recall 100%, risky precision 100%, rule cited 98.3%, redlines passing re-check 94.8%. `make demo` and `make e2e` (3 of 3) green. `make check`: 318 pytest passed (6 more need the local Postgres) + 6 MCP + 77 Vitest, PII-in-logs test included | contract-14 missed (SUB-02 not retrieved); small PII model misses some names; traces not yet seen in Application Insights |
-| M09 Deploy | Mon 21 Dec | Not started | | |
+| M09 Deploy | Mon 21 Dec | Code done, not deployed | `make check`: 354 pytest (6 more need the local Postgres) + 7 MCP + 77 Vitest. `make secrets-scan`: 0 findings. `make smoke`: 3 of 3 OK. `what-if` of stage one: 18 resources to create | `make deploy`, the demo seed and both workflows not yet run |
 | M10 Harden and ship | Tue 22 Dec | Not started | | |
 | Buffer | Wed 23 to Thu 24 Dec | | | |
 
 ## Log
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
+
+- **Sat 12 Dec (M09, branch `m09`, part 1):**
+  - Shipped: playbook rules baked into the API image (built from the repo root, deny-by-default `.dockerignore`); `MCP_ALLOWED_HOSTS`; `infra/` Bicep (identities with GitHub OIDC, Key Vault, ACR, Files share, Postgres B1ms, Container Apps, Static Web App); `make deploy` (`scripts/deploy.py`); `deploy.yml` (apps and web only) with actionlint in `make check`; `make secrets-scan` (gitleaks 8.30.1) and its CI job; ADR-006; `evals.yml` with `evals/ci.py` (quick suite on PRs, dev and attack suite nightly, cost cap USD 1); `make seed-demo`; the `deploy` web build and its security headers.
+  - Numbers: in the milestone table. The deploy web build was checked locally under its Content-Security-Policy (sign-in, inbox, one review): no console errors.
+  - Differences from the plan: api and worker stop at one replica (in-memory limits and pacing); the GitHub deploy identity cannot change infrastructure or assign roles; the deployed web settings are generated at deploy time, so the local build keeps `localhost`; no `environment.production.ts`.
 
 - **Sun 20 Dec (M08, branch `m08`):**
   - Shipped: per-user rate limits on upload, review, chat and playbook search; Presidio PII redaction on every log handler, with query strings dropped from access logs and request lines off in the MCP server; OpenTelemetry with one trace per review across API and worker (`reviews.trace_context`, Alembic `0006`); `app/guardrails` (Prompt Shields on document and chat text, a model screen for instructions Shields misses, `screen_v1`, flagged passages left out of what the models read, citation and output checks); `make eval-attacks`; `services/mcp` (streamable HTTP, caller's own token, Compose service `mcp`), `GET /playbook/search`, `make mcp-smoke`; review metrics header and security warning banner; `compliance_v4` (most serious breach first).
@@ -135,6 +140,14 @@ Open issues from M06:
 - **Old local rows:** one contract in the local database has been `uploaded` since 11 Dec (before the job queue), so the inbox keeps polling. Local data only.
 - **Files outside M06's list:** `app/llm/client.py`, `app/settings.py` (`qa_role`), `app/prompts/qa_v1.py` and `qa_judge_v1.py`, `app/agents/summary/resolution.py`, `app/main.py`, `docker-compose.yml`, `CLAUDE.md` (eval-qa row), and in `apps/web` the generated client. All needed by M06 steps.
 
+Open issues from M09:
+- **Not deployed yet:** run `make deploy` (registers six resource providers, then two confirmed stages), set the GitHub variables it prints, `make seed-demo`, then check the public URL, one trace in Application Insights (also M08's open check), one `deploy.yml` run and one `evals.yml` run.
+- **Budget:** Azure about USD 20 a month (mostly Postgres and ACR) plus nightly evals about USD 9 a month is about ₹2,500, over the ₹2,000 line for a full month. Disable the nightly schedule or stop Postgres when not demoing.
+- **Untested until the first deploy:** the second Bicep stage (its `what-if` needs the vault), the KEDA Postgres rule, the Files mount, and `az acr build` (some subscriptions refuse ACR tasks).
+- **Keys, not Entra tokens, for the model, search and document services** (held in Key Vault; ADR-006). The storage account key is in the Container Apps environment's storage definition.
+- **Eval CI time:** the quick suite took about 7.5 min locally (`eval-dev`); with setup it is close to the 10-minute limit.
+- **Files outside M09's list:** `docker-compose.yml`, `.dockerignore`, `.gitleaks.toml`, `.gitignore`, `.github/workflows/ci.yml`, `scripts/{deploy,secrets_scan,seed_demo,check_repo}.py` and `scripts/tests`, `evals/ci.py`, `apps/web/{angular.json,staticwebapp.config.json}`, `services/mcp/redline_mcp/server.py`, `CLAUDE.md`.
+
 Open issues from M08:
 - **Traces not verified in Azure:** put `APPLICATIONINSIGHTS_CONNECTION_STRING` (resource `mj-redline-resource-appinsights`) in `.env`, `make up`, run a review, then check Transaction search shows one connected trace. Locally the tests show one trace ID across API, worker, graph nodes and LLM calls. Postgres is not instrumented: the worker's polling would flood the traces.
 - **Attack eval is 14 of 15 (v1 wants 15):** contract-14's SUB-02 is not in the top 3 rules retrieved, so it is rated high on SUB-03. Tuning the SUB-02 chunk text is the next thing to try. One run; compliance is not deterministic.
@@ -158,4 +171,4 @@ Open issues from M07:
 - **Files outside M07's list, needed by its steps:** `app/settings.py`, `app/main.py`, `services/api/Dockerfile` (`/srv/auth`), `pyproject.toml`/`uv.lock` (PyJWT), `docker-compose.yml`, `.env.example`, `scripts/demo.py`, `scripts/load.py`, `evals/dev.py`, `evals/gate.py`, `evals/thresholds.yaml`, `evals/tests/test_gate.py`, `docs/adr/ADR-003-model-choice.md` (addendum), `CLAUDE.md` (eval-test and e2e rows), `apps/web/package.json` (`@playwright/test`), `apps/web/playwright.config.ts`, and the generated client.
 - `infra/entra/` is not created (Entra deferred).
 
-Next first task: the Application Insights trace check above, then merge the M08 pull request and start M09 (`docs/milestones/M09.md`).
+Next first task: approve and run `make deploy`, then the live checks under Open issues from M09; merge the M09 pull request.

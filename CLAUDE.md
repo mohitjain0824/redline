@@ -64,10 +64,13 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make e2e` | Three Playwright flows (Analyst uploads and reviews, Manager approves, Analyst blocked) against the stack (needs `make up`, about USD 0.01) | M07 |
 | `make contracts` | Build playbook outputs and the 50 labelled contracts (seeded, reproducible) | M01 |
 | `make paraphrases` | One-off: generate clause paraphrases through the wrapper (saved, never regenerated) | M01 |
+| `make deploy` | Bicep to `rg-redline-dev` in two stages (what-if, then y/N), images in ACR, web to Static Web Apps (ADR-006) | M09 |
+| `make secrets-scan` | gitleaks over the git history and uncommitted changes; exits 1 on any finding (needs Docker) | M09 |
+| `make seed-demo` | One finished and one waiting review on the deployed app (about USD 0.02 the first time) | M09 |
 | `make eval-attacks` | 15 attack contracts through the workflow; exits 1 below 14 neutralised (about USD 0.15) | M08 |
 | `make mcp-smoke` | Call `review_contract`, `get_findings` and `search_playbook` over streamable HTTP (needs `make up`, about USD 0.01) | M08 |
 
-Milestones add: `ingest` (M02), `index` (M03), `load` (M05, k6 in M10), `eval-qa` (M06), `secrets-scan` and `deploy` (M09). Add new targets to this table.
+Milestones add: `ingest` (M02), `index` (M03), `load` (M05, k6 in M10), `eval-qa` (M06), `secrets-scan`, `deploy` and `seed-demo` (M09). Add new targets to this table.
 
 Makefile recipes run under both cmd.exe and sh: one command per line, no shell `if`/`for`, no `$(shell ...)`, relative paths only. Put logic in Python and run it with `uv run`.
 

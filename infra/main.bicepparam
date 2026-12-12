@@ -17,9 +17,9 @@ param appInsightsName = 'mj-redline-resource-appinsights'
 param logAnalyticsName = 'mj-redline-resource-logs'
 
 param appSettings = {
-  MODEL_MAIN: 'Mistral-Large-3'
+  MODEL_MAIN: 'mistral-large-3'
   MODEL_CHEAP: 'gpt-oss-120b'
-  MODEL_EMBED: 'Cohere-Embed-V5-Pro'
+  MODEL_EMBED: 'cohere-embed-v5-pro'
   MODEL_CHEAP_REASONING_EFFORT: 'low'
   EMBED_API: 'cohere'
   EMBED_DIMENSIONS: '2048'
