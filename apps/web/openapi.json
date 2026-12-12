@@ -169,6 +169,9 @@
           "415": {
             "description": "Not a PDF or DOCX"
           },
+          "429": {
+            "description": "Too many uploads this minute"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -271,6 +274,9 @@
           },
           "409": {
             "description": "Cannot review it now"
+          },
+          "429": {
+            "description": "Too many reviews started this minute"
           },
           "422": {
             "description": "Validation Error",

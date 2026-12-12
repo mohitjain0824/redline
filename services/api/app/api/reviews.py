@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -29,6 +29,7 @@ from app.db.models import (
     Review,
     ReviewStatus,
 )
+from app.guardrails.rate_limits import rate_limited
 from app.jobs import events, queue
 from app.policy import needs_approval
 from app.rag.chunks import RULES_JSON, RuleChunk, chunks_by_id
@@ -192,7 +193,12 @@ def pending_approvals(review: Review) -> list[uuid.UUID]:
     "",
     operation_id="createReview",
     status_code=status.HTTP_202_ACCEPTED,
-    responses={404: {"description": "No such contract"}, 409: {"description": "Cannot review it now"}},
+    dependencies=[Depends(rate_limited("review"))],
+    responses={
+        404: {"description": "No such contract"},
+        409: {"description": "Cannot review it now"},
+        429: {"description": "Too many reviews started this minute"},
+    },
 )
 def create_review(body: ReviewRequest, session: SessionDep, user: CurrentUser) -> ReviewCreated:
     contract = session.get(Contract, body.contract_id)

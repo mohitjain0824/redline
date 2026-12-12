@@ -26,6 +26,7 @@ from app.api.reviews import RuleOut, playbook_rules, rule_out
 from app.auth.deps import CurrentUser
 from app.auth.tokens import User
 from app.db.models import Review
+from app.guardrails.rate_limits import check_rate
 from app.llm.client import LLMClient, UsageLedger
 from app.policy import needs_approval
 from app.rag.retriever import Retriever
@@ -188,13 +189,7 @@ def ask_review(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found")
     if not review.contract.clauses:
         raise HTTPException(status.HTTP_409_CONFLICT, "The contract has not been read yet")
-    wait = request.app.state.auth.chat.take(user.sub)  # per user, counted once the question is valid
-    if wait:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            "Too many questions this minute",
-            headers={"Retry-After": str(wait)},
-        )
+    check_rate(request, "chat", user)  # per user, counted once the question is valid
     ledger = UsageLedger()
     agent, retriever = build_agent(settings, ledger)
     context = _context(review, retriever)  # read everything now: the thread has no session

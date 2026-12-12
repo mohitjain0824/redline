@@ -13,6 +13,7 @@ from app.api.reviews_export import router as reviews_export_router
 from app.auth import build_auth
 from app.auth.deps import current_user
 from app.db.session import make_engine, make_session_factory
+from app.guardrails.rate_limits import build_limits
 from app.settings import Settings, get_settings
 
 
@@ -40,6 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
     app.state.auth = build_auth(settings)
+    app.state.limits = build_limits(settings)
 
     @app.get("/health", tags=["health"], operation_id="getHealth")
     def health() -> Health:

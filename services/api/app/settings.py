@@ -125,8 +125,10 @@ class Settings(BaseSettings):
     demo_manager_password: SecretStr = SecretStr("")
     entra_tenant_id: str = ""
     entra_client_id: str = ""
-    # Contract Q&A questions per user per minute (in memory, per API process).
+    # Requests per user per minute (in memory, per API process).
     chat_rate_per_minute: int = 6
+    upload_rate_per_minute: int = 20
+    review_rate_per_minute: int = 20
 
     cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
         default_factory=lambda: ["http://localhost:4200"]

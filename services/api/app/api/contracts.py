@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.models import Clause, Contract, ContractStatus, JobKind, ReviewStatus
+from app.guardrails.rate_limits import rate_limited
 from app.jobs import queue
 
 router = APIRouter(prefix="/contracts", tags=["contracts"])
@@ -76,7 +77,12 @@ def _summary(c: Contract) -> ContractSummary:
     "",
     operation_id="uploadContract",
     status_code=status.HTTP_201_CREATED,
-    responses={413: {"description": "File too large"}, 415: {"description": "Not a PDF or DOCX"}},
+    dependencies=[Depends(rate_limited("upload"))],
+    responses={
+        413: {"description": "File too large"},
+        415: {"description": "Not a PDF or DOCX"},
+        429: {"description": "Too many uploads this minute"},
+    },
 )
 def upload_contract(
     request: Request,
