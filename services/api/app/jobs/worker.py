@@ -20,6 +20,7 @@ from app.db.session import make_engine, make_session_factory
 from app.graph.checkpoint import postgres_checkpointer
 from app.jobs import queue
 from app.jobs.handlers import HANDLERS, Services, build_services
+from app.observability.logging import configure_logging
 from app.processing import describe_error
 from app.settings import Settings
 
@@ -163,8 +164,7 @@ def serve(worker: Worker, stop: threading.Event) -> None:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per model call is noise
+    configure_logging()
     settings = Settings()
     concurrency = settings.worker_concurrency
     # Each job holds a lock connection and opens short sessions from the clause threads.

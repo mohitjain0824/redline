@@ -14,6 +14,7 @@ from app.auth import build_auth
 from app.auth.deps import current_user
 from app.db.session import make_engine, make_session_factory
 from app.guardrails.rate_limits import build_limits
+from app.observability.logging import configure_logging
 from app.settings import Settings, get_settings
 
 
@@ -24,6 +25,7 @@ class Health(BaseModel):
 def create_app(settings: Settings | None = None) -> FastAPI:
     """The API only queues work; the worker (app/jobs) runs it."""
     settings = settings or get_settings()
+    configure_logging()
     app = FastAPI(
         title="Redline API",
         version="0.1.0",
