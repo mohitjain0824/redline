@@ -128,6 +128,11 @@ def findings_of(review: dict[str, Any]) -> Findings:
     )
 
 
+def hosts_from(value: str) -> tuple[str, ...]:
+    """Comma-separated host names, without blanks."""
+    return tuple(h.strip() for h in value.split(",") if h.strip())
+
+
 def build_server(
     http: httpx.AsyncClient,
     *,
@@ -136,9 +141,11 @@ def build_server(
     wait_seconds: float = 600.0,
     host: str = "127.0.0.1",
     port: int = 8001,
+    public_hosts: tuple[str, ...] = (),
 ) -> FastMCP:
     # DNS-rebinding protection: only these Host headers are served, whatever address is bound.
-    allowed = ["127.0.0.1:*", "localhost:*", "[::1]:*", "mcp:*"]
+    # public_hosts: the names a deployment is reached by (MCP_ALLOWED_HOSTS).
+    allowed = ["127.0.0.1:*", "localhost:*", "[::1]:*", "mcp:*", *public_hosts]
     server = FastMCP(
         "redline",
         instructions="Review vendor contracts for Meridian Bank against its playbook. Findings are "
@@ -204,6 +211,7 @@ def main() -> None:
         http,
         host=os.environ.get("MCP_HOST", "127.0.0.1"),
         port=int(os.environ.get("MCP_PORT", "8001")),
+        public_hosts=hosts_from(os.environ.get("MCP_ALLOWED_HOSTS", "")),
     )
     server.run(transport="streamable-http")
 

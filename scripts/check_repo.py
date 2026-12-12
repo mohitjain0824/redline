@@ -92,6 +92,19 @@ def check_compose() -> list[str]:
     return errors
 
 
+def check_dockerignore() -> list[str]:
+    """The API image is built from the repo root: everything must be ignored unless re-included."""
+    path = ROOT / ".dockerignore"
+    if not path.exists():
+        return ["missing .dockerignore"]
+    rules = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()]
+    rules = [ln for ln in rules if ln and not ln.startswith("#")]
+    errors = [] if rules[:1] == ["*"] else [".dockerignore: the first rule must be '*'"]
+    kept = [ln[1:] for ln in rules if ln.startswith("!")]
+    errors += [f".dockerignore: '!{k}' can re-include secrets" for k in kept if ".env" in k or "*" in k]
+    return errors
+
+
 def check_generated() -> list[str]:
     from data.playbook.rules import rules_json_is_current
 
@@ -114,6 +127,7 @@ def main() -> int:
         + check_milestones()
         + check_adrs()
         + check_compose()
+        + check_dockerignore()
         + check_generated()
         + check_env_not_tracked()
     )
