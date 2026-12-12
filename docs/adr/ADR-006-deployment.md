@@ -14,8 +14,10 @@ and Application Insights resources already exist in `rg-redline-dev`.
 
 **Hosting.** Container Apps for `api`, `worker` and `mcp` (all scale from zero, one replica at most),
 Static Web Apps (Free) for `web`, Postgres Flexible Server B1ms, one Azure Files share for uploads and
-the Document Intelligence cache, ACR Basic with no admin user. All in East US 2; AI Search stays in
-East US (ADR-002).
+the Document Intelligence cache, ACR Basic with no admin user. All in East US 2 with two exceptions:
+AI Search stays in East US (ADR-002), and Postgres is in **Central US**. On 12 Dec 2026 East US 2
+refused `Standard_B1ms` with `SkuNotAvailable` (although `list-skus` offers it) and East US is
+restricted for this subscription. Each query therefore crosses regions.
 
 **Infrastructure and delivery are separate.** `make deploy` (Bicep, two stages) shows `what-if` and
 asks before each stage; `--yes` is refused for it. `deploy.yml` only builds images, updates the three

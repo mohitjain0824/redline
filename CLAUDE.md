@@ -4,7 +4,7 @@ Agentic workbench that reviews vendor contracts for a fictional bank, **Meridian
 
 ## Fixed decisions (do not revisit)
 
-- **Azure:** region East US 2, resource group `rg-redline-dev` only, Foundry project `mj-redline`. AI Search on the **Free** tier: `mj-redline-search` is the one exception to the region, in East US, because East US 2 had no search capacity (ADR-002).
+- **Azure:** region East US 2, resource group `rg-redline-dev` only, Foundry project `mj-redline`. AI Search on the **Free** tier: `mj-redline-search` is the one exception to the region, in East US, because East US 2 had no search capacity (ADR-002). The deployed Postgres is the other, in Central US, because East US 2 refused the B1ms size (ADR-006).
 - **Models:**
   - Today: `mistral-large-3` (main: compliance, redlines, memo), `gpt-oss-120b` with `reasoning_effort=low` (cheap: classification, routing, Q&A), `cohere-embed-v5-pro` (embeddings).
   - `gpt-oss-120b` replaced `mistral-small-2503`, which rejects `json_schema` output. Its reasoning tokens are billed inside `completion_tokens`, so count them in cost.

@@ -10,6 +10,8 @@ param mcpImage = readEnvironmentVariable('REDLINE_MCP_IMAGE', '')
 // Public IDs, not secrets: gh api repos/mohitjain0824/redline/actions/oidc/customization/sub
 param githubSubjectPrefix = 'repo:mohitjain0824@83834643/redline@1492391368'
 
+param postgresLocation = 'centralus'
+
 param foundryName = 'mj-redline-resource'
 param docintelName = 'mj-redline-docintel'
 param searchName = 'mj-redline-search'

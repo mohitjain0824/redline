@@ -6,6 +6,9 @@
 targetScope = 'resourceGroup'
 
 param location string = resourceGroup().location
+
+@description('Postgres only. East US 2 refused the B1ms size for this subscription (ADR-006).')
+param postgresLocation string
 param deployApps bool = false
 
 @description('Object ID of the person running make deploy; may write the generated secrets.')
@@ -85,7 +88,7 @@ resource existingVault 'Microsoft.KeyVault/vaults@2023-07-01' existing = {
 
 module postgres 'modules/postgres.bicep' = if (deployApps) {
   params: {
-    location: location
+    location: postgresLocation
     name: 'redline-pg-${suffix}'
     adminPassword: existingVault.getSecret('postgres-password')
   }
