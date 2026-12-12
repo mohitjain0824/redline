@@ -4,12 +4,14 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
 from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.agents.summary import SummaryAgent
 from app.db.models import FINISHED_REVIEW_STATUSES, Job, JobKind, Review, ReviewStatus
 from app.graph.checkpoint import make_serde
 from app.graph.usage import EventLedger
@@ -26,9 +28,19 @@ from app.processing import (
     mark_failed,
     prepare_contract,
 )
+from app.rag.chunks import RuleChunk, chunks_by_id
 from app.rag.retriever import Retriever
 from app.rag.search import SearchClient
 from app.settings import Settings
+
+
+def playbook_rules(settings: Settings) -> dict[str, RuleChunk]:
+    """Rule titles for the memo; empty where the playbook file is not there."""
+    path = settings.playbook_rules_path
+    try:
+        return chunks_by_id(Path(path)) if path else chunks_by_id()
+    except FileNotFoundError:
+        return {}
 
 
 @dataclass
@@ -62,6 +74,7 @@ def build_services(session_factory: sessionmaker[Session], settings: Settings, *
             llm, search, settings.retrieval_mode, settings.retrieval_top_k
         ),
         review_extractor=lambda llm: lazy_extractor(settings, llm_factory=lambda: llm),
+        summarise_factory=lambda llm: SummaryAgent(llm, playbook_rules(settings)).summarise,
         **overrides,
     )
 

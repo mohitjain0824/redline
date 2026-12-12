@@ -12,8 +12,10 @@ from fakes import FakeDocIntel, FakeRetriever, chat_response, make_contract
 from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import select
 
+from app import audit
 from app.agents.compliance import ClauseInput, Finding
 from app.agents.redline import RedlineResult
+from app.agents.summary import Memo
 from app.db.models import (
     Approval,
     ApprovalDecision,
@@ -120,9 +122,10 @@ class Harness:
             session.commit()
             self.contract_id, self.review_id = contract.id, review.id
 
-    def _summarise(self, _session, review: Review) -> dict[str, Any]:
+    def _summarise(self, _session, review: Review) -> Memo:
         self.summaries.append(review.id)
-        return {"headline": "memo"}
+        return Memo(headline="memo", highest_risk="high", summary="s", recommendation="r", key_risks=[],
+                    open_items=[], model="main-deployment", prompt_version="summary_v1")  # fmt: skip
 
     def run(self) -> None:
         """A fresh workflow each time, as a new job (or a restarted worker) would build."""
@@ -203,7 +206,14 @@ def test_decisions_in_any_order_resume_and_finish_the_review(harness: Harness) -
     harness.run()
     review = harness.review()
     assert review.status == ReviewStatus.done and review.finished_at
-    assert review.memo == {"headline": "memo"} and harness.summaries == [harness.review_id]
+    assert review.memo["headline"] == "memo" and harness.summaries == [harness.review_id]
+    with harness.sessions() as session:
+        [entry] = audit.for_review(session, harness.review_id)
+        assert (entry.action, entry.actor, entry.prompt_version) == (
+            "summary.generated",
+            "worker",
+            "summary_v1",
+        )
     finish = ["review.resumed", "step.started", "summary.done", "step.finished", "review.done"]
     assert harness.events()[-5:] == finish
     assert harness.model.calls == 10  # resuming assesses nothing again

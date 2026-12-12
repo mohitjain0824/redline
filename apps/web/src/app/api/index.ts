@@ -22,6 +22,8 @@ export type { DiffOpOut } from './models/diff-op-out';
 export type { FindingOut } from './models/finding-out';
 export type { Health } from './models/health';
 export type { HttpValidationError } from './models/http-validation-error';
+export type { KeyRisk } from './models/key-risk';
+export type { Memo } from './models/memo';
 export type { RedlineDecision } from './models/redline-decision';
 export type { RedlineOut } from './models/redline-out';
 export type { ReviewCreated } from './models/review-created';

@@ -21,8 +21,10 @@ from langgraph.types import Command, Send, interrupt
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app import audit
 from app.agents.compliance import ClauseInput, Finding
 from app.agents.redline import RedlineResult
+from app.agents.summary.schemas import Memo
 from app.db.models import (
     FINISHED_REVIEW_STATUSES,
     Approval,
@@ -44,7 +46,7 @@ from app.settings import Settings
 log = logging.getLogger("app.graph.workflow")
 
 # Writes the memo of a review whose flagged clauses are all resolved (app/agents/summary).
-Summarise = Callable[[Session, Review], dict[str, Any]]
+Summarise = Callable[[Session, Review], Memo]
 
 
 class ReviewCancelled(Exception):
@@ -253,7 +255,22 @@ class ReviewWorkflow:
         self._step("summary", "started")
         with self.sessions() as session:
             review = self._review(session)
-            review.memo = self.summarise(session, review)
+            # Refuse to write a memo over an undecided item, whatever route led here.
+            if pending_findings(session, review.id):
+                raise RuntimeError("summary reached with high-risk items still undecided")
+            memo = self.summarise(session, review)
+            review.memo = memo.model_dump(mode="json")
+            audit.record(
+                session,
+                "summary.generated",
+                actor=audit.SYSTEM_ACTOR,
+                role=audit.SYSTEM_ROLE,
+                target_type="review",
+                target_id=review.id,
+                review_id=review.id,
+                model=memo.model,
+                prompt_version=memo.prompt_version,
+            )
             session.commit()
         self._emit("summary.done", key="summary")
         self._step("summary", "finished")

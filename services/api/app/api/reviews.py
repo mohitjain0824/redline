@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 
 from app import audit
+from app.agents.summary.schemas import Memo
 from app.api.auth import CurrentUser
 from app.api.contracts import SessionDep
 from app.db.models import (
@@ -148,6 +149,8 @@ class ReviewDetail(BaseModel):
     # Findings a Manager still has to decide; empty unless the review is awaiting approval.
     pending_approvals: list[uuid.UUID]
     findings: list[FindingOut]
+    # The summary agent's risk memo, once the review is done.
+    memo: Memo | None = None
 
 
 @lru_cache(maxsize=4)

@@ -1290,6 +1290,138 @@
         ],
         "title": "Health"
       },
+      "KeyRisk": {
+        "properties": {
+          "clause": {
+            "type": "integer",
+            "title": "Clause"
+          },
+          "heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heading"
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          },
+          "rule_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Title"
+          },
+          "risk_level": {
+            "type": "string",
+            "title": "Risk Level"
+          },
+          "issue": {
+            "type": "string",
+            "title": "Issue"
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clause",
+          "heading",
+          "rule_id",
+          "rule_title",
+          "risk_level",
+          "issue",
+          "resolution"
+        ],
+        "title": "KeyRisk"
+      },
+      "Memo": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "highest_risk": {
+            "type": "string",
+            "title": "Highest Risk"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "recommendation": {
+            "type": "string",
+            "title": "Recommendation"
+          },
+          "key_risks": {
+            "items": {
+              "$ref": "#/components/schemas/KeyRisk"
+            },
+            "type": "array",
+            "title": "Key Risks"
+          },
+          "open_items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Open Items"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "highest_risk",
+          "summary",
+          "recommendation",
+          "key_risks",
+          "open_items",
+          "model",
+          "prompt_version"
+        ],
+        "title": "Memo"
+      },
       "RedlineDecision": {
         "type": "string",
         "enum": [
@@ -1638,6 +1770,16 @@
             },
             "type": "array",
             "title": "Findings"
+          },
+          "memo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Memo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

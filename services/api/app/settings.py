@@ -87,6 +87,7 @@ class Settings(BaseSettings):
     compliance_prompt_version: str = "compliance_v3"
     redline_role: Literal["main", "cheap"] = "main"
     verifier_role: Literal["main", "cheap"] = "main"
+    summary_role: Literal["main", "cheap"] = "main"
     # Redline -> verify rounds per clause (spec: at most 2).
     redline_max_rounds: int = 2
 
