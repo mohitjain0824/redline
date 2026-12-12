@@ -91,6 +91,8 @@ class Settings(BaseSettings):
     # vector | hybrid | hybrid_filter (hybrid plus a clause-type filter); ADR-002 records the choice.
     retrieval_mode: Literal["vector", "hybrid", "hybrid_filter"] = "hybrid_filter"
     retrieval_top_k: int = 3
+    # How long a retrieval result is reused (app/rag/cache.py). 0 turns that cache off.
+    retrieval_cache_ttl_seconds: int = 3600
     # Clauses assessed in parallel by the review graph's fan-out.
     review_max_concurrency: int = 4
     # Which chat model runs each step (main or cheap); M04 compares them for compliance (ADR-003).

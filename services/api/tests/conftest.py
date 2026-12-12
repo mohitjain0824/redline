@@ -10,7 +10,14 @@ from sqlalchemy import create_engine, text
 from app.db.models import Base
 from app.db.session import make_engine, make_session_factory
 from app.main import create_app
+from app.rag import cache
 from app.settings import Settings
+
+
+@pytest.fixture(autouse=True)
+def _empty_caches():
+    """The retrieval caches are process-wide: no test may see another's entries."""
+    cache.clear()
 
 
 @pytest.fixture
