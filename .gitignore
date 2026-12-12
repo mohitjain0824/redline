@@ -43,3 +43,6 @@ evals/runs/
 Thumbs.db
 .vscode/
 .idea/
+
+# Written by scripts/deploy.py for the deployed web build
+apps/web/src/environments/environment.deploy.ts
