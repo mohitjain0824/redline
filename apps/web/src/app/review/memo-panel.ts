@@ -25,7 +25,7 @@ import type { Memo } from '../api';
             <tbody>
               @for (risk of m.key_risks; track risk.clause) {
                 <tr>
-                  <td>{{ risk.clause }}. {{ risk.heading }}</td>
+                  <td>{{ risk.heading ?? 'Clause ' + risk.clause }}</td>
                   <td>{{ risk.risk_level }} {{ risk.rule_id }}</td>
                   <td>{{ risk.issue }}</td>
                   <td>{{ risk.resolution }}</td>
