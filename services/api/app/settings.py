@@ -95,6 +95,12 @@ class Settings(BaseSettings):
     # 4 MB is the Document Intelligence F0 per-file limit.
     max_upload_bytes: int = 4 * 1024 * 1024
 
+    # The worker (app/jobs): jobs run in parallel, and where parsed documents are cached.
+    worker_concurrency: int = 4
+    docintel_cache_dir: OptionalStr = None  # default: <storage_dir>/docintel-cache
+    # Where rules.json is when it is not at data/playbook/ in a checkout (the containers).
+    playbook_rules_path: OptionalStr = None
+
     cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
         default_factory=lambda: ["http://localhost:4200"]
     )

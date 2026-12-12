@@ -18,7 +18,9 @@ export type { Health } from './models/health';
 export type { HttpValidationError } from './models/http-validation-error';
 export type { RedlineDecision } from './models/redline-decision';
 export type { RedlineOut } from './models/redline-out';
+export type { ReviewCreated } from './models/review-created';
 export type { ReviewDetail } from './models/review-detail';
+export type { ReviewRequest } from './models/review-request';
 export type { ReviewStatus } from './models/review-status';
 export type { RuleOut } from './models/rule-out';
 export type { StepUsage } from './models/step-usage';
@@ -32,5 +34,7 @@ export type { UploadContract$Params as UploadContract$Params } from './fn/contra
 export { uploadContract as uploadContract } from './fn/contracts/upload-contract';
 export type { GetContract$Params as GetContract$Params } from './fn/contracts/get-contract';
 export { getContract as getContract } from './fn/contracts/get-contract';
+export type { CreateReview$Params as CreateReview$Params } from './fn/reviews/create-review';
+export { createReview as createReview } from './fn/reviews/create-review';
 export type { GetReview$Params as GetReview$Params } from './fn/reviews/get-review';
 export { getReview as getReview } from './fn/reviews/get-review';

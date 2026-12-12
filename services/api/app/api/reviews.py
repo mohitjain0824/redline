@@ -1,19 +1,34 @@
-"""Review read endpoint: totals, findings with the cited rule's text, and redlines with a word diff.
+"""Reviews: queue one, and read its state, findings (with the cited rule's text) and redlines.
 
-M06 adds the review list per contract and the Analyst decisions; M05 starts reviews from the worker.
+POST only queues a job; the worker (app/jobs) runs the workflow. M06 adds the review list per contract
+and the Analyst decisions.
 """
 
 import uuid
 from datetime import datetime
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from app.api.contracts import SessionDep
-from app.db.models import Finding, Redline, RedlineDecision, Review, ReviewStatus
-from app.rag.chunks import RuleChunk, chunks_by_id
+from app.db.models import (
+    FINISHED_REVIEW_STATUSES,
+    Contract,
+    ContractStatus,
+    Finding,
+    JobKind,
+    Redline,
+    RedlineDecision,
+    Review,
+    ReviewStatus,
+)
+from app.jobs import events, queue
+from app.policy import needs_approval
+from app.rag.chunks import RULES_JSON, RuleChunk, chunks_by_id
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
 
@@ -78,6 +93,16 @@ class StepUsage(BaseModel):
     models: list[str]
 
 
+class ReviewRequest(BaseModel):
+    contract_id: uuid.UUID
+
+
+class ReviewCreated(BaseModel):
+    id: uuid.UUID
+    contract_id: uuid.UUID
+    status: ReviewStatus
+
+
 class ReviewDetail(BaseModel):
     id: uuid.UUID
     contract_id: uuid.UUID
@@ -94,20 +119,23 @@ class ReviewDetail(BaseModel):
     usage: dict[str, StepUsage]
     started_at: datetime
     finished_at: datetime | None
+    error: str | None
+    # Findings a Manager still has to decide; empty unless the review is awaiting approval.
+    pending_approvals: list[uuid.UUID]
     findings: list[FindingOut]
 
 
-@lru_cache(maxsize=1)
-def playbook_rules() -> dict[str, RuleChunk]:
-    """Rule text for the citation popover; empty where the playbook file is not shipped (API image)."""
+@lru_cache(maxsize=4)
+def playbook_rules(path: str | None = None) -> dict[str, RuleChunk]:
+    """Rule text for the citation popover; empty where the playbook file is not there."""
     try:
-        return chunks_by_id()
+        return chunks_by_id(Path(path) if path else RULES_JSON)
     except FileNotFoundError:
         return {}
 
 
-def _rule(rule_id: str | None) -> RuleOut | None:
-    chunk = playbook_rules().get(rule_id or "")
+def _rule(rule_id: str | None, rules: dict[str, RuleChunk]) -> RuleOut | None:
+    chunk = rules.get(rule_id or "")
     return RuleOut.model_validate(chunk, from_attributes=True) if chunk else None
 
 
@@ -115,21 +143,59 @@ def _redline(r: Redline | None) -> RedlineOut | None:
     return RedlineOut.model_validate(r, from_attributes=True) if r else None
 
 
-def _finding(f: Finding) -> FindingOut:
+def _finding(f: Finding, rules: dict[str, RuleChunk]) -> FindingOut:
     return FindingOut(
         **{k: getattr(f, k) for k in FindingOut.model_fields if k not in ("rule", "redline")},
-        rule=_rule(f.rule_id),
+        rule=_rule(f.rule_id, rules),
         redline=_redline(f.redline),
     )
 
 
+def pending_approvals(review: Review) -> list[uuid.UUID]:
+    if review.status != ReviewStatus.awaiting_approval:
+        return []
+    return [f.id for f in review.findings if needs_approval(f.risk_level)]
+
+
+@router.post(
+    "",
+    operation_id="createReview",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={404: {"description": "No such contract"}, 409: {"description": "Cannot review it now"}},
+)
+def create_review(body: ReviewRequest, session: SessionDep) -> ReviewCreated:
+    contract = session.get(Contract, body.contract_id)
+    if contract is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Contract not found")
+    if contract.status == ContractStatus.failed:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Contract could not be processed: {contract.error}")
+    active = session.scalar(
+        select(Review.id).where(
+            Review.contract_id == contract.id, Review.status.not_in(FINISHED_REVIEW_STATUSES)
+        )
+    )
+    if active is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Review {active} of this contract is not finished")
+
+    review = Review(contract_id=contract.id, status=ReviewStatus.queued, requested_by="analyst")
+    session.add(review)
+    session.flush()
+    queue.enqueue(session, JobKind.review, contract.id, review_id=review.id, commit=False)
+    events.append(session, review.id, "review.queued", {"contract": contract.filename}, key="queued")
+    session.commit()
+    return ReviewCreated(id=review.id, contract_id=contract.id, status=review.status)
+
+
 @router.get("/{review_id}", operation_id="getReview", responses={404: {"description": "Not found"}})
-def get_review(review_id: uuid.UUID, session: SessionDep) -> ReviewDetail:
+def get_review(review_id: uuid.UUID, request: Request, session: SessionDep) -> ReviewDetail:
     review = session.get(Review, review_id)
     if review is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found")
+    rules = playbook_rules(request.app.state.settings.playbook_rules_path)
+    computed = ("usage", "findings", "pending_approvals")
     return ReviewDetail(
-        **{k: getattr(review, k) for k in ReviewDetail.model_fields if k not in ("usage", "findings")},
+        **{k: getattr(review, k) for k in ReviewDetail.model_fields if k not in computed},
         usage=review.usage or {},
-        findings=[_finding(f) for f in review.findings],
+        pending_approvals=pending_approvals(review),
+        findings=[_finding(f, rules) for f in review.findings],
     )

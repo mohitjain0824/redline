@@ -7,13 +7,13 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Clause, Contract, ContractStatus
-from app.processing import ContractProcessor
+from app.db.models import Clause, Contract, ContractStatus, JobKind
+from app.jobs import queue
 
 router = APIRouter(prefix="/contracts", tags=["contracts"])
 
@@ -75,7 +75,6 @@ def _summary(c: Contract) -> ContractSummary:
 def upload_contract(
     request: Request,
     session: SessionDep,
-    background: BackgroundTasks,
     file: Annotated[UploadFile, File(description="A contract as PDF or DOCX")],
 ) -> ContractSummary:
     settings = request.app.state.settings
@@ -109,12 +108,9 @@ def upload_contract(
         storage_path=str(path),
     )
     session.add(contract)
-    session.commit()
-
-    # Ingest, then extract, after the response is sent. None (tests) means "store only".
-    processor: ContractProcessor | None = request.app.state.contract_processor
-    if processor is not None:
-        background.add_task(processor, contract.id)
+    session.flush()
+    # The worker ingests and extracts; a review starts separately (POST /reviews).
+    queue.enqueue(session, JobKind.prepare_contract, contract.id)
     return _summary(contract)
 
 

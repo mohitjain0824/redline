@@ -2,8 +2,8 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 
-def make_engine(url: str) -> Engine:
-    kwargs: dict[str, object] = {"pool_pre_ping": True}
+def make_engine(url: str, *, pool_size: int = 5) -> Engine:
+    kwargs: dict[str, object] = {"pool_pre_ping": True, "pool_size": pool_size}
     if url.startswith("sqlite") and url.partition("://")[2] in ("", "/:memory:"):
         # In-memory SQLite (tests) must share one connection across threads.
         from sqlalchemy.pool import StaticPool

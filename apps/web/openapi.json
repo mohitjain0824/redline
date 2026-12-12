@@ -143,6 +143,53 @@
         }
       }
     },
+    "/reviews": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Create Review",
+        "operationId": "createReview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCreated"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such contract"
+          },
+          "409": {
+            "description": "Cannot review it now"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/reviews/{review_id}": {
       "get": {
         "tags": [
@@ -857,6 +904,30 @@
         ],
         "title": "RedlineOut"
       },
+      "ReviewCreated": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "contract_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Contract Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "contract_id",
+          "status"
+        ],
+        "title": "ReviewCreated"
+      },
       "ReviewDetail": {
         "properties": {
           "id": {
@@ -967,6 +1038,25 @@
             ],
             "title": "Finished At"
           },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "pending_approvals": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Pending Approvals"
+          },
           "findings": {
             "items": {
               "$ref": "#/components/schemas/FindingOut"
@@ -992,9 +1082,25 @@
           "usage",
           "started_at",
           "finished_at",
+          "error",
+          "pending_approvals",
           "findings"
         ],
         "title": "ReviewDetail"
+      },
+      "ReviewRequest": {
+        "properties": {
+          "contract_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Contract Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contract_id"
+        ],
+        "title": "ReviewRequest"
       },
       "ReviewStatus": {
         "type": "string",

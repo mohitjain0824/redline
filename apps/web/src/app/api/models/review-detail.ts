@@ -9,12 +9,14 @@ export interface ReviewDetail {
   completion_tokens: number;
   contract_id: string;
   cost_usd: (number | null);
+  error: (string | null);
   finding_count: number;
   findings: Array<FindingOut>;
   finished_at: (string | null);
   id: string;
   latency_ms: (number | null);
   model: (string | null);
+  pending_approvals: Array<string>;
   prompt_tokens: number;
   prompt_version: (string | null);
   retrieval_mode: (string | null);

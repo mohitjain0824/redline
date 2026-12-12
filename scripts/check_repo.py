@@ -41,7 +41,7 @@ REQUIRED_TARGETS = (
 )
 
 COMPOSE_ALLOWED = {"db", "api", "worker", "web"}
-COMPOSE_REQUIRED = ("db", "api")
+COMPOSE_REQUIRED = ("db", "api", "worker")
 
 
 def check_milestones() -> list[str]:

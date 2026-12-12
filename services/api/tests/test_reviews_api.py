@@ -1,9 +1,12 @@
 import uuid
 
+from fakes import make_contract
 from fastapi.testclient import TestClient
 
 from app.agents.redline.diff import word_diff
 from app.db import Contract, Finding, Redline, Review, ReviewStatus
+from app.db.models import ContractStatus, Job, JobKind
+from app.jobs import events
 
 ORIGINAL = "liability is capped at one month of fees"
 PROPOSED = "liability is capped at twelve months of fees"
@@ -63,3 +66,31 @@ def test_review_detail_has_rule_text_redline_and_diff(client: TestClient) -> Non
 
 def test_unknown_review_is_404(client: TestClient) -> None:
     assert client.get(f"/reviews/{uuid.uuid4()}").status_code == 404
+
+
+def test_create_review_queues_a_job_and_the_first_event(client: TestClient) -> None:
+    with client.app.state.session_factory() as s:
+        contract = make_contract(s)
+
+    response = client.post("/reviews", json={"contract_id": str(contract.id)})
+
+    assert response.status_code == 202
+    review_id = uuid.UUID(response.json()["id"])
+    assert response.json()["status"] == "queued"
+    with client.app.state.session_factory() as s:
+        job = s.query(Job).one()
+        assert (job.kind, job.review_id) == (JobKind.review, review_id)
+        assert [e.type for e in events.read_after(s, review_id)] == ["review.queued"]
+    detail = client.get(f"/reviews/{review_id}").json()
+    assert (detail["status"], detail["findings"], detail["pending_approvals"]) == ("queued", [], [])
+
+    again = client.post("/reviews", json={"contract_id": str(contract.id)})
+    assert again.status_code == 409 and str(review_id) in again.json()["detail"]
+
+
+def test_create_review_refuses_unknown_and_failed_contracts(client: TestClient) -> None:
+    assert client.post("/reviews", json={"contract_id": str(uuid.uuid4())}).status_code == 404
+    with client.app.state.session_factory() as s:
+        failed = make_contract(s, status=ContractStatus.failed, error="too many pages")
+    response = client.post("/reviews", json={"contract_id": str(failed.id)})
+    assert response.status_code == 409 and "too many pages" in response.json()["detail"]

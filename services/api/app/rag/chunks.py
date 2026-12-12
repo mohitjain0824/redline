@@ -5,7 +5,9 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-REPO = Path(__file__).resolve().parents[4]
+_PARENTS = Path(__file__).resolve().parents
+# The repo root in a checkout. The API image is shallower; it sets PLAYBOOK_RULES_PATH instead.
+REPO = _PARENTS[min(4, len(_PARENTS) - 1)]
 RULES_JSON = REPO / "data" / "playbook" / "rules.json"
 
 
