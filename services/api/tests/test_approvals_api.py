@@ -3,21 +3,19 @@
 import uuid
 
 import pytest
-from fakes import make_contract
+from fakes import bearer, make_contract, signed_in
 from fastapi.testclient import TestClient
 
 from app.db.models import Base, Finding, Job, JobKind, Redline, Review, ReviewStatus
 from app.main import create_app
 from app.settings import Settings
 
-MANAGER = {"X-Dev-User": "priya", "X-Dev-Role": "manager"}
-
 
 @pytest.fixture
 def client(settings: Settings) -> TestClient:
-    app = create_app(settings.model_copy(update={"dev_auth_enabled": True}))
+    app = create_app(settings)
     Base.metadata.create_all(app.state.engine)
-    return TestClient(app)
+    return signed_in(app, "manager")
 
 
 def seed(client: TestClient, status: ReviewStatus = ReviewStatus.awaiting_approval) -> tuple[str, dict]:
@@ -35,7 +33,7 @@ def seed(client: TestClient, status: ReviewStatus = ReviewStatus.awaiting_approv
         return str(review.id), {f.clause_ordinal: str(f.id) for f in review.findings}
 
 
-def decide(client: TestClient, review: str, finding: str, headers=MANAGER, **body):  # type: ignore[no-untyped-def]
+def decide(client: TestClient, review: str, finding: str, headers=None, **body):  # type: ignore[no-untyped-def]
     url = f"/reviews/{review}/findings/{finding}/approval"
     return client.post(url, json={"decision": "approve", **body}, headers=headers)
 
@@ -87,19 +85,24 @@ def test_a_decision_is_recorded_audited_and_resumes_the_review(client: TestClien
 def test_only_a_manager_decides(client: TestClient) -> None:
     review, findings = seed(client)
 
-    assert decide(client, review, findings[1], headers={}).status_code == 403
-    assert decide(client, review, findings[1], headers={"X-Dev-Role": "analyst"}).status_code == 403
-    assert decide(client, review, findings[1], headers={"X-Dev-Role": "admin"}).status_code == 400
+    analyst = bearer(client.app, "analyst")
+
+    assert decide(client, review, findings[1], headers=analyst).status_code == 403
+    assert client.get("/approvals", headers=analyst).status_code == 403
     assert client.get(f"/reviews/{review}/audit").json() == []
 
 
-def test_the_dev_headers_are_ignored_unless_enabled(settings: Settings) -> None:
-    app = create_app(settings)
-    Base.metadata.create_all(app.state.engine)
-    client = TestClient(app)
+def test_the_old_dev_headers_are_not_a_sign_in(client: TestClient) -> None:
     review, findings = seed(client)
+    anonymous = TestClient(client.app)
 
-    assert decide(client, review, findings[1]).status_code == 403
+    response = anonymous.post(
+        f"/reviews/{review}/findings/{findings[1]}/approval",
+        json={"decision": "approve"},
+        headers={"X-Dev-User": "priya", "X-Dev-Role": "manager"},
+    )
+
+    assert response.status_code == 401
 
 
 def test_refused_decisions(client: TestClient) -> None:

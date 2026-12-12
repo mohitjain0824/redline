@@ -28,15 +28,20 @@ services:
       CORS_ORIGINS: http://localhost:4200
       STORAGE_DIR: /srv/storage
       PLAYBOOK_RULES_PATH: /srv/playbook/rules.json
-      # Local stack only: the role comes from the X-Dev-Role header until Entra ID (M07).
-      DEV_AUTH_ENABLED: "true"
+      # Demo sign-in (ADR-005): two seeded users. The defaults are for this local stack only;
+      # set DEMO_ANALYST_PASSWORD and DEMO_MANAGER_PASSWORD in .env to change them.
+      AUTH_MODE: demo
+      DEMO_ANALYST_PASSWORD: ${DEMO_ANALYST_PASSWORD:-analyst-local-only}
+      DEMO_MANAGER_PASSWORD: ${DEMO_MANAGER_PASSWORD:-manager-local-only}
+      AUTH_KEY_DIR: /srv/auth
       # Contract chat embeds its playbook searches, against the same quota as the worker.
       MODEL_EMBED_RPM: ${MODEL_EMBED_RPM:-20}
     volumes:
       - uploads:/srv/storage
+      - auth-keys:/srv/auth
       - ./data/playbook:/srv/playbook:ro
     ports:
-      # This machine only, because the dev role headers are on. Both loopbacks: "localhost" may be either.
+      # This machine only: the demo passwords are local defaults. Both loopbacks: "localhost" may be either.
       - "127.0.0.1:8000:8000"
       - "[::1]:8000:8000"
     depends_on:
@@ -97,3 +102,4 @@ services:
 volumes:
   pgdata:
   uploads:
+  auth-keys:

@@ -5,12 +5,12 @@ import { ContractStatus } from '../models/contract-status';
 import { ReviewStatus } from '../models/review-status';
 export interface ContractSummary {
   created_at: string;
-  doc_type: (string | null);
-  error: (string | null);
+  doc_type: string | null;
+  error: string | null;
   filename: string;
   id: string;
-  latest_review_id?: (string | null);
-  latest_review_status?: (ReviewStatus | null);
+  latest_review_id?: string | null;
+  latest_review_status?: ReviewStatus | null;
   size_bytes: number;
   status: ContractStatus;
   updated_at: string;

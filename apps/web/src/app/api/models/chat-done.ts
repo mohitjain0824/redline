@@ -4,6 +4,6 @@
 export interface ChatDone {
   calls: number;
   completion_tokens: number;
-  cost_usd: (number | null);
+  cost_usd: number | null;
   prompt_tokens: number;
 }

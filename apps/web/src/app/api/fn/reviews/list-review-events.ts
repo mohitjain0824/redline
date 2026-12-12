@@ -14,20 +14,23 @@ export interface ListReviewEvents$Params {
   after?: number;
 }
 
-export function listReviewEvents(http: HttpClient, rootUrl: string, params: ListReviewEvents$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ReviewEvent>>> {
+export function listReviewEvents(
+  http: HttpClient,
+  rootUrl: string,
+  params: ListReviewEvents$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<Array<ReviewEvent>>> {
   const rb = new RequestBuilder(rootUrl, listReviewEvents.PATH, 'get');
   if (params) {
     rb.path('review_id', params.review_id, {});
     rb.query('after', params.after, {});
   }
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<Array<ReviewEvent>>;
-    })
+    }),
   );
 }
 

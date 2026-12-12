@@ -9,7 +9,11 @@ describe('ApiStatus', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideApiConfiguration('http://api.test')],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideApiConfiguration('http://api.test'),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -32,7 +36,9 @@ describe('ApiStatus', () => {
   });
 
   it('shows "API down" when the request fails', async () => {
-    const el = await render((req) => req.flush('boom', { status: 500, statusText: 'Server Error' }));
+    const el = await render((req) =>
+      req.flush('boom', { status: 500, statusText: 'Server Error' }),
+    );
     expect(el.textContent).toContain('API down');
   });
 });

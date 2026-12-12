@@ -2,6 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+from fakes import signed_in
 from fastapi.testclient import TestClient
 
 from app.db.models import Base, Contract, Job, JobKind
@@ -64,7 +65,7 @@ def test_rejects_wrong_magic_bytes(client: TestClient) -> None:
 def test_rejects_files_over_limit(settings: Settings) -> None:
     app = create_app(settings.model_copy(update={"max_upload_bytes": 100}))
     Base.metadata.create_all(app.state.engine)
-    resp = upload(TestClient(app), "big.pdf", PDF + b"x" * 200)
+    resp = upload(signed_in(app), "big.pdf", PDF + b"x" * 200)
     assert resp.status_code == 413
 
 

@@ -15,8 +15,8 @@ from sqlalchemy import select
 
 from app import audit
 from app.agents.summary.schemas import Memo
-from app.api.auth import CurrentUser
 from app.api.contracts import SessionDep
+from app.auth.deps import CurrentUser
 from app.db.models import (
     FINISHED_REVIEW_STATUSES,
     ApprovalDecision,
@@ -245,7 +245,11 @@ def get_review(review_id: uuid.UUID, request: Request, session: SessionDep) -> R
 @router.post(
     "/{review_id}/cancel",
     operation_id="cancelReview",
-    responses={404: {"description": "Not found"}, 409: {"description": "Already finished"}},
+    responses={
+        403: {"description": "Only a Manager cancels a review waiting for approval"},
+        404: {"description": "Not found"},
+        409: {"description": "Already finished"},
+    },
 )
 def cancel_review(review_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> ReviewCreated:
     """Stop a review. A running job notices at its next step and stops."""
@@ -254,6 +258,11 @@ def cancel_review(review_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found")
     if review.status in FINISHED_REVIEW_STATUSES:
         raise HTTPException(status.HTTP_409_CONFLICT, f"The review is already {review.status}")
+    if review.status == ReviewStatus.awaiting_approval and user.role != "manager":
+        # Cancelling would end the review around the approval queue.
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Only a Manager can cancel a review waiting for approval"
+        )
     review.status = ReviewStatus.cancelled
     review.finished_at = datetime.now(UTC)
     queue.cancel_for_review(session, review.id, commit=False)

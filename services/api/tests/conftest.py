@@ -3,6 +3,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from fakes import signed_in
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
@@ -24,6 +25,9 @@ def settings(tmp_path: Path) -> Settings:
         compliance_role="main",  # the product default is cheap (ADR-003); most tests script the main model
         DATABASE_URL="sqlite://",
         storage_dir=str(tmp_path / "storage"),
+        auth_key_dir=str(tmp_path / "auth"),
+        demo_analyst_password="analyst-test-only",
+        demo_manager_password="manager-test-only",
     )
 
 
@@ -31,7 +35,7 @@ def settings(tmp_path: Path) -> Settings:
 def client(settings: Settings) -> TestClient:
     app = create_app(settings)
     Base.metadata.create_all(app.state.engine)
-    return TestClient(app)
+    return signed_in(app)
 
 
 @pytest.fixture

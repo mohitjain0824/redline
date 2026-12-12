@@ -9,22 +9,22 @@ export interface ReviewDetail {
   clause_count: number;
   completion_tokens: number;
   contract_id: string;
-  cost_usd: (number | null);
-  error: (string | null);
+  cost_usd: number | null;
+  error: string | null;
   finding_count: number;
   findings: Array<FindingOut>;
-  finished_at: (string | null);
+  finished_at: string | null;
   id: string;
-  latency_ms: (number | null);
-  memo?: (Memo | null);
-  model: (string | null);
+  latency_ms: number | null;
+  memo?: Memo | null;
+  model: string | null;
   pending_approvals: Array<string>;
   prompt_tokens: number;
-  prompt_version: (string | null);
-  retrieval_mode: (string | null);
+  prompt_version: string | null;
+  retrieval_mode: string | null;
   started_at: string;
   status: ReviewStatus;
   usage: {
-[key: string]: StepUsage;
-};
+    [key: string]: StepUsage;
+  };
 }

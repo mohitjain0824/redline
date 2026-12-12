@@ -219,7 +219,9 @@ describe('ReviewPage', () => {
     });
     fixture.detectChanges();
     const first = el.querySelector('.finding[data-ordinal="2"] .redline') as HTMLElement;
-    expect(first.querySelector('.verdict')?.textContent).toContain('re-check failed after 2 rounds');
+    expect(first.querySelector('.verdict')?.textContent).toContain(
+      're-check failed after 2 rounds',
+    );
     expect(first.textContent).toContain('Verifier: Cap is below twelve months.');
     const second = el.querySelector('.finding[data-ordinal="3"] .redline') as HTMLElement;
     expect(second.querySelector('.verdict')?.textContent).toContain('no redline');

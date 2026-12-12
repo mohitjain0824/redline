@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, PendingTasks, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  PendingTasks,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Api, getHealth } from '../api';
 
 type Status = 'checking' | 'ok' | 'down';

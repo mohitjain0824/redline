@@ -3,11 +3,11 @@
 
 import { ApprovalDecision } from '../models/approval-decision';
 export interface ApprovalRequest {
-  comment?: (string | null);
+  comment?: string | null;
   decision: ApprovalDecision;
 
   /**
    * Required to edit
    */
-  edited_text?: (string | null);
+  edited_text?: string | null;
 }

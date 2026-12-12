@@ -4,23 +4,23 @@
 import { DiffOpOut } from '../models/diff-op-out';
 import { RedlineDecision } from '../models/redline-decision';
 export interface RedlineOut {
-  change_summary: (string | null);
-  decided_at: (string | null);
-  decided_by: (string | null);
-  decision: (RedlineDecision | null);
+  change_summary: string | null;
+  decided_at: string | null;
+  decided_by: string | null;
+  decision: RedlineDecision | null;
   diff: Array<DiffOpOut>;
-  edited_text: (string | null);
-  error: (string | null);
+  edited_text: string | null;
+  error: string | null;
   id: string;
-  model: (string | null);
+  model: string | null;
   original_text: string;
-  prompt_version: (string | null);
-  proposed_text: (string | null);
+  prompt_version: string | null;
+  proposed_text: string | null;
   rounds: number;
-  rule_id: (string | null);
+  rule_id: string | null;
   verified: boolean;
-  verifier_model: (string | null);
-  verifier_notes: (string | null);
-  verifier_prompt_version: (string | null);
-  verifier_risk_level: (string | null);
+  verifier_model: string | null;
+  verifier_notes: string | null;
+  verifier_prompt_version: string | null;
+  verifier_risk_level: string | null;
 }

@@ -6,7 +6,7 @@ export interface ApprovalItem {
   contract_id: string;
   filename: string;
   finding: FindingOut;
-  requested_by: (string | null);
+  requested_by: string | null;
   review_id: string;
   started_at: string;
 }

@@ -7,27 +7,31 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-
 export interface StreamReviewEvents$Params {
   review_id: string;
   last_event_id?: number;
 }
 
-export function streamReviewEvents(http: HttpClient, rootUrl: string, params: StreamReviewEvents$Params, context?: HttpContext): Observable<StrictHttpResponse<any>> {
+export function streamReviewEvents(
+  http: HttpClient,
+  rootUrl: string,
+  params: StreamReviewEvents$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<any>> {
   const rb = new RequestBuilder(rootUrl, streamReviewEvents.PATH, 'get');
   if (params) {
     rb.path('review_id', params.review_id, {});
     rb.query('last_event_id', params.last_event_id, {});
   }
 
-  return http.request(
-    rb.build({ responseType: 'text', accept: 'text/event-stream', context })
-  ).pipe(
-    filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
-    map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<any>;
-    })
-  );
+  return http
+    .request(rb.build({ responseType: 'text', accept: 'text/event-stream', context }))
+    .pipe(
+      filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
+      map((r: HttpResponse<any>) => {
+        return r as StrictHttpResponse<any>;
+      }),
+    );
 }
 
 streamReviewEvents.PATH = '/reviews/{review_id}/events';

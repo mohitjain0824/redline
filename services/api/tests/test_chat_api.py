@@ -4,12 +4,13 @@ import json
 
 import httpx
 import pytest
-from fakes import make_contract
+from fakes import bearer, make_contract, signed_in
 from fastapi.testclient import TestClient
 from test_llm_client import Recorder, chat_reply, make_client, tool_reply
 
 from app.agents.qa import QAAgent
 from app.api import chat
+from app.auth.limits import RateLimiter
 from app.db.models import Base, Clause, Finding, Review, ReviewStatus
 from app.main import create_app
 from app.rag.retriever import RetrievedRule
@@ -27,7 +28,7 @@ class Rules:
 def client(settings: Settings) -> TestClient:
     app = create_app(settings)
     Base.metadata.create_all(app.state.engine)
-    return TestClient(app)
+    return signed_in(app)
 
 
 def seed(client: TestClient, clauses: bool = True) -> str:
@@ -113,3 +114,20 @@ def test_what_cannot_be_asked(client: TestClient) -> None:
     assert client.post(f"/reviews/{missing}/chat", json={"question": "q"}).status_code == 404
     assert client.post(f"/reviews/{empty}/chat", json={"question": "q"}).status_code == 409
     assert client.post(f"/reviews/{empty}/chat", json={"question": ""}).status_code == 422
+
+
+def test_each_user_has_a_question_limit(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    review = seed(client)
+    client.app.state.auth.chat = RateLimiter(2, 60.0)
+    monkeypatch.setattr(chat, "build_agent", lambda *_: (_ for _ in ()).throw(RuntimeError("stop")))
+    url = f"/reviews/{review}/chat"
+
+    for _ in range(2):  # counted, then the agent fails to build: a 500 here, not a 429
+        with pytest.raises(RuntimeError):
+            client.post(url, json={"question": "Notice?"})
+    limited = client.post(url, json={"question": "Notice?"})
+
+    assert limited.status_code == 429 and int(limited.headers["retry-after"]) > 0
+    other = TestClient(client.app, headers=bearer(client.app, "manager"))
+    with pytest.raises(RuntimeError):  # another user still has questions left
+        other.post(url, json={"question": "Notice?"})

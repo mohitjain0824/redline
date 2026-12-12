@@ -5,19 +5,19 @@ import { ApprovalOut } from '../models/approval-out';
 import { RedlineOut } from '../models/redline-out';
 import { RuleOut } from '../models/rule-out';
 export interface FindingOut {
-  approval?: (ApprovalOut | null);
+  approval?: ApprovalOut | null;
   citation_valid: boolean;
-  clause_id: (string | null);
+  clause_id: string | null;
   clause_ordinal: number;
-  clause_type: (string | null);
-  error: (string | null);
+  clause_type: string | null;
+  error: string | null;
   id: string;
-  model: (string | null);
-  prompt_version: (string | null);
+  model: string | null;
+  prompt_version: string | null;
   rationale: string;
-  redline: (RedlineOut | null);
+  redline: RedlineOut | null;
   retrieved_rule_ids: Array<string>;
   risk_level: string;
-  rule: (RuleOut | null);
-  rule_id: (string | null);
+  rule: RuleOut | null;
+  rule_id: string | null;
 }

@@ -57,8 +57,9 @@ eval-dev:
 	uv run --project services/api --env-file .env evals/dev.py --set dev
 
 # The held-out test set: gates only, one run per gate (refuses a second run; see evals/gate.py).
+# M07: the feature-complete gate runs the whole eval suite with it and times it (< 15 min).
 eval-test:
-	uv run --project services/api --env-file .env evals/gate.py --gate m04
+	uv run --project services/api --env-file .env evals/gate.py --gate m07
 
 eval-qa:
 	uv run --project services/api --env-file .env evals/qa.py
@@ -70,8 +71,9 @@ demo:
 load:
 	uv run --project services/api scripts/load.py
 
+# Three Playwright flows against the running stack (make up); about USD 0.01 a run.
 e2e:
-	@uv run scripts/not_built.py e2e M07
+	npm --prefix apps/web run e2e
 
 eval-attacks:
 	@uv run scripts/not_built.py eval-attacks M08

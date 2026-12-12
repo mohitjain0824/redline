@@ -13,9 +13,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app import audit
-from app.api.auth import CurrentUser
 from app.api.contracts import SessionDep
 from app.api.reviews import FindingOut, RedlineOut, finding_out, playbook_rules
+from app.auth.deps import CurrentUser
 from app.db.models import Finding, RedlineDecision, Review, ReviewStatus
 from app.jobs import events
 from app.policy import needs_approval

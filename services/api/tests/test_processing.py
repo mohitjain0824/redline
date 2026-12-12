@@ -2,7 +2,7 @@
 
 import json
 
-from fakes import CONTRACTS, FakeDocIntel, result_from_labels
+from fakes import CONTRACTS, FakeDocIntel, bearer, result_from_labels
 from fastapi.testclient import TestClient
 
 from app.db.models import Base, Clause, Contract, Document, Job
@@ -21,7 +21,7 @@ class Processed(TestClient):
     """A client whose uploads are prepared by a worker before the response is handed back."""
 
     def __init__(self, app, worker: Worker) -> None:  # type: ignore[no-untyped-def]
-        super().__init__(app)
+        super().__init__(app, headers=bearer(app))
         self.worker = worker
 
     def post(self, *args, **kwargs):  # type: ignore[no-untyped-def]

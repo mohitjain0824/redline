@@ -4,7 +4,7 @@ import io
 
 import pytest
 from docx import Document
-from fakes import make_contract
+from fakes import make_contract, signed_in
 from fastapi.testclient import TestClient
 
 from app.agents.summary.resolution import decided_text, open_item, resolution
@@ -12,15 +12,14 @@ from app.db.models import Base, Clause, Finding, Redline, Review, ReviewStatus
 from app.main import create_app
 from app.settings import Settings
 
-ANALYST = {"X-Dev-User": "arun", "X-Dev-Role": "analyst"}
 FEES = "Fees are due in 45 days."
 
 
 @pytest.fixture
 def client(settings: Settings) -> TestClient:
-    app = create_app(settings.model_copy(update={"dev_auth_enabled": True}))
+    app = create_app(settings)
     Base.metadata.create_all(app.state.engine)
-    return TestClient(app)
+    return signed_in(app)
 
 
 def seed(client: TestClient, status: ReviewStatus = ReviewStatus.awaiting_approval) -> tuple[str, dict]:
@@ -44,7 +43,7 @@ def seed(client: TestClient, status: ReviewStatus = ReviewStatus.awaiting_approv
 
 def put(client: TestClient, review: str, finding: str, decision: str, **body):  # type: ignore[no-untyped-def]
     url = f"/reviews/{review}/findings/{finding}/redline"
-    return client.put(url, json={"decision": decision, **body}, headers=ANALYST)
+    return client.put(url, json={"decision": decision, **body})
 
 
 def test_a_decision_is_stored_audited_and_streamed(client: TestClient) -> None:

@@ -21,9 +21,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from app import audit
 from app.agents.qa import Citation, ContextClause, ContextFinding, QAAgent, QAContext, QAResult, ToolUse
 from app.agents.summary.resolution import resolution
-from app.api.auth import CurrentUser, User
 from app.api.contracts import SessionDep
 from app.api.reviews import RuleOut, playbook_rules, rule_out
+from app.auth.deps import CurrentUser
+from app.auth.tokens import User
 from app.db.models import Review
 from app.llm.client import LLMClient, UsageLedger
 from app.policy import needs_approval
@@ -171,6 +172,7 @@ def _record(
         200: {"model": ChatEvent, "description": "Server-Sent Events of ChatEvent"},
         404: {"description": "Not found"},
         409: {"description": "The contract has no clauses yet"},
+        429: {"description": "Too many questions this minute"},
     },
 )
 def ask_review(
@@ -186,6 +188,13 @@ def ask_review(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Review not found")
     if not review.contract.clauses:
         raise HTTPException(status.HTTP_409_CONFLICT, "The contract has not been read yet")
+    wait = request.app.state.auth.chat.take(user.sub)  # per user, counted once the question is valid
+    if wait:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many questions this minute",
+            headers={"Retry-After": str(wait)},
+        )
     ledger = UsageLedger()
     agent, retriever = build_agent(settings, ledger)
     context = _context(review, retriever)  # read everything now: the thread has no session

@@ -91,7 +91,9 @@ class Settings(BaseSettings):
     # Compliance prompt version (app/prompts); M04's tuning log records which one is the default.
     compliance_prompt_version: str = "compliance_v3"
     redline_role: Literal["main", "cheap"] = "main"
-    verifier_role: Literal["main", "cheap"] = "main"
+    # The verifier moved to the cheap model in M07 (ADR-003 addendum): the main deployment's quota
+    # (20 requests a minute) kept the full eval suite over 15 minutes.
+    verifier_role: Literal["main", "cheap"] = "cheap"
     summary_role: Literal["main", "cheap"] = "main"
     qa_role: Literal["main", "cheap"] = "cheap"
     # Redline -> verify rounds per clause (spec: at most 2).
@@ -108,8 +110,23 @@ class Settings(BaseSettings):
     # Where rules.json is when it is not at data/playbook/ in a checkout (the containers).
     playbook_rules_path: OptionalStr = None
 
-    # Development only, until Entra ID (M07): take the user and role from X-Dev-User and X-Dev-Role.
-    dev_auth_enabled: bool = False
+    # Sign-in (ADR-005). demo: the API signs tokens for two seeded users (the M07 fallback);
+    # entra: tokens from Entra ID, checked against the tenant's published keys.
+    auth_mode: Literal["demo", "entra"] = "demo"
+    # Blank: "redline-demo" / "redline-api" in demo mode; the tenant's issuer / client id with entra.
+    auth_issuer: OptionalStr = None
+    auth_audience: OptionalStr = None
+    auth_token_minutes: int = 60
+    auth_leeway_seconds: int = 30
+    # Where the demo signing key is kept (default <storage_dir>/auth).
+    auth_key_dir: OptionalStr = None
+    # The seeded demo users' passwords. No defaults: a user without one cannot sign in.
+    demo_analyst_password: SecretStr = SecretStr("")
+    demo_manager_password: SecretStr = SecretStr("")
+    entra_tenant_id: str = ""
+    entra_client_id: str = ""
+    # Contract Q&A questions per user per minute (in memory, per API process).
+    chat_rate_per_minute: int = 6
 
     cors_origins: Annotated[list[str], NoDecode, BeforeValidator(_split_csv)] = Field(
         default_factory=lambda: ["http://localhost:4200"]
@@ -124,6 +141,24 @@ class Settings(BaseSettings):
             f"postgresql+psycopg://{quote_plus(self.postgres_user)}:{password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
         )
+
+    @property
+    def token_issuer(self) -> str:
+        if self.auth_issuer:
+            return self.auth_issuer
+        if self.auth_mode == "entra":
+            return f"https://login.microsoftonline.com/{self.entra_tenant_id}/v2.0"
+        return "redline-demo"
+
+    @property
+    def token_audience(self) -> str:
+        if self.auth_audience:
+            return self.auth_audience
+        return self.entra_client_id if self.auth_mode == "entra" else "redline-api"
+
+    @property
+    def entra_jwks_url(self) -> str:
+        return f"https://login.microsoftonline.com/{self.entra_tenant_id}/discovery/v2.0/keys"
 
     def deployment(self, role: Role) -> str:
         return {"main": self.model_main, "cheap": self.model_cheap, "embed": self.model_embed}[role]

@@ -18,8 +18,9 @@ COPY migrations ./migrations
 RUN uv sync --frozen --no-dev --no-group data
 
 RUN useradd --create-home --uid 1000 redline \
-    && mkdir -p /srv/storage \
-    && chown redline:redline /srv/storage
+    && mkdir -p /srv/storage /srv/auth \
+    && chown redline:redline /srv/storage /srv/auth \
+    && chmod 700 /srv/auth
 USER redline
 
 EXPOSE 8000

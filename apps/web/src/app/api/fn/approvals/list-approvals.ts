@@ -9,21 +9,23 @@ import { RequestBuilder } from '../../request-builder';
 
 import { ApprovalItem } from '../../models/approval-item';
 
-export interface ListApprovals$Params {
-}
+export interface ListApprovals$Params {}
 
-export function listApprovals(http: HttpClient, rootUrl: string, params?: ListApprovals$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<ApprovalItem>>> {
+export function listApprovals(
+  http: HttpClient,
+  rootUrl: string,
+  params?: ListApprovals$Params,
+  context?: HttpContext,
+): Observable<StrictHttpResponse<Array<ApprovalItem>>> {
   const rb = new RequestBuilder(rootUrl, listApprovals.PATH, 'get');
   if (params) {
   }
 
-  return http.request(
-    rb.build({ responseType: 'json', accept: 'application/json', context })
-  ).pipe(
+  return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
       return r as StrictHttpResponse<Array<ApprovalItem>>;
-    })
+    }),
   );
 }
 

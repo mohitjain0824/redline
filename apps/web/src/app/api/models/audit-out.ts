@@ -6,10 +6,10 @@ export interface AuditOut {
   actor: string;
   at: string;
   details: {
-[key: string]: any;
-};
-  model: (string | null);
-  prompt_version: (string | null);
+    [key: string]: any;
+  };
+  model: string | null;
+  prompt_version: string | null;
   role: string;
   target_id: string;
   target_type: string;

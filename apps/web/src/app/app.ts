@@ -1,13 +1,16 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ApiStatus } from './shell/api-status';
-import { UserSwitcher } from './shell/user-switcher';
+import { Auth } from './auth/auth.service';
+import { SignedInUser } from './shell/signed-in-user';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ApiStatus, UserSwitcher],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ApiStatus, SignedInUser],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {}
+export class App {
+  protected readonly auth = inject(Auth);
+}

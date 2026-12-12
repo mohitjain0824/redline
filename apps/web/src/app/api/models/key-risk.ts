@@ -3,10 +3,10 @@
 
 export interface KeyRisk {
   clause: number;
-  heading: (string | null);
+  heading: string | null;
   issue: string;
   resolution: string;
   risk_level: string;
-  rule_id: (string | null);
-  rule_title: (string | null);
+  rule_id: string | null;
+  rule_title: string | null;
 }

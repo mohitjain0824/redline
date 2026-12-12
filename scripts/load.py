@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from demo import ANALYST, ENDED, MANAGER, ROOT
+from demo import ANALYST, ENDED, MANAGER, ROOT, sign_in
 
 CONTRACTS = ROOT / "data" / "contracts" / "dev"
 RECONNECT_TESTS = 5
@@ -234,6 +234,7 @@ def main() -> int:
         api = Api(client, tally)
         try:
             api.call("GET", "/health")
+            sign_in(client)
             with ThreadPoolExecutor(len(paths)) as pool:
                 contract_ids = list(pool.map(lambda p: upload(api, p, deadline), paths))
                 say(started, f"{len(contract_ids)} contracts ready; starting their reviews")

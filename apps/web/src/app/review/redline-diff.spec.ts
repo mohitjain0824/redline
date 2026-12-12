@@ -10,7 +10,9 @@ function render(original: string, proposed: string) {
 }
 
 const texts = (el: HTMLElement, tag: string) =>
-  Array.from(el.querySelectorAll(tag), (n) => n.textContent?.replace(/^(deleted|inserted): /, '').trim());
+  Array.from(el.querySelectorAll(tag), (n) =>
+    n.textContent?.replace(/^(deleted|inserted): /, '').trim(),
+  );
 
 describe('RedlineDiff', () => {
   it('strikes deleted words and underlines inserted ones, keeping unchanged words', () => {

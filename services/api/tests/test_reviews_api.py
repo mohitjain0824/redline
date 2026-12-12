@@ -3,7 +3,7 @@ import uuid
 from pathlib import Path
 
 import pytest
-from fakes import make_contract
+from fakes import make_contract, signed_in
 from fastapi.testclient import TestClient
 
 from app import audit
@@ -149,7 +149,7 @@ def test_the_stream_follows_a_running_review_until_it_ends(
     url = f"sqlite:///{(tmp_path / 'stream.db').as_posix()}"
     app = create_app(settings.model_copy(update={"database_url_override": url}))
     Base.metadata.create_all(app.state.engine)
-    client = TestClient(app)
+    client = signed_in(app)
     with app.state.session_factory() as s:
         review = Review(contract=make_contract(s), status=ReviewStatus.running)
         s.add(review)
