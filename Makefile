@@ -12,6 +12,7 @@ help:
 check:
 	uvx ruff check services scripts data evals infra .claude/hooks
 	uvx ruff format --check services scripts data evals infra .claude/hooks
+	uvx --from actionlint-py==1.7.12.25 actionlint
 	uv run --project services/api pytest services/api/tests data/generator/tests evals/tests infra/tests scripts/tests
 	uv run --directory services/mcp pytest
 	npm --prefix apps/web run lint
