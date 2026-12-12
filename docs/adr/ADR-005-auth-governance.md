@@ -1,8 +1,9 @@
 # ADR-005: Sign-in, roles and the approval guarantee
 
-- Status: accepted (M07, Sat 19 Dec)
-- Deciders: project owner
-- Supersedes: the dev-only `X-Dev-User` / `X-Dev-Role` headers of M05
+## Status
+
+Accepted (M07, Sat 19 Dec). Decided by the project owner. Supersedes the dev-only `X-Dev-User` / `X-Dev-Role`
+headers of M05.
 
 ## Context
 
