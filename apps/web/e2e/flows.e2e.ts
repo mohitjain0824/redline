@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { API, ROOT, load, save, signIn, token } from './support';
+import { API, ROOT, expectAccessible, load, save, signIn, token } from './support';
 
 const CONTRACT = resolve(ROOT, 'data/contracts/dev/contract-02.pdf');
 
@@ -18,10 +18,12 @@ test.describe.serial('Redline workbench', () => {
     await expect(row).toBeVisible();
     await expect(row.getByText('Ready', { exact: true })).toBeVisible({ timeout: 120_000 });
 
+    await expectAccessible(page);
     await row.getByRole('button', { name: 'Start review' }).click();
     await expect(page).toHaveURL(/\/review\/[0-9a-f-]+\/activity$/);
     const reviewId = page.url().split('/review/')[1].split('/')[0];
     save({ reviewId, filename });
+    await expectAccessible(page);
 
     await page.goto(`/review/${reviewId}`);
     const status = page.locator('.metrics .status');
@@ -31,6 +33,7 @@ test.describe.serial('Redline workbench', () => {
     }).toPass({ timeout: 180_000, intervals: [5_000] });
     await expect(page.getByRole('heading', { name: filename })).toBeVisible();
     await expect(page.getByText('Waiting for a Manager').first()).toBeVisible();
+    await expectAccessible(page);
   });
 
   test('a Manager approves a high-risk item', async ({ page }) => {
@@ -42,9 +45,11 @@ test.describe.serial('Redline workbench', () => {
     const items = group.getByRole('listitem');
     const before = await items.count();
     expect(before).toBeGreaterThan(0);
+    await expectAccessible(page);
 
     await items.first().getByRole('button', { name: 'Decide' }).click();
     const dialog = page.locator('app-decision-dialog');
+    await expectAccessible(page);
     await dialog.getByRole('radio', { name: /Approve/ }).check();
     await dialog.getByLabel('Comment (optional)').fill('e2e: approved');
     // The queue drops the item before the server answers: leaving then would cancel the request.

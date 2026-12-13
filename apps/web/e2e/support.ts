@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -46,4 +47,13 @@ export function save(state: Shared): void {
 
 export function load(): Shared {
   return JSON.parse(readFileSync(STATE, 'utf-8')) as Shared;
+}
+
+/** No serious or critical accessibility violation (axe, WCAG 2 A and AA) on the page as it is now. */
+export async function expectAccessible(page: Page): Promise<void> {
+  const found = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const serious = found.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+  expect(serious, `on ${page.url()}`).toEqual([]);
 }
