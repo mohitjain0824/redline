@@ -15,7 +15,8 @@ def test_the_command_mounts_the_inputs_read_only_and_hides_passwords() -> None:
     args = k6.command("http://api", ["a.pdf", "b.docx"], {"DEMO_ANALYST_PASSWORD": "s3cret"})
     text = " ".join(args)
 
-    assert args[:3] == ["docker", "run", "--rm"] and args[-4:] == [k6.IMAGE, "run", "--quiet", "/load/reviews.js"]
+    assert args[:3] == ["docker", "run", "--rm"]
+    assert args[-4:] == [k6.IMAGE, "run", "--quiet", "/load/reviews.js"]
     assert f"{k6.LOAD}:/load:ro" in args and f"{k6.CONTRACTS}:/contracts:ro" in args
     assert "FILES=a.pdf,b.docx" in args and "API=http://api" in args
     assert "DEMO_ANALYST_PASSWORD" in args and "s3cret" not in text
