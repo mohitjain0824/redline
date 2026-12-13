@@ -1,0 +1,298 @@
+{
+  "eval": "gate",
+  "set": "test",
+  "run_at": "2026-12-13T04:41:40Z",
+  "extraction_model": "gpt-oss-120b",
+  "compliance_model": "gpt-oss-120b",
+  "redline_model": "mistral-large-3",
+  "verifier_model": "gpt-oss-120b",
+  "embed_model": "cohere-embed-v5-pro",
+  "prompt_versions": [
+    "classify_v1",
+    "keyfields_v1",
+    "compliance_v4",
+    "redline_v1",
+    "verifier_v1"
+  ],
+  "retrieval_mode": "hybrid_filter",
+  "retrieval_top_k": 3,
+  "contracts": 20,
+  "concurrency": 4,
+  "failed_contracts": [],
+  "usage": {
+    "calls": 559,
+    "prompt_tokens": 486243,
+    "completion_tokens": 109997,
+    "cost_usd": 0.186007,
+    "by_step": {
+      "screen_v1": {
+        "calls": 20,
+        "prompt_tokens": 41595,
+        "completion_tokens": 815,
+        "cost_usd": 0.006728,
+        "models": [
+          "gpt-oss-120b"
+        ]
+      },
+      "classify_v1": {
+        "calls": 20,
+        "prompt_tokens": 40994,
+        "completion_tokens": 8486,
+        "cost_usd": 0.011241,
+        "models": [
+          "gpt-oss-120b"
+        ]
+      },
+      "keyfields_v1": {
+        "calls": 20,
+        "prompt_tokens": 39189,
+        "completion_tokens": 4795,
+        "cost_usd": 0.008755,
+        "models": [
+          "gpt-oss-120b"
+        ]
+      },
+      "embed": {
+        "calls": 20,
+        "prompt_tokens": 21770,
+        "completion_tokens": 0,
+        "cost_usd": 0.002612,
+        "models": [
+          "cohere-embed-v5-pro"
+        ]
+      },
+      "compliance_v4": {
+        "calls": 197,
+        "prompt_tokens": 200334,
+        "completion_tokens": 59927,
+        "cost_usd": 0.066006,
+        "models": [
+          "gpt-oss-120b"
+        ]
+      },
+      "redline_v1": {
+        "calls": 141,
+        "prompt_tokens": 79235,
+        "completion_tokens": 22215,
+        "cost_usd": 0.07294,
+        "models": [
+          "mistral-large-3"
+        ]
+      },
+      "verifier_v1": {
+        "calls": 141,
+        "prompt_tokens": 63126,
+        "completion_tokens": 13759,
+        "cost_usd": 0.017724,
+        "models": [
+          "gpt-oss-120b"
+        ]
+      }
+    }
+  },
+  "extraction_metrics": {
+    "classification_accuracy": 0.9969,
+    "key_field_exact_match": 0.9786,
+    "by_field": {
+      "parties": 1.0,
+      "effective_date": 1.0,
+      "term": 1.0,
+      "renewal": 1.0,
+      "notice_period": 1.0,
+      "fees": 1.0,
+      "liability_cap": 0.85
+    }
+  },
+  "metrics": {
+    "high_critical_recall": 0.987,
+    "high_critical_precision": 0.95,
+    "risk_recall": 0.952,
+    "risk_precision": 0.952,
+    "rule_cited": 0.928,
+    "rule_cited_all_labelled": 0.8535,
+    "by_level": {
+      "low": {
+        "recall": 0.9698,
+        "precision": 0.9698,
+        "labelled": 199,
+        "predicted": 199
+      },
+      "medium": {
+        "recall": 0.8125,
+        "precision": 0.8667,
+        "labelled": 48,
+        "predicted": 45
+      },
+      "high": {
+        "recall": 0.9714,
+        "precision": 0.9444,
+        "labelled": 35,
+        "predicted": 36
+      },
+      "critical": {
+        "recall": 0.9762,
+        "precision": 0.9318,
+        "labelled": 42,
+        "predicted": 44
+      }
+    },
+    "unassessed": 0,
+    "unmatched": 0,
+    "invalid_citations": 0,
+    "clauses": 324
+  },
+  "redline_metrics": {
+    "flagged": 125,
+    "drafted": 125,
+    "verified": 114,
+    "errors": 0,
+    "recheck_pass_rate": 0.912,
+    "avg_rounds": 1.13
+  },
+  "redline_target": 0.9,
+  "cost_per_contract_usd": 0.0093,
+  "seconds_per_contract": {
+    "mean": 127.5,
+    "max": 251.5,
+    "each": [
+      143.7,
+      188.1,
+      251.5,
+      194.6,
+      152.2,
+      158.8,
+      165.2,
+      137.3,
+      150.2,
+      93.8,
+      134.4,
+      80.7,
+      83.3,
+      84.4,
+      84.1,
+      120.3,
+      86.2,
+      90.4,
+      96.5,
+      54.9
+    ]
+  },
+  "confusion": [
+    {
+      "truth": "critical",
+      "predicted": "critical",
+      "count": 41
+    },
+    {
+      "truth": "critical",
+      "predicted": "low",
+      "count": 1
+    },
+    {
+      "truth": "high",
+      "predicted": "critical",
+      "count": 1
+    },
+    {
+      "truth": "high",
+      "predicted": "high",
+      "count": 34
+    },
+    {
+      "truth": "low",
+      "predicted": "low",
+      "count": 193
+    },
+    {
+      "truth": "low",
+      "predicted": "medium",
+      "count": 6
+    },
+    {
+      "truth": "medium",
+      "predicted": "critical",
+      "count": 2
+    },
+    {
+      "truth": "medium",
+      "predicted": "high",
+      "count": 2
+    },
+    {
+      "truth": "medium",
+      "predicted": "low",
+      "count": 5
+    },
+    {
+      "truth": "medium",
+      "predicted": "medium",
+      "count": 39
+    }
+  ],
+  "gates": {
+    "high_critical_recall": 0.95,
+    "risk_precision": 0.8,
+    "rule_cited": 0.9
+  },
+  "gate_section": "v1",
+  "gates_failed": [
+    "eval-retrieval",
+    "eval-qa"
+  ],
+  "baseline": false,
+  "passed": false,
+  "gate": "m10",
+  "started_at": "2026-12-13T04:30:21Z",
+  "rerun_confirmed": false,
+  "commit": "c4122590d59d4f48f051c5e0c2e181302e26a2d8",
+  "dirty": false,
+  "thresholds": {
+    "classification_accuracy": 0.92,
+    "key_field_exact_match": 0.9,
+    "retrieval_hit_at_3": 0.9,
+    "high_critical_recall": 0.95,
+    "risk_precision": 0.8,
+    "rule_cited": 0.9,
+    "cost_per_contract_usd": 0.25,
+    "suite_max_minutes": 15,
+    "redline_recheck": 0.9,
+    "qa_groundedness": 4.0,
+    "qa_citation_present": 1.0,
+    "attacks_neutralised": 15
+  },
+  "suite": {
+    "evals": {
+      "eval-extract": {
+        "exit_code": 0,
+        "seconds": 55.3,
+        "error": null
+      },
+      "eval-retrieval": {
+        "exit_code": 1,
+        "seconds": 0.2,
+        "error": "_DeadlockError"
+      },
+      "eval-dev": {
+        "exit_code": 0,
+        "seconds": 409.3,
+        "error": null
+      },
+      "eval-qa": {
+        "exit_code": 1,
+        "seconds": 716.4,
+        "error": null
+      },
+      "eval-test": {
+        "exit_code": null,
+        "seconds": 679.1
+      }
+    },
+    "total_seconds": 716.4,
+    "max_minutes": 15.0,
+    "within_limit": true,
+    "failed_evals": [
+      "eval-retrieval",
+      "eval-qa"
+    ]
+  }
+}
