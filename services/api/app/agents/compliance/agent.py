@@ -1,6 +1,7 @@
 """Compliance agent: retrieve the playbook rules for a clause, then assess it into a typed finding."""
 
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -14,6 +15,15 @@ from app.prompts import compliance_prompt
 log = logging.getLogger("app.agents.compliance")
 
 NO_RULE_TYPES = {None, "", "other"}
+_SENTENCE_END = re.compile(r"(?<=\.)\s+(?=[A-Z])")
+MIN_SENTENCE_CHARS = 40
+
+
+def sentences(text: str) -> list[str]:
+    """The clause's sentences, when it has more than one long enough to search on its own."""
+    parts = [s.strip() for s in _SENTENCE_END.split(text)]
+    parts = [s for s in parts if len(s) >= MIN_SENTENCE_CHARS]
+    return parts if len(parts) > 1 else []
 
 
 class RetrieverLike(Protocol):
@@ -81,6 +91,7 @@ class ComplianceAgent:
         self.prompt = compliance_prompt(llm.settings.compliance_prompt_version)
         self.prompt_version: str = self.prompt.PROMPT_VERSION
         self._vectors: dict[str, list[float]] = {}
+        self.sentence_search: bool = llm.settings.compliance_sentence_search
 
     def prepare(self, clauses: list[ClauseInput]) -> None:
         """Embed every clause that needs rules in one batched call, before the fan-out.
@@ -89,9 +100,30 @@ class ComplianceAgent:
         requests-per-minute limit; assess() falls back to embedding on its own for unprepared clauses.
         """
         needed = [c.text for c in clauses if c.clause_type not in NO_RULE_TYPES]
+        if self.sentence_search:
+            needed += [s for text in needed for s in sentences(text)]
         texts = list(dict.fromkeys(text for text in needed if text not in self._vectors))
         if texts:
             self._vectors.update(zip(texts, self.retriever.embed_queries(texts), strict=True))
+
+    def _rules(self, clause: ClauseInput) -> list:
+        """The clause's top rules, plus the best rule for each of its sentences.
+
+        A clause that does two things embeds towards one of them; the rule for the other is found by
+        searching its sentence alone (ADR-002).
+        """
+        rules = list(
+            self.retriever.retrieve(clause.text, clause.clause_type, vector=self._vectors.get(clause.text))
+        )
+        if not self.sentence_search:
+            return rules
+        seen = {r.rule_id for r in rules}
+        for sentence in sentences(clause.text):
+            found = self.retriever.retrieve(sentence, clause.clause_type, vector=self._vectors.get(sentence))
+            if found and found[0].rule_id not in seen:
+                seen.add(found[0].rule_id)
+                rules.append(found[0])
+        return rules
 
     def assess(self, clause: ClauseInput) -> Finding:
         if not clause.text.strip():
@@ -106,9 +138,7 @@ class ComplianceAgent:
                 clause_id=clause.clause_id,
             )
 
-        rules = self.retriever.retrieve(
-            clause.text, clause.clause_type, vector=self._vectors.get(clause.text)
-        )
+        rules = self._rules(clause)
         ids = [r.rule_id for r in rules]
         if not rules:
             return unassessed(clause, "no playbook rules retrieved")

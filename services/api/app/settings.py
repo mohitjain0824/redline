@@ -95,6 +95,8 @@ class Settings(BaseSettings):
     retrieval_cache_ttl_seconds: int = 3600
     # Clauses assessed in parallel by the review graph's fan-out.
     review_max_concurrency: int = 4
+    # Also search each sentence of a clause and add its best rule (ADR-002, M10 addendum).
+    compliance_sentence_search: bool = True
     # Which chat model runs each step (main or cheap); M04 compares them for compliance (ADR-003).
     compliance_role: Literal["main", "cheap"] = "cheap"
     # Compliance prompt version (app/prompts); M04's tuning log records which one is the default.
