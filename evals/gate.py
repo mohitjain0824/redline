@@ -16,6 +16,7 @@
 """
 
 import argparse
+import importlib
 import json
 import subprocess
 import sys
@@ -57,10 +58,32 @@ DEFAULT_GATE = "m10"
 
 Suite = dict[str, Callable[[], int]]
 
+# What the evals import inside their functions. Two threads importing these for the first time at
+# once deadlock on Python's import locks (M10 gate: eval-retrieval died with _DeadlockError).
+SUITE_IMPORTS = (
+    "app.agents.compliance",
+    "app.agents.extraction",
+    "app.agents.qa",
+    "app.graph",
+    "app.guardrails.sanitize",
+    "app.ingest.docintel",
+    "app.ingest.pipeline",
+    "app.llm",
+    "app.prompts.qa_judge_v1",
+    "app.prompts.qa_v1",
+    "app.prompts.redline_v1",
+    "app.prompts.verifier_v1",
+    "app.rag",
+    "app.settings",
+)
+
 
 def suite_runners() -> Suite:
     """The other evals, as their make targets run them (dev set only)."""
     from evals import dev, extract, qa, retrieval
+
+    for name in SUITE_IMPORTS:
+        importlib.import_module(name)
 
     return {
         "eval-extract": lambda: extract.main(["--set", "dev"]),

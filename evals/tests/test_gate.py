@@ -1,6 +1,10 @@
 """The eval-test gate refuses repeat runs and never emits clause text (no model calls, no test files)."""
 
 import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -281,3 +285,16 @@ def test_the_committed_thresholds_allow_the_ship_gate(tmp_path) -> None:
     from evals.gate import THRESHOLDS as path
 
     assert check_can_run("m10", tmp_path, yaml.safe_load(path.read_text(encoding="utf-8")), False) == "v1"
+
+
+def test_the_suite_imports_everything_before_its_threads_start() -> None:
+    """A fresh interpreter: after suite_runners() no eval has a first import left to race on."""
+    code = (
+        "import sys; from evals.gate import SUITE_IMPORTS, suite_runners; "
+        "assert 'app.rag' not in sys.modules; suite_runners(); "
+        "missing = [m for m in SUITE_IMPORTS if m not in sys.modules]; assert not missing, missing"
+    )
+    root = Path(__file__).resolve().parents[2]
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(root), str(root / "services" / "api")])}
+    done = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-2000:]
