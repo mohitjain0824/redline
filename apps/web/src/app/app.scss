@@ -4,6 +4,25 @@
   min-height: 100vh;
 }
 
+.skip {
+  position: absolute;
+  left: -999px;
+
+  &:focus {
+    left: 0.5rem;
+    top: 0.5rem;
+    z-index: 10;
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    background: #fff;
+    color: #1c2333;
+  }
+}
+
+.shell-header :focus-visible {
+  outline-color: #fff;
+}
+
 .shell-header {
   display: flex;
   align-items: center;

@@ -1,10 +1,6 @@
 import { Routes } from '@angular/router';
-import { ActivityStream } from './activity/activity-stream';
 import { authGuard, managerGuard } from './auth/guards';
 import { LoginPage } from './auth/login.page';
-import { ApprovalsPage } from './pages/approvals.page';
-import { InboxPage } from './inbox/inbox.page';
-import { ReviewPage } from './review/review.page';
 
 export const routes: Routes = [
   { path: 'login', component: LoginPage, title: 'Sign in | Redline' },
@@ -13,12 +9,24 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inbox' },
-      { path: 'inbox', component: InboxPage, title: 'Inbox | Redline' },
-      { path: 'review/:id', component: ReviewPage, title: 'Review | Redline' },
-      { path: 'review/:id/activity', component: ActivityStream, title: 'Activity | Redline' },
+      {
+        path: 'inbox',
+        loadComponent: () => import('./inbox/inbox.page').then((m) => m.InboxPage),
+        title: 'Inbox | Redline',
+      },
+      {
+        path: 'review/:id',
+        loadComponent: () => import('./review/review.page').then((m) => m.ReviewPage),
+        title: 'Review | Redline',
+      },
+      {
+        path: 'review/:id/activity',
+        loadComponent: () => import('./activity/activity-stream').then((m) => m.ActivityStream),
+        title: 'Activity | Redline',
+      },
       {
         path: 'approvals',
-        component: ApprovalsPage,
+        loadComponent: () => import('./pages/approvals.page').then((m) => m.ApprovalsPage),
         canActivate: [managerGuard],
         title: 'Approvals | Redline',
       },

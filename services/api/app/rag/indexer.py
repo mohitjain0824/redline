@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.llm.client import LLMClient
+from app.rag import cache
 from app.rag.chunks import RULES_JSON, load_chunks
 from app.rag.retriever import EMBED_BATCH
 from app.rag.search import VECTOR_FIELD, SearchClient
@@ -37,6 +38,7 @@ def build_index(
     search.recreate_index(dimensions)
     docs = [{**c.search_document(), VECTOR_FIELD: v} for c, v in zip(chunks, vectors, strict=True)]
     uploaded = search.upload(docs)
+    cache.clear()
     # Uploads become searchable after a short delay; wait until the count settles.
     count = search.count()
     for _ in range(settle_attempts):

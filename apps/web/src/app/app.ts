@@ -13,4 +13,10 @@ import { SignedInUser } from './shell/signed-in-user';
 })
 export class App {
   protected readonly auth = inject(Auth);
+
+  /** A plain #main link would resolve against <base href> and leave the page. */
+  protected skipTo(event: Event, main: HTMLElement): void {
+    event.preventDefault();
+    main.focus();
+  }
 }

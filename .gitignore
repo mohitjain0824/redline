@@ -30,6 +30,9 @@ test-results/
 infra/**/*.json.bak
 .azure/
 
+# k6 load test output
+load/results/
+
 # Uploaded files, Document Intelligence cache, ingested documents (local runs)
 storage/
 .cache/

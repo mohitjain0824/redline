@@ -1,6 +1,10 @@
 """The eval-test gate refuses repeat runs and never emits clause text (no model calls, no test files)."""
 
 import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -214,3 +218,83 @@ def test_m07_needs_its_time_limit_and_its_suite(tmp_path) -> None:
 def test_the_m04_record_does_not_block_m07(tmp_path) -> None:
     (tmp_path / "m04.json").write_text("{}", encoding="utf-8")
     assert check_can_run("m07", tmp_path, M07, False) == "m04_gate"
+
+
+V1 = {
+    "v1": {
+        "high_critical_recall": 0.95,
+        "risk_precision": 0.8,
+        "rule_cited": 0.9,
+        "classification_accuracy": 0.92,
+        "key_field_exact_match": 0.9,
+        "redline_recheck": 0.9,
+        "cost_per_contract_usd": 0.25,
+        "suite_max_minutes": 15,
+    }
+}
+
+
+def ship_gate(tmp_path, *, cost: float = 0.01, classification: float = 0.99, qa_exit: int = 0):  # type: ignore[no-untyped-def]
+    def evaluate_fn(*args, **kw):  # type: ignore[no-untyped-def]
+        ev = passing_evaluate(*args, **kw)
+        ev.redlines.flagged = ev.redlines.verified = 1
+        ev.meta["usage"] = {"cost_usd": cost}
+        ev.meta["extraction_metrics"] = {
+            "classification_accuracy": classification,
+            "key_field_exact_match": 0.95,
+        }
+        return ev
+
+    code = run_gate(
+        "m10",
+        thresholds=V1,
+        settings=object(),
+        gates_dir=tmp_path,
+        evaluate_fn=evaluate_fn,
+        git=lambda: {"commit": "abc123", "dirty": False},
+        out=lambda _line: None,
+        suite={"eval-qa": lambda: qa_exit},
+    )
+    return code, json.loads((tmp_path / "m10.json").read_text(encoding="utf-8"))
+
+
+def test_the_ship_gate_reads_v1_and_passes_on_target(tmp_path) -> None:
+    code, record = ship_gate(tmp_path)
+    assert code == 0 and record["gates_failed"] == [] and record["gate_section"] == "v1"
+    assert record["thresholds"] == V1["v1"] and record["gates"]["high_critical_recall"] == 0.95
+    assert record["extraction_metrics"]["classification_accuracy"] == 0.99
+    with pytest.raises(GateRefused, match="already ran"):
+        check_can_run("m10", tmp_path, V1, False)
+
+
+def test_the_ship_gate_fails_on_cost_classification_and_a_suite_eval(tmp_path) -> None:
+    code, record = ship_gate(tmp_path, cost=0.3, classification=0.91, qa_exit=1)
+    assert code == 1 and record["passed"] is False
+    assert record["gates_failed"] == ["classification_accuracy", "cost_per_contract_usd", "eval-qa"]
+
+
+def test_the_ship_gate_needs_every_v1_threshold(tmp_path) -> None:
+    partial = {"v1": {k: v for k, v in V1["v1"].items() if k != "redline_recheck"}}
+    with pytest.raises(GateRefused, match="missing redline_recheck"):
+        check_can_run("m10", tmp_path, partial, False)
+
+
+def test_the_committed_thresholds_allow_the_ship_gate(tmp_path) -> None:
+    import yaml
+
+    from evals.gate import THRESHOLDS as path
+
+    assert check_can_run("m10", tmp_path, yaml.safe_load(path.read_text(encoding="utf-8")), False) == "v1"
+
+
+def test_the_suite_imports_everything_before_its_threads_start() -> None:
+    """A fresh interpreter: after suite_runners() no eval has a first import left to race on."""
+    code = (
+        "import sys; from evals.gate import SUITE_IMPORTS, suite_runners; "
+        "assert 'app.rag' not in sys.modules; suite_runners(); "
+        "missing = [m for m in SUITE_IMPORTS if m not in sys.modules]; assert not missing, missing"
+    )
+    root = Path(__file__).resolve().parents[2]
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(root), str(root / "services" / "api")])}
+    done = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-2000:]

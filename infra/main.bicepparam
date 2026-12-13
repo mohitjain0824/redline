@@ -3,6 +3,7 @@
 using 'main.bicep'
 
 param deployerObjectId = readEnvironmentVariable('REDLINE_DEPLOYER_ID', '')
+param budgetEmail = readEnvironmentVariable('REDLINE_BUDGET_EMAIL', '')
 param deployApps = bool(readEnvironmentVariable('REDLINE_DEPLOY_APPS', 'false'))
 param apiImage = readEnvironmentVariable('REDLINE_API_IMAGE', '')
 param mcpImage = readEnvironmentVariable('REDLINE_MCP_IMAGE', '')
@@ -23,6 +24,10 @@ param appSettings = {
   MODEL_CHEAP: 'gpt-oss-120b'
   MODEL_EMBED: 'cohere-embed-v5-pro'
   MODEL_CHEAP_REASONING_EFFORT: 'low'
+  MODEL_FALLBACK: 'gpt-oss-120b'
+  MODEL_FALLBACK_REASONING_EFFORT: 'low'
+  MODEL_FALLBACK_PRICE_IN_PER_MTOK: '0.15'
+  MODEL_FALLBACK_PRICE_OUT_PER_MTOK: '0.60'
   EMBED_API: 'cohere'
   EMBED_DIMENSIONS: '2048'
   MODEL_MAIN_PRICE_IN_PER_MTOK: '0.50'

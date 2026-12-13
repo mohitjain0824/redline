@@ -71,3 +71,21 @@ def test_plain_app_settings_hold_no_secret_names() -> None:
     block = params.split("param appSettings = {")[1].split("\n}")[0]
     names = re.findall(r"^\s*([A-Z0-9_]+):", block, flags=re.MULTILINE)
     assert names and [n for n in names if SECRET_NAME.search(n)] == []
+
+
+def resources(kind: str) -> list[dict[str, Any]]:
+    return [d for d in walk(template()) if d.get("type") == kind and "properties" in d]
+
+
+def test_every_container_app_scales_to_zero() -> None:
+    apps = resources("Microsoft.App/containerApps")
+    assert len(apps) == 3
+    assert [a["properties"]["template"]["scale"]["minReplicas"] for a in apps] == [0, 0, 0]
+
+
+def test_the_resource_group_budget_alerts_before_and_at_the_limit() -> None:
+    (budget,) = resources("Microsoft.Consumption/budgets")
+    assert budget["name"] == "redline-budget"
+    source = (INFRA / "modules" / "budget.bicep").read_text(encoding="utf-8")
+    assert "param amount int = 2000" in source and "var thresholds = [50, 80, 100]" in source
+    assert budget["properties"]["timeGrain"] == "Monthly"

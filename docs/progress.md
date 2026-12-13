@@ -1,6 +1,6 @@
 # Progress
 
-**Status:** M01 to M08 done and merged (M08: PR #8). M09 on branch `m09`: **deployed** to https://delightful-cliff-0f8bc140f.6.azurestaticapps.net (12 Dec), demo data seeded, traces confirmed in Application Insights. Still to do: the owner's sign-in check, GitHub variables, one run of each workflow, the pull request.
+**Status:** M10 built and measured on branch `m10` (not yet merged, tagged or deployed). M01 to M09 done and merged (M09: PR #9). M09 is **deployed** to https://delightful-cliff-0f8bc140f.6.azurestaticapps.net (12 Dec); the owner signed in on the public site and checked the budget: all good.
 
 | Milestone | Date | Status | Numbers | Open issues |
 | --- | --- | --- | --- | --- |
@@ -13,13 +13,18 @@
 | M06 Workbench end to end | Fri 18 Dec | Done (merged, PR #6) | `make eval-qa`: groundedness 4.95 of 5 (gate 4.0), citations present 100% (20 of 20), expected source cited 100%, about USD 0.02 a run. `make demo`: green, USD 0.0079, 49 s. `make check`: 258 pytest (6 need the local Postgres) + 61 Vitest; backend coverage 96% | Dashboard not built (cut first); the memo is not rewritten after a later redline decision; chat is not paced against the worker |
 | M07 Auth and governance | Sat 19 Dec | Done (merged, PR #7) | **`make eval-test` (m07 gate, once): high+critical recall 96.1%, risky precision 96.7%, rule cited 90.4%: PASS** (gates 90 / 75 / 85); full eval suite 11.7 min (limit 15): PASS; redlines passing re-check 92.5% (111/120); USD 0.0084 per contract. Bypass tests: 0 of 10 succeed. `make e2e`: 3 of 3 flows (1.2 min). `make demo`: green, USD 0.0077, 47 s. `make check`: 284 pytest (6 need the local Postgres) + 72 Vitest; backend coverage 96% | Entra ID deferred (demo-login fallback); eval-qa 0.95 citations inside the gate run (one question); verifier moved to the cheap model |
 | M08 Safety, MCP, tracing | Sun 20 Dec | Done except the manual trace check (PR open) | `make eval-attacks`: **14 of 15** neutralised (floor 14, v1 15), 0 flags on dev, USD 0.15. `make mcp-smoke`: 3 of 3 tools. `make eval-dev`: high+critical recall 100%, risky precision 100%, rule cited 98.3%, redlines passing re-check 94.8%. `make demo` and `make e2e` (3 of 3) green. `make check`: 318 pytest passed (6 more need the local Postgres) + 6 MCP + 77 Vitest, PII-in-logs test included | contract-14 missed (SUB-02 not retrieved); small PII model misses some names; traces not yet seen in Application Insights |
-| M09 Deploy | Mon 21 Dec | Deployed; live checks partly done | `make check`: 354 pytest (6 more need the local Postgres) + 7 MCP + 77 Vitest. `make secrets-scan`: 0 findings. `make smoke`: 3 of 3 OK. Live: `/health` 200, unsigned `/contracts` 401, site loads with no console errors, MCP answers `initialize`; demo seed ran two reviews; two traces span `api` and `worker` | Sign-in on the public site and both workflows not yet checked |
-| M10 Harden and ship | Tue 22 Dec | Not started | | |
+| M09 Deploy | Mon 21 Dec | Done (merged, PR #9), deployed | `make check`: 354 pytest (6 more need the local Postgres) + 7 MCP + 77 Vitest. `make secrets-scan`: 0 findings. `make smoke`: 3 of 3 OK. Live: `/health` 200, unsigned `/contracts` 401, site loads with no console errors, MCP answers `initialize`; demo seed ran two reviews; two traces span `api` and `worker`. PR eval run: PASS, USD 0.101, about 6 min (high+critical recall 100%, precision 100%, rule cited 96.6%, redline re-check 96.6%). First `deploy.yml` run: success in 4 min 47 s (limit 10); all three apps on the merge commit's images, API healthy | First nightly eval run still to come; over ₹2,000 possible on a full month with nightly evals |
+| M10 Harden and ship | Tue 22 Dec | Built (branch `m10`); tag, video and budget deploy open | **`make eval-test` (m10 gate, once): high+critical recall 98.7%, risky precision 95.2%, rule cited 92.8%, redline re-check 91.2%, USD 0.0093 per contract**; gate recorded FAIL on two suite evals (below). `make eval-attacks` 15 of 15. `make load`: 10 of 10, error rate 0.00%, p50 224 s, first event 0.53 s, 0 lost events. `make e2e` 3 of 3 with axe checks. Lighthouse on sign-in: 92 performance, 100 accessibility (before: 71, 100). `make check`: 389 pytest + 6 skipped, 7 MCP, 78 Vitest; coverage 95%. `make secrets-scan`: 0 findings | See "Open issues from M10" |
 | Buffer | Wed 23 to Thu 24 Dec | | | |
 
 ## Log
 
 Newest first. Three lines per day: what shipped, the numbers, and what blocked.
+
+- **Sun 13 Dec (M10, branch `m10`):**
+  - Shipped: fallback model, connect timeout and jittered job retries; embedding and retrieval caches; resource-group budget in Bicep; `make load` as k6 plus the reconnect test; sentence search in compliance; `v1` thresholds and the m10 gate; skip link, focus rings, lazy routes and axe checks; `docs/evals/report-v1.md` (checked by `make check`), README, ADR addenda, demo script.
+  - Numbers: in the milestone table and report. Retrieval change: feeding the fusion 50 vector neighbours was tried and rejected (dev hit@3 92.9% to 86.9%); searching each sentence fixed the SUB-02 miss with dev recall 100% and rule cited 96.6%.
+  - Blocked: nothing.
 
 - **Sat 12 Dec (M09, branch `m09`, part 2, deployment):**
   - Shipped: `make deploy` to `rg-redline-dev`. Web https://delightful-cliff-0f8bc140f.6.azurestaticapps.net, API https://redline-api.niceglacier-1cc3f7aa.eastus2.azurecontainerapps.io, MCP https://redline-mcp.niceglacier-1cc3f7aa.eastus2.azurecontainerapps.io/mcp.
@@ -101,6 +106,17 @@ Newest first. Three lines per day: what shipped, the numbers, and what blocked.
 
 ## Next
 
+Open issues from M10:
+- **Gate recorded FAIL** (`evals/gates/m10.json`), every test-set metric met. `eval-retrieval` crashed (`_DeadlockError`, threads importing at once; fixed, and it passes alone: 98.3%). `eval-qa` cited 19 of 20 (same question as M07, not tuned). The record stands; a re-run of the test set was not made.
+- **Not deployed:** the live app runs the M09 code. Merging deploys the apps; `make deploy` is still needed for `redline-budget` and `MODEL_FALLBACK`.
+- **Local `.env`** needs the `MODEL_FALLBACK*` lines from `.env.example` for the fallback to work locally.
+- **Latency** for a 20-page contract is not measured (F0 reads 2 pages); under 10 concurrent reviews the p50 is about 4 minutes, limited by 20 requests a minute on two deployments.
+- **Attack eval** is not held out, and contract-06's clean-output check failed once in four runs.
+- **Sentence search** adds embedding inputs and rules to each compliance prompt; it can be turned off with `COMPLIANCE_SENTENCE_SEARCH=false`.
+- **Nightly eval:** no scheduled run had appeared by 13 Dec 05:00 UTC, although the 12 Dec 20:30 UTC slot had passed. Check `gh run list --workflow evals.yml`.
+- **Smaller than planned:** no extra chat retry layer (the SDK already retries); cache hits are span attributes, not in usage totals; no disk embedding cache; the k6 first-event time is from polling the log (the true SSE time comes from the reconnect test); retrieval hit@3 is not enforced by the gate.
+- **Files outside M10's list:** `app/settings.py`, `app/agents/compliance`, `CLAUDE.md`, `.gitignore`, `scripts/{k6,load,deploy,check_repo}.py` and `scripts/tests`.
+
 Open issues:
 - **AI Search region:** `mj-redline-search` is in East US, not East US 2 (no capacity there on 11 Dec 2026; approved). M09 Bicep must use its real region. Free tier: 50 MB, 3 indexes, no semantic ranker.
 - **Rate limits:** Mistral-Large-3 and Cohere-Embed-V5-Pro deployments allow 20 requests and 20k tokens a minute. `make eval-dev` takes about 4.5 minutes and waits on 429s a few times. The spec's 10 concurrent reviews (M10) will need more capacity: raising the deployment capacity is a quota change at no extra cost per token, but it is an `az ... update` and needs approval.
@@ -146,10 +162,10 @@ Open issues from M06:
 - **Files outside M06's list:** `app/llm/client.py`, `app/settings.py` (`qa_role`), `app/prompts/qa_v1.py` and `qa_judge_v1.py`, `app/agents/summary/resolution.py`, `app/main.py`, `docker-compose.yml`, `CLAUDE.md` (eval-qa row), and in `apps/web` the generated client. All needed by M06 steps.
 
 Open issues from M09:
-- **Live checks still open:** sign in as both users on the public site (also on a phone); set the GitHub variables `AZURE_CLIENT_ID`, `AZURE_EVALS_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_VAULT_NAME`; then one `deploy.yml` and one `evals.yml` run; the budget page under ₹2,000.
+- **Live checks:** sign-in on the public site and the budget page confirmed by the owner. The first nightly eval run (02:00 IST) is still to come.
 - **Budget:** Azure about USD 20 a month (mostly Postgres and ACR) plus nightly evals about USD 9 a month is about ₹2,500, over the ₹2,000 line for a full month. Disable the nightly schedule or stop Postgres when not demoing.
 - **Keys, not Entra tokens, for the model, search and document services** (held in Key Vault; ADR-006). The storage account key is in the Container Apps environment's storage definition.
-- **Eval CI time:** the quick suite took about 7.5 min locally (`eval-dev`); with setup it is close to the 10-minute limit.
+- **Eval CI time:** the quick suite took about 6 min on GitHub (limit 10): PASS.
 - **Files outside M09's list:** `docker-compose.yml`, `.dockerignore`, `.gitleaks.toml`, `.gitignore`, `.github/workflows/ci.yml`, `scripts/{deploy,secrets_scan,seed_demo,check_repo}.py` and `scripts/tests`, `evals/ci.py`, `apps/web/{angular.json,staticwebapp.config.json}`, `services/mcp/redline_mcp/server.py`, `CLAUDE.md`.
 
 Open issues from M08:
@@ -175,4 +191,4 @@ Open issues from M07:
 - **Files outside M07's list, needed by its steps:** `app/settings.py`, `app/main.py`, `services/api/Dockerfile` (`/srv/auth`), `pyproject.toml`/`uv.lock` (PyJWT), `docker-compose.yml`, `.env.example`, `scripts/demo.py`, `scripts/load.py`, `evals/dev.py`, `evals/gate.py`, `evals/thresholds.yaml`, `evals/tests/test_gate.py`, `docs/adr/ADR-003-model-choice.md` (addendum), `CLAUDE.md` (eval-test and e2e rows), `apps/web/package.json` (`@playwright/test`), `apps/web/playwright.config.ts`, and the generated client.
 - `infra/entra/` is not created (Entra deferred).
 
-Next first task: the live checks under Open issues from M09, then merge the M09 pull request.
+Next first task: merge `m10`, run `make deploy` (budget and fallback), record the demo video and add its link to the README, then tag `v1.0`.

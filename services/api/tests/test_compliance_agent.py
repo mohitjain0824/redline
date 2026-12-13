@@ -103,3 +103,37 @@ def test_unknown_prompt_version_is_refused(settings: Settings) -> None:
     bad = settings.model_copy(update={"compliance_prompt_version": "compliance_v9"})
     with pytest.raises(ValueError, match="unknown compliance prompt"):
         ComplianceAgent(scripted_llm(bad, ScriptedChat()), FakeRetriever())
+
+
+TWO_PARTS = (
+    "Without consent the Vendor may not outsource any significant portion of the Services. "
+    "The Vendor bears no accountability for the actions or inactions of its subcontractors."
+)
+
+
+class BySentence(FakeRetriever):
+    """The whole clause finds only SUB-01; the sentence on accountability finds SUB-02 first."""
+
+    def retrieve(self, text, clause_type, *, vector=None):  # type: ignore[no-untyped-def]
+        rules = super().retrieve(text, clause_type, vector=vector)
+        return [rules[1]] if text.startswith("The Vendor bears") else [rules[0]]
+
+
+def test_each_sentence_adds_its_best_rule(settings: Settings) -> None:
+    llm = scripted_llm(settings, ScriptedChat())
+    clause = ClauseInput(1, TWO_PARTS, None, "subcontracting")
+    retriever = BySentence()
+    agent = ComplianceAgent(llm, retriever)
+
+    agent.prepare([clause])
+    assert [len(batch) for batch in retriever.embedded] == [3]  # the clause and both sentences
+    assert [r.rule_id for r in agent._rules(clause)] == ["SUB-01", "SUB-02"]
+    assert all(v is not None for v in retriever.vectors_seen)
+
+
+def test_sentence_search_can_be_turned_off(settings: Settings) -> None:
+    off = settings.model_copy(update={"compliance_sentence_search": False})
+    retriever = BySentence()
+    agent = ComplianceAgent(scripted_llm(off, ScriptedChat()), retriever)
+    clause = ClauseInput(1, TWO_PARTS, None, "subcontracting")
+    assert [r.rule_id for r in agent._rules(clause)] == ["SUB-01"] and len(retriever.calls) == 1

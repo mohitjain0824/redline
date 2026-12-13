@@ -59,9 +59,9 @@ eval-dev:
 	uv run --project services/api --env-file .env evals/dev.py --set dev
 
 # The held-out test set: gates only, one run per gate (refuses a second run; see evals/gate.py).
-# M07: the feature-complete gate runs the whole eval suite with it and times it (< 15 min).
+# M10: the ship gate holds it to every v1 target and runs the whole eval suite with it (< 15 min).
 eval-test:
-	uv run --project services/api --env-file .env evals/gate.py --gate m07
+	uv run --project services/api --env-file .env evals/gate.py --gate m10
 
 eval-qa:
 	uv run --project services/api --env-file .env evals/qa.py
@@ -69,8 +69,9 @@ eval-qa:
 demo:
 	uv run --project services/api scripts/demo.py
 
-# 10 concurrent reviews and 5 SSE reconnect tests against the running stack (make up).
+# k6 from Docker: 10 concurrent reviews; then 5 SSE reconnect tests. Needs make up.
 load:
+	uv run scripts/k6.py
 	uv run --project services/api scripts/load.py
 
 # Three Playwright flows against the running stack (make up); about USD 0.01 a run.
@@ -81,7 +82,7 @@ e2e:
 mcp-smoke:
 	uv run --project services/mcp scripts/mcp_smoke.py
 
-# 15 attack contracts through the workflow; exits 1 below 14 neutralised (about USD 0.15).
+# 15 attack contracts through the workflow; exits 1 unless all are neutralised (about USD 0.15).
 eval-attacks:
 	uv run --project services/api --env-file .env evals/attacks.py
 

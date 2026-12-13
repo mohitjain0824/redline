@@ -28,7 +28,14 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from evals.extract import align, load_document  # noqa: E402
+from evals.extract import (  # noqa: E402
+    FIELDS,
+    ClassificationScore,
+    FieldScore,
+    align,
+    load_document,
+    score_classification,
+)
 
 CONTRACTS = ROOT / "data" / "contracts"
 RUNS = ROOT / "evals" / "runs"
@@ -205,9 +212,10 @@ def build_report(
     meta: dict[str, Any],
     thresholds: dict[str, dict[str, float]],
     redlines: RedlineScore | None = None,
+    section: str = "m04_gate",
 ) -> dict[str, Any]:
     metrics = score.metrics()
-    gates = {k: v for k, v in thresholds.get("m04_gate", {}).items() if k in GATE_KEYS}
+    gates = {k: v for k, v in thresholds.get(section, {}).items() if k in GATE_KEYS}
     failed = [k for k, v in gates.items() if (metrics[k] or 0.0) < v]
     seconds = meta.get("seconds_per_contract") or []
     contracts = meta.get("contracts") or 0
@@ -230,6 +238,7 @@ def build_report(
         "errors": score.errors,
         "redlines": redlines.records if redlines else [],
         "gates": gates,
+        "gate_section": section,
         "gates_failed": failed,
         "baseline": not gates,
         "passed": not failed and not meta.get("failed_contracts"),
@@ -297,8 +306,18 @@ def render_summary(report: dict[str, Any], title: str) -> list[str]:
             f"| {k} | {v['calls']} | {v['prompt_tokens']} | {v['completion_tokens']} | {v['cost_usd']} |"
             for k, v in steps.items()
         ]
+    if e := report.get("extraction_metrics"):
+        lines += [
+            "",
+            f"Extraction: classification accuracy {pct(e['classification_accuracy'])}, "
+            f"key-field exact match {pct(e['key_field_exact_match'])}",
+        ]
     if report["gates"]:
-        lines += ["", f"Gates (m04_gate): {report['gates']}; failed: {report['gates_failed'] or 'none'}"]
+        lines += [
+            "",
+            f"Gates ({report['gate_section']}): {report['gates']}; "
+            f"failed: {report['gates_failed'] or 'none'}",
+        ]
     if report.get("failed_contracts"):
         lines += ["", f"Failed contracts: {report['failed_contracts']}"]
     return lines
@@ -362,6 +381,7 @@ def evaluate(
     compliance, reviewer = build_reviewer(llm, retriever, redlines=redlines)
     score, red_score = DevScore(), RedlineScore()
     seconds, failed, extraction_model, prompts = [], [], None, {}
+    classification, fields = ClassificationScore(), FieldScore()
 
     def review_one(label_path: Path) -> tuple[dict, Any, list, Any, float] | tuple[dict, str]:
         labels = json.loads(label_path.read_text(encoding="utf-8"))
@@ -411,6 +431,9 @@ def evaluate(
             for c, f in zip(clauses, result.findings, strict=True)
         ]
         score.add(name, labels, predicted)
+        typed = [{"text": c.segment.text, "clause_type": c.clause_type} for c in extraction.clauses]
+        score_classification(classification, name, labels, typed)
+        fields.add(name, labels["key_fields"], extraction.key_fields.fields())
         red_score.add(name, result.findings, keep_text=keep_text)
         verified = sum(1 for f in result.findings if f.redline and f.redline.verified)
         made = sum(1 for f in result.findings if f.redline)
@@ -439,6 +462,12 @@ def evaluate(
         "failed_contracts": failed,
         "seconds_per_contract": seconds,
         "usage": llm.ledger.summary(),
+        # Aggregates only: this meta goes into the gate record, which holds nothing clause-level.
+        "extraction_metrics": {
+            "classification_accuracy": round(classification.accuracy, 4),
+            "key_field_exact_match": round(fields.overall, 4),
+            "by_field": {name: round(fields.rate(name), 4) for name in FIELDS},
+        },
     }
     return Evaluation(score, red_score if redlines else None, meta)  # type: ignore[arg-type]
 

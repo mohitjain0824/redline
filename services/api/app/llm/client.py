@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import httpx
-from openai import OpenAI, RateLimitError
+from openai import APIConnectionError, InternalServerError, OpenAI, RateLimitError
 from opentelemetry import trace
 from pydantic import BaseModel, ValidationError
 
@@ -26,6 +26,8 @@ ChatRole = Literal["main", "cheap"]
 EmbedInputType = Literal["search_document", "search_query"]
 
 RETRYABLE_STATUS = {408, 409, 429, 500, 502, 503, 504}
+# What MODEL_FALLBACK covers, once retries are used up (timeouts are connection errors).
+FALLBACK_ERRORS = (RateLimitError, InternalServerError, APIConnectionError)
 MAX_RATE_LIMIT_WAIT = 60.0
 
 
@@ -93,6 +95,7 @@ class CallStats(BaseModel):
     latency_ms: int = 0
     invalid_retries: int = 0
     cost_usd: float | None = None
+    fallback: bool = False  # MODEL_FALLBACK answered, not the role's deployment
 
 
 @dataclass
@@ -194,12 +197,15 @@ class LLMClient:
     ) -> None:
         self.settings = settings
         self.ledger = ledger if ledger is not None else UsageLedger()
-        self._http = http_client or httpx.Client(timeout=settings.llm_timeout_seconds)
+        self._timeout = httpx.Timeout(
+            settings.llm_timeout_seconds, connect=settings.llm_connect_timeout_seconds
+        )
+        self._http = http_client or httpx.Client(timeout=self._timeout)
         self._sleep = sleep
         self._openai = OpenAI(
             base_url=settings.foundry_openai_base_url,
             api_key=settings.foundry_api_key.get_secret_value(),
-            timeout=settings.llm_timeout_seconds,
+            timeout=self._timeout,
             max_retries=settings.llm_max_retries,
             http_client=self._http,
         )
@@ -218,29 +224,22 @@ class LLMClient:
     ) -> tuple[T, CallStats]:
         """Ask for JSON matching `schema`; retry (and log) when the reply does not validate."""
         deployment = self.settings.deployment(role)
-        extra: dict[str, Any] = {}
-        if effort := self.settings.reasoning_effort(role):
-            extra["reasoning_effort"] = effort
-
         conversation = list(messages)
         stats = CallStats(role=role, model=deployment, prompt_version=prompt_version)
         started = time.perf_counter()
         last_error = ""
         for attempt in range(self.settings.llm_max_invalid_retries + 1):
-            resp = self._rate_limited(
+            resp = self._completion(
                 role,
-                lambda conversation=conversation: self._openai.chat.completions.create(
-                    model=deployment,
-                    messages=conversation,  # type: ignore[arg-type]
-                    temperature=temperature,
-                    response_format=response_format_for(schema),  # type: ignore[arg-type]
-                    **extra,
-                ),
+                stats,
+                messages=conversation,
+                temperature=temperature,
+                response_format=response_format_for(schema),
             )
             if resp.usage:
                 stats.prompt_tokens += resp.usage.prompt_tokens
                 stats.completion_tokens += resp.usage.completion_tokens
-            stats.model = resp.model or deployment
+            stats.model = resp.model or stats.model
             content = resp.choices[0].message.content or ""
             try:
                 parsed = schema.model_validate_json(content)
@@ -251,7 +250,7 @@ class LLMClient:
                     "invalid structured output, retrying",
                     extra={
                         "role": role,
-                        "model": deployment,
+                        "model": stats.model,
                         "prompt_version": prompt_version,
                         "attempt": attempt + 1,
                         "error": last_error,
@@ -287,27 +286,13 @@ class LLMClient:
         temperature: float = 0.0,
     ) -> tuple[ToolTurn, CallStats]:
         """One turn of a tool-calling conversation: the model's text, or the tools it wants run."""
-        deployment = self.settings.deployment(role)
-        extra: dict[str, Any] = {}
-        if effort := self.settings.reasoning_effort(role):
-            extra["reasoning_effort"] = effort
-
-        stats = CallStats(role=role, model=deployment, prompt_version=prompt_version)
+        stats = CallStats(role=role, model=self.settings.deployment(role), prompt_version=prompt_version)
         started = time.perf_counter()
-        resp = self._rate_limited(
-            role,
-            lambda: self._openai.chat.completions.create(
-                model=deployment,
-                messages=messages,  # type: ignore[arg-type]
-                tools=tools,  # type: ignore[arg-type]
-                temperature=temperature,
-                **extra,
-            ),
-        )
+        resp = self._completion(role, stats, messages=messages, tools=tools, temperature=temperature)
         if resp.usage:
             stats.prompt_tokens = resp.usage.prompt_tokens
             stats.completion_tokens = resp.usage.completion_tokens
-        stats.model = resp.model or deployment
+        stats.model = resp.model or stats.model
         message = resp.choices[0].message
         calls = [
             ToolCall(id=c.id, name=c.function.name, arguments=c.function.arguments or "{}")
@@ -315,6 +300,30 @@ class LLMClient:
             if c.type == "function"
         ]
         return ToolTurn(content=message.content or "", tool_calls=calls), self._finish(stats, started)
+
+    def _completion(self, role: ChatRole, stats: CallStats, **params: Any) -> Any:
+        """One chat completion. A `main` call that still fails goes to MODEL_FALLBACK once."""
+        deployment = self.settings.deployment(role)
+        fallback = self.settings.model_fallback if role == "main" else None
+        if not stats.fallback:  # after one fallback, later attempts of this call stay on it
+            extra = self._effort(self.settings.reasoning_effort(role))
+            try:
+                return self._rate_limited(
+                    role,
+                    lambda: self._openai.chat.completions.create(model=deployment, **params, **extra),
+                )
+            except FALLBACK_ERRORS as err:
+                if not fallback or fallback == deployment:
+                    raise
+                log.warning("%s failed (%s), using fallback %s", deployment, type(err).__name__, fallback)
+                trace.get_current_span().add_event("fallback", {"error": type(err).__name__})
+                stats.fallback, stats.model = True, fallback
+        extra = self._effort(self.settings.model_fallback_reasoning_effort)
+        return self._openai.chat.completions.create(model=fallback, **params, **extra)
+
+    @staticmethod
+    def _effort(effort: str | None) -> dict[str, Any]:
+        return {"reasoning_effort": effort} if effort else {}
 
     def _throttle(self, role: Role) -> None:
         """Wait for this request's turn when the deployment has a MODEL_<ROLE>_RPM limit."""
@@ -390,9 +399,7 @@ class LLMClient:
         while True:
             self._throttle("embed")
             try:
-                resp = self._http.post(
-                    url, headers=headers, json=payload, timeout=self.settings.llm_timeout_seconds
-                )
+                resp = self._http.post(url, headers=headers, json=payload, timeout=self._timeout)
             except httpx.TransportError:
                 errors += 1
                 if errors > self.settings.llm_max_retries:
@@ -423,11 +430,14 @@ class LLMClient:
         stats.latency_ms = int((time.perf_counter() - started) * 1000)
         stats.cost_usd = self._cost(stats)
         self.ledger.add(stats)
-        _annotate(trace.get_current_span(), stats, self.settings.deployment(stats.role))
+        deployment = self.settings.model_fallback if stats.fallback else None
+        _annotate(trace.get_current_span(), stats, deployment or self.settings.deployment(stats.role))
         return stats
 
     def _cost(self, stats: CallStats) -> float | None:
-        price_in, price_out = self.settings.prices(stats.role)
+        price_in, price_out = (
+            self.settings.fallback_prices() if stats.fallback else self.settings.prices(stats.role)
+        )
         if price_in is None or (stats.completion_tokens and price_out is None):
             return None
         cost = stats.prompt_tokens * price_in / 1_000_000

@@ -82,6 +82,25 @@ def check_adrs() -> list[str]:
     return errors
 
 
+def spec_metrics(spec: str) -> list[str]:
+    """The first column of the success-metrics table in docs/spec.md."""
+    section = spec.split("## Success metrics", 1)[-1].split("**Intermediate gates**", 1)[0]
+    rows = [line.split("|")[1].strip() for line in section.splitlines() if line.startswith("|")]
+    return [name for name in rows if name != "Metric" and set(name) - {"-"}]
+
+
+def check_report() -> list[str]:
+    """Once the v1 report exists, it must give a result for every metric in the spec."""
+    path = ROOT / "docs" / "evals" / "report-v1.md"
+    if not path.exists():
+        return []
+    report = path.read_text(encoding="utf-8")
+    metrics = spec_metrics((ROOT / "docs" / "spec.md").read_text(encoding="utf-8"))
+    if not metrics:
+        return ["docs/spec.md: no success metrics found"]
+    return [f"report-v1.md: missing metric '{m}'" for m in metrics if f"| {m} |" not in report]
+
+
 def check_compose() -> list[str]:
     path = ROOT / "docker-compose.yml"
     if not path.exists():
@@ -126,6 +145,7 @@ def main() -> int:
         + check_makefile()
         + check_milestones()
         + check_adrs()
+        + check_report()
         + check_compose()
         + check_dockerignore()
         + check_generated()

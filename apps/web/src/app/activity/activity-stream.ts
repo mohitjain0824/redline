@@ -63,6 +63,11 @@ const FOLLOW_PX = 48;
       }
     </header>
 
+    <!-- Recycled rows would be read out again, so only the review's phase is announced. -->
+    <p class="visually-hidden" aria-live="polite">
+      {{ store.phase() ? 'Review ' + store.phase() : '' }}
+    </p>
+
     @if (notFound()) {
       <p class="error" role="alert">There is no review with this id.</p>
     } @else {
@@ -84,6 +89,8 @@ const FOLLOW_PX = 48;
         maxBufferPx="640"
         role="log"
         aria-label="Review activity"
+        aria-live="off"
+        tabindex="0"
         (scroll)="onScroll()"
       >
         <div class="row" *cdkVirtualFor="let row of rows(); trackBy: seq" [class]="row.tone">

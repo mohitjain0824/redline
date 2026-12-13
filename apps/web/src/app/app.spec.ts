@@ -53,6 +53,17 @@ describe('App shell', () => {
     expect(links).toEqual(['/inbox']);
   });
 
+  it('lets a keyboard user skip the header', async () => {
+    const fixture = TestBed.createComponent(App);
+    TestBed.inject(HttpTestingController).expectOne('/health').flush({ status: 'ok' });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    el.querySelector<HTMLAnchorElement>('a.skip')!.click();
+    expect(document.activeElement).toBe(el.querySelector('main'));
+    el.remove();
+  });
+
   it('runs without zone.js', () => {
     expect((globalThis as { Zone?: unknown }).Zone).toBeUndefined();
   });

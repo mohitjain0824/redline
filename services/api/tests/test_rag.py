@@ -1,4 +1,5 @@
 import json
+import os
 from collections import Counter
 
 import httpx
@@ -6,7 +7,15 @@ import pytest
 from pydantic import SecretStr
 
 from app.llm.client import CallStats, UsageLedger
-from app.rag import MODES, Retriever, SearchClient, SearchError, SearchNotConfiguredError, load_chunks
+from app.rag import (
+    MODES,
+    Retriever,
+    SearchClient,
+    SearchError,
+    SearchNotConfiguredError,
+    cache,
+    load_chunks,
+)
 from app.rag.indexer import build_index
 from app.rag.search import index_definition, query_body
 from app.settings import Settings
@@ -169,3 +178,91 @@ def test_build_index_waits_for_the_count_to_settle(settings: Settings) -> None:
     waits: list[float] = []
     result = build_index(FakeEmbedLLM(), SearchClient(s, http_client=http), sleep=waits.append)  # type: ignore[arg-type]
     assert result.count == 60 and waits == [1.0, 1.0]
+
+
+def searches(fake: FakeSearch) -> int:
+    return sum(r.url.path.endswith("/docs/search") for r in fake.requests)
+
+
+def built(settings: Settings, **overrides) -> tuple[FakeSearch, FakeEmbedLLM, Retriever]:
+    fake, llm = FakeSearch(), FakeEmbedLLM()
+    client = search_client(settings, fake, **overrides)
+    build_index(llm, client)  # type: ignore[arg-type]
+    llm.calls.clear()
+    return fake, llm, Retriever(llm, client, "hybrid_filter", k=3)  # type: ignore[arg-type]
+
+
+def test_only_unseen_texts_are_embedded_in_order(settings: Settings) -> None:
+    _, llm, retriever = built(settings)
+    first = retriever.embed_queries(["a", "bbb"])
+    again = retriever.embed_queries(["cc", "bbb", "a", "cc"])
+
+    assert llm.calls == [(2, "search_query"), (1, "search_query")]  # "cc" once, the rest remembered
+    assert [v[0] for v in again] == [2.0, 3.0, 1.0, 2.0]
+    assert first == [again[2], again[1]]
+
+
+def test_another_embedding_model_is_not_served_the_old_vector(settings: Settings) -> None:
+    _, llm, retriever = built(settings)
+    retriever.embed_queries(["a"])
+    other = search_client(settings, FakeSearch(), model_embed="other-deployment")
+    Retriever(llm, other, "vector").embed_queries(["a"])  # type: ignore[arg-type]
+    assert len(llm.calls) == 2
+
+
+def test_the_same_clause_is_searched_once(settings: Settings) -> None:
+    fake, llm, retriever = built(settings)
+    first = retriever.retrieve("The Vendor may subcontract freely.", "subcontracting")
+    second = retriever.retrieve("The Vendor may subcontract freely.", "subcontracting")
+
+    assert first == second and searches(fake) == 1 and len(llm.calls) == 1
+    retriever.retrieve("The Vendor may subcontract freely.", "termination")  # another filter
+    assert searches(fake) == 2 and len(llm.calls) == 1
+
+
+def test_results_expire_and_can_be_turned_off(settings: Settings, monkeypatch) -> None:
+    fake, _, retriever = built(settings, retrieval_cache_ttl_seconds=60)
+    now = [0.0]
+    monkeypatch.setattr(cache.results, "_clock", lambda: now[0])
+    retriever.retrieve("x", "termination")
+    now[0] = 61.0
+    retriever.retrieve("x", "termination")
+    assert searches(fake) == 2
+
+    fake, _, retriever = built(settings, retrieval_cache_ttl_seconds=0)
+    retriever.retrieve("y", "termination")
+    retriever.retrieve("y", "termination")
+    assert searches(fake) == 2
+
+
+def test_a_changed_playbook_or_a_rebuilt_index_is_searched_again(settings: Settings, tmp_path) -> None:
+    rules = tmp_path / "rules.json"
+    rules.write_text("{}", encoding="utf-8")
+    fake, llm, retriever = built(settings, playbook_rules_path=str(rules))
+    retriever.retrieve("x", "termination")
+
+    rules.write_text('{"rules": []}', encoding="utf-8")
+    os.utime(rules, (1, 1))  # a new modification time even on a coarse clock
+    retriever.retrieve("x", "termination")
+    assert searches(fake) == 2
+
+    build_index(llm, retriever.search)  # type: ignore[arg-type]
+    before = searches(fake)
+    retriever.retrieve("x", "termination")
+    assert searches(fake) == before + 1
+
+
+def test_an_empty_answer_is_not_kept(settings: Settings) -> None:
+    fake, llm = FakeSearch(), FakeEmbedLLM()
+    retriever = Retriever(llm, search_client(settings, fake), "vector")  # type: ignore[arg-type]
+    assert retriever.retrieve("x", None) == [] and retriever.retrieve("x", None) == []
+    assert searches(fake) == 2
+
+
+def test_the_cache_drops_the_least_recently_used_entry() -> None:
+    lru = cache.LRUCache(2)
+    lru.put("a", 1)
+    lru.put("b", 2)
+    lru.get("a")
+    lru.put("c", 3)
+    assert (lru.get("a"), lru.get("b"), lru.get("c")) == (1, None, 3)

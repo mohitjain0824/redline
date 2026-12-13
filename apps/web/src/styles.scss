@@ -9,3 +9,18 @@ body {
 .placeholder {
   color: #5b6475;
 }
+
+/* One visible focus ring everywhere; components only override it where the background needs it. */
+:focus-visible {
+  outline: 2px solid #2f5bd3;
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

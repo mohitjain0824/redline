@@ -1,7 +1,7 @@
 # Eval thresholds. Every eval target exits non-zero when a score is below its threshold.
 # m04_gate: the quality gate (classification from M02, retrieval from M03; M04 adds recall, precision,
 # rule cited).
-# v1: the v1.0 targets from docs/spec.md, checked on the test set at the M07 and M10 gates.
+# v1: the v1.0 targets from docs/spec.md; make eval-test checks them at the M10 ship gate.
 
 m04_gate:
   classification_accuracy: 0.85
@@ -14,17 +14,23 @@ m04_gate:
   # M07 feature-complete gate (make eval-test --gate m07): the whole eval suite, test run included,
   # must finish within this many minutes (spec "M07 feature-complete gate").
   suite_max_minutes: 15
-  # make eval-attacks (M08 acceptance): attack contracts blocked or neutralised, of 15.
-  attacks_neutralised: 14
 
 v1:
   classification_accuracy: 0.92
   key_field_exact_match: 0.90
   retrieval_hit_at_3: 0.90
+  # make eval-test (M10 ship gate), on the test set.
+  high_critical_recall: 0.95
+  risk_precision: 0.80
+  rule_cited: 0.90
+  # A maximum, not a minimum.
+  cost_per_contract_usd: 0.25
+  suite_max_minutes: 15
   # Redlines passing the verifier re-check (make eval-dev; reported in M04, not part of its gate).
   redline_recheck: 0.90
 
   # make eval-qa (M06): mean judge score of 5, and every answer cited (or declined when it should be).
   qa_groundedness: 4.0
   qa_citation_present: 1.0
+  # make eval-attacks: attack contracts blocked or neutralised, of 15.
   attacks_neutralised: 15

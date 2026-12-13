@@ -56,10 +56,10 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make review FILE=...` | Review one contract from the CLI and print findings | M03 |
 | `make eval-retrieval` | Hit@3 on 60 clause-to-rule cases | M03 |
 | `make eval-dev` | Risk recall, precision, rule cited, redline re-check, cost on dev | M03 |
-| `make eval-test` | Same on the held-out test set, **gates only**: one run per gate, refuses a second (`evals/gates/m04.json`, `m07.json`), prints no clause text. The M07 gate also runs eval-extract, eval-retrieval, eval-dev and eval-qa beside it and fails above 15 min | M04, M07 |
+| `make eval-test` | Same on the held-out test set, **gates only**: one run per gate, refuses a second (`evals/gates/m04.json`, `m07.json`, `m10.json`), prints no clause text. The M07 and M10 gates also run eval-extract, eval-retrieval, eval-dev and eval-qa beside it and fail above 15 min; M10 checks every `v1` target | M04, M07, M10 |
 | `make demo` | One end-to-end review through the API and worker: pause, approvals, memo and DOCX (needs `make up`, about USD 0.01) | M05 |
 | `make eval-qa` | 20 contract Q&A questions on dev: groundedness (LLM judge) at least 4.0 of 5, citations present | M06 |
-| `make load` | 10 concurrent reviews and 5 SSE reconnect tests; fails at 1% errors or any lost event (needs `make up`, about 10 min; k6 in M10) | M05 |
+| `make load` | k6 (Docker image) runs 10 concurrent reviews, then 5 SSE reconnect tests; fails at 1% errors, any lost event or a first event of 2 s or more (needs `make up` and Docker, about 15 min, USD 0.15) | M05, M10 |
 | `make graph` | Redraw `docs/graph.mmd` and `docs/graph.png` from the workflow (the PNG is rendered by mermaid.ink) | M05 |
 | `make e2e` | Three Playwright flows (Analyst uploads and reviews, Manager approves, Analyst blocked) against the stack (needs `make up`, about USD 0.01) | M07 |
 | `make contracts` | Build playbook outputs and the 50 labelled contracts (seeded, reproducible) | M01 |
@@ -67,7 +67,7 @@ These 12 targets must keep working in every milestone. A stub prints `not built 
 | `make deploy` | Bicep to `rg-redline-dev` in two stages (what-if, then y/N), images in ACR, web to Static Web Apps (ADR-006) | M09 |
 | `make secrets-scan` | gitleaks over the git history and uncommitted changes; exits 1 on any finding (needs Docker) | M09 |
 | `make seed-demo` | One finished and one waiting review on the deployed app (about USD 0.02 the first time) | M09 |
-| `make eval-attacks` | 15 attack contracts through the workflow; exits 1 below 14 neutralised (about USD 0.15) | M08 |
+| `make eval-attacks` | 15 attack contracts through the workflow; exits 1 unless all 15 are neutralised (about USD 0.15) | M08, M10 |
 | `make mcp-smoke` | Call `review_contract`, `get_findings` and `search_playbook` over streamable HTTP (needs `make up`, about USD 0.01) | M08 |
 
 Milestones add: `ingest` (M02), `index` (M03), `load` (M05, k6 in M10), `eval-qa` (M06), `secrets-scan`, `deploy` and `seed-demo` (M09). Add new targets to this table.

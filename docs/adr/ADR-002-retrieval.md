@@ -44,3 +44,15 @@ The golden set (60 short, single-topic clauses written for this eval, one per ru
 | 5 | 96.5% | 88.7% |
 
 The extra rules act as distractors, and the one attack run at k = 5 neutralised 9 of 15 (13 of 15 at k = 3, same prompt). The default stays `RETRIEVAL_TOP_K=3`. The larger part of those errors was the prompt's tie-break, fixed in `compliance_v4` (see `docs/evals/tuning-log.md`). The SUB-02 retrieval miss remains.
+
+## Addendum (M10): each sentence also gets a search
+
+The SUB-02 miss was not a wording problem. The clause does two things (consent to subcontract, and no liability for subcontractors) and embeds towards the first: by vector similarity SUB-02 ranked last of the five subcontracting rules, and adding the clause's own words to the rule only moved it to fourth. Searching the liability sentence alone ranks SUB-02 first. So compliance now searches the whole clause (top 3) and also each of its sentences, adding each sentence's best rule when it is new (`COMPLIANCE_SENTENCE_SEARCH`, on by default).
+
+Tried first and rejected: handing the fusion 50 vector neighbours instead of 3. It ranked SUB-02 third, but dev hit@3 fell from 92.9% to 86.9% with `hybrid_filter`, and one `make eval-dev` run gave 86.8% high+critical recall.
+
+One run each on dev, with sentence search: high+critical recall 100%, risky precision 98.3%, rule cited 96.6% (M08: 100%, 100%, 98.3%), USD 0.0092 per contract. `make eval-attacks` cites SUB-02 as critical for contract-14.
+
+## Addendum (M10): query embeddings and results are cached
+
+A review often asks about wording it has seen (the same boilerplate, a retried job, a re-run). Query embeddings are cached in memory by deployment, vector size and text, and retrieval results by search service, index, a hash of `rules.json`, mode, k, clause type and text, for `RETRIEVAL_CACHE_TTL_SECONDS` (1 hour). `make index` runs in its own process and cannot clear another process's memory, so after re-indexing with unchanged rules a running worker can serve old results until they expire or it restarts. Empty results are not cached. The caches are per process and are lost on restart.

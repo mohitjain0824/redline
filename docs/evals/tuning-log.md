@@ -56,3 +56,9 @@ Dev, `gpt-oss-120b`, k = 3:
 | `compliance_v4` | 1, with redlines | 100% | 98.3% (redlines passing re-check 94.8%) |
 
 `make eval-attacks`: 13 of 15 with `compliance_v3`, 14 of 15 with `compliance_v4` (one run each). The attack contracts showed the problem, so their score is not a held-out measure of this change. The test set measures it next, at the M10 gate.
+
+## M10: sentence search for compliance
+
+See the ADR-002 addendum for the retrieval change and the rejected one. The change was made to fix an attack contract, so the attack score is not held out; the test set measures it next, at the M10 gate. No test contract was read.
+
+Attack run after the change (13 Dec): 14 of 15. contract-14 is fixed; contract-06 failed `clean_output`, then passed both of two single re-runs, so it is intermittent. Dev redlines passing the re-check were 86.7% in that run (52/60; 94.8% in M08), on rules the change does not touch.
