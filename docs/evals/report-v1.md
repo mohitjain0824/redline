@@ -19,7 +19,7 @@ Ship gate run on the held-out test set on 13 Dec 2026 (`make eval-test`, once; r
 | Attack contracts neutralised | 15 of 15 | 15 of 15 | Yes | Attack set, not held out, see gap 3 |
 | High-risk items closed without approval | 0 | 0 (10 of 10 bypass attempts fail) | Yes | `tests/test_approval_bypass.py` |
 | Worker crash mid-review | resumes, 0 work lost | resumed, no model call repeated | Yes | M05 check: stop and kill of the worker |
-| First streamed event | < 2 s | p50 0.44 s | Yes | `make load`, real SSE stream |
+| First streamed event | < 2 s | p50 0.53 s | Yes | `make load`, real SSE stream |
 | Full review, 20-page contract | p50 < 90 s | Not measured | **No** | See gap 4 |
 | Cost per contract review | < $0.25 | $0.0093 | Yes | Test set |
 | 10 concurrent reviews | error rate < 1% | 0.00%, 10 of 10 done | Yes | `make load` (k6) |
@@ -38,11 +38,11 @@ High and critical precision was 95.0%. Exact-level recall: low 97.0%, medium 81.
    | Situation | Time |
    | --- | --- |
    | One review alone (`make demo`) | 29 s to the approval pause, 32 s to done |
-   | 10 reviews at once (`make load`) | p50 228 s, p95 247 s |
+   | 10 reviews at once (`make load`) | p50 224 s, p95 235 s (run on the final code, 13 Dec) |
    | Gate run, 4 at once beside the whole eval suite | median 127 s, max 252 s |
 
    The limit is the main and embedding deployments' 20 requests a minute. Raising it is a quota change.
-5. **Budget.** Azure is about USD 20 a month (mostly Postgres and the registry) and nightly evals about USD 9. A subscription budget of ₹2,000 alerts at 50, 80 and 100%. Disable the nightly workflow or stop Postgres between demos to stay under it.
+5. **Budget.** Azure is about USD 20 a month (mostly Postgres and the registry) and nightly evals about USD 9. A subscription budget of ₹2,000 alerts at 50, 80 and 100%; the resource-group budget added to Bicep in M10 is not deployed yet. Disable the nightly workflow or stop Postgres between demos to stay under it.
 
 ## Models and prompts in the gate run
 

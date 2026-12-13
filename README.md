@@ -22,7 +22,7 @@ An agentic workbench that reviews vendor contracts for a fictional bank, **Merid
 | Contract Q&A groundedness (20 dev questions) | ≥ 4.0 / 5 | 4.8 (19 of 20 cited) |
 | Attack contracts neutralised (not held out) | 15 of 15 | 15 of 15 |
 | High-risk items closed without approval | 0 | 0 |
-| First streamed event | < 2 s | 0.44 s |
+| First streamed event | < 2 s | 0.53 s |
 | 10 concurrent reviews | < 1% errors | 0.00% |
 | Cost per contract | < USD 0.25 | USD 0.0093 |
 | Backend test coverage | ≥ 70% | 95% |
