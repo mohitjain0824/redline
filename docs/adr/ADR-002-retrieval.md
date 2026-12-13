@@ -52,3 +52,7 @@ The SUB-02 miss was not a wording problem. The clause does two things (consent t
 Tried first and rejected: handing the fusion 50 vector neighbours instead of 3. It ranked SUB-02 third, but dev hit@3 fell from 92.9% to 86.9% with `hybrid_filter`, and one `make eval-dev` run gave 86.8% high+critical recall.
 
 One run each on dev, with sentence search: high+critical recall 100%, risky precision 98.3%, rule cited 96.6% (M08: 100%, 100%, 98.3%), USD 0.0092 per contract. `make eval-attacks` cites SUB-02 as critical for contract-14.
+
+## Addendum (M10): query embeddings and results are cached
+
+A review often asks about wording it has seen (the same boilerplate, a retried job, a re-run). Query embeddings are cached in memory by deployment, vector size and text, and retrieval results by search service, index, a hash of `rules.json`, mode, k, clause type and text, for `RETRIEVAL_CACHE_TTL_SECONDS` (1 hour). `make index` runs in its own process and cannot clear another process's memory, so after re-indexing with unchanged rules a running worker can serve old results until they expire or it restarts. Empty results are not cached. The caches are per process and are lost on restart.

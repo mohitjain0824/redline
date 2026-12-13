@@ -72,3 +72,9 @@ contract.
   caps throughput; M10's load test will show whether that holds.
 - Anyone with write access to the repository can read the three eval keys from a workflow.
 - Deleting the resource group removes everything; the vault is recoverable for 7 days.
+
+## Addendum (M10): budget alert and load
+
+**Budget.** `infra/modules/budget.bicep` adds `redline-budget` on `rg-redline-dev`: ₹2,000 a month, alerts at 50, 80 and 100% of actual cost, to `REDLINE_BUDGET_EMAIL` (not committed; `make deploy` falls back to the signed-in account). The budget made in the portal is on the whole subscription and is left as it is, so Bicep needs no rights outside the group.
+
+**Load.** With one replica each, 10 concurrent reviews all finished with no errors (`make load`), at a p50 of about 4 minutes. The limit is the model deployments' 20 requests a minute, not the containers, so the replica cap stays.

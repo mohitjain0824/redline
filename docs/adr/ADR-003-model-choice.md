@@ -96,3 +96,7 @@ One dev run each (`make eval-dev`, 10 contracts):
 Decision: `VERIFIER_ROLE=cheap` is the default. The redline drafter stays on the main model. The run-to-run
 noise noted above (about 5 points) is larger than the differences here. A more lenient verifier would
 raise the pass rate; it did not.
+
+## Addendum (M10): a fallback model
+
+`MODEL_FALLBACK` answers a `main` chat call (redline drafting, memo) that still fails with a 429, a 5xx or a timeout after its retries. The deployed default is the cheap model, so no new deployment is needed. The finding records the model that actually answered, priced with the fallback's own prices. A bad request (400, content filter) never falls back, and embeddings never do, because another model's vectors are not comparable. Quality on the fallback has not been measured: it is there to finish a review, not to match the main model.
